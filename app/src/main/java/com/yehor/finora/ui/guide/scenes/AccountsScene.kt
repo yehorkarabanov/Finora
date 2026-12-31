@@ -17,6 +17,7 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconKeys
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.hasDots
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.guide.GuideTopic
@@ -155,7 +156,7 @@ private fun GuideScene.NewAccountForm(accounts: SampleAccounts) {
                 OpeningGroup(state, enabled = true, errors = emptySet(), dateTooLate = false, onAmount = {}, onDateClick = {})
             }
         }
-        TitledSection(stringResource(R.string.picker_icon) + " · " + stringResource(R.string.picker_color), Modifier.padding(top = FinoraSpacing.sm)) {
+        if (!hasDots()) TitledSection(stringResource(R.string.picker_icon) + " · " + stringResource(R.string.picker_color), Modifier.padding(top = FinoraSpacing.sm)) {
             GroupedCard(Modifier.fillMaxWidth()) {
                 IconPicker(IconKeys.accountGroups, state.icon, state.color, ColorPalette.ACCOUNT_DEFAULT, {})
             }

@@ -116,6 +116,13 @@ internal object Palette {
         val s700 = Color(0xFF6E7178)
     }
 
+    /** Milky mother-of-pearl: the light theme of Nothing. The two shades are laid on thinly. */
+    object Nacre {
+        val page = Color(0xFFEAE8EA)
+        val lilac = Color(0xFFC4BAD4)
+        val rose = Color(0xFFE2BFCC)
+    }
+
     /**
      * A colour of a category or an account. [stored] is in people's data: never change one, only add. [dark] and [light] are its
      * clean but quieter counterparts of the same hue, for a dark and a light page. Any two can be told apart, and each has 3:1

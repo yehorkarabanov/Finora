@@ -43,7 +43,6 @@ import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.exp
-import kotlin.math.hypot
 import kotlin.math.sin
 
 /*
@@ -51,16 +50,8 @@ import kotlin.math.sin
  * own copy of the light at its place in the window, more blurred, so nothing has to be blurred while the screen is drawn.
  */
 
-/**
- * Where the light is seen: how soft it is there, in dp, and how much of the folds is left (at 1 they were too bright behind
- * the figures on a real phone). The page is kept almost black, so the light is seen mostly through the glass.
- */
-internal enum class Seen(val blur: Float, val folds: Float) {
-    PAGE(blur = 18f, folds = 0.25f),
-
-    /** The page's blur and 30dp of the card's own, `√(18² + 30²)`. */
-    THROUGH_GLASS(blur = 35f, folds = 0.5f),
-}
+/** Where the light is seen. */
+internal enum class Seen { PAGE, THROUGH_GLASS }
 
 /** What light falls on the page. Both looks know where they are lit in dp, for a window of any size. */
 sealed class FoldLook {
@@ -108,16 +99,27 @@ internal interface TouchGlow {
 
 internal val LocalTouchGlow: ProvidableCompositionLocal<TouchGlow?> = staticCompositionLocalOf { null }
 
-/** Dark: silver folds of cloth, turned by [TILT] and lit unevenly. */
-internal data object SilkFolds : FoldLook() {
-    internal override val dots get() = SilkLight.dots
+/** Folds of cloth, turned by [TILT] and lit unevenly. */
+internal sealed class ClothFolds : FoldLook() {
+    protected abstract val page: Color
 
-    /** More of it turns the black of the page grey. */
-    internal override val grain = 0.5f
+    /** How the cloth is seen on the page itself and through a card. */
+    protected abstract fun view(seen: Seen): FoldView
 
     override fun colorAt(x: Float, y: Float, width: Float, height: Float, seen: Seen): Color {
         val along = (x - width / 2) * cos(TILT) + (y - height / 2) * sin(TILT)
-        return foldStops(seen, width).colorAt(0.5f + along / foldLength(width))
+        return stops(seen, width).colorAt(0.5f + along / foldLength(width))
+    }
+
+    /**
+     * The folds of a window [width] dp wide, as they are [seen]: opaque colours along the axis, 0..1. The blur is worked out
+     * once, on the row of folds: along straight folds it changes nothing.
+     */
+    internal fun stops(seen: Seen, width: Float): List<Pair<Float, Color>> {
+        val view = view(seen)
+        // Over one opaque colour, mixing the results is mixing with premultiplied alpha.
+        val row = view.folds.map { (at, light) -> at to light.copy(alpha = light.alpha * view.strength).compositeOver(page) }
+        return blurred(row, view.blur / foldLength(width))
     }
 
     override fun build(size: IntSize, density: Float): FoldPaint {
@@ -125,52 +127,38 @@ internal data object SilkFolds : FoldLook() {
         fun brush(seen: Seen): List<ShaderBrush> {
             val center = Offset(size.width / 2f, size.height / 2f)
             val half = Offset(cos(TILT), sin(TILT)) * (foldLength(size.width.toFloat()) / 2)
-            val stops = foldStops(seen, width)
+            val stops = stops(seen, width)
             return listOf(ShaderBrush(LinearGradientShader(center - half, center + half, stops.map { it.second }, stops.map { it.first })))
         }
         return FoldPaint(size, density, page = brush(Seen.PAGE), glass = brush(Seen.THROUGH_GLASS), dots = grid(size, density, dots.rest), lit = dots.lit, wave = dots.wave)
     }
 }
 
-/** Light: daylight from the top right corner and a cool shade from the left. Soft as it is, so a card sees the same. */
-internal data object PearlLight : FoldLook() {
-    internal override val dots get() = PearlDaylight.dots
-    internal override val grain = 1f
-    private val Page get() = PearlDaylight.page
-    private val Light get() = PearlDaylight.light
-    private val Shade get() = PearlDaylight.shade
-    private const val LIGHT_X = 1.04f
-    private const val LIGHT_RADIUS = 340f
-    private const val SHADE_X = -0.14f
-    private const val SHADE_Y = 0.76f
-    private const val SHADE_RADIUS_X = 325f
-    private const val SHADE_RADIUS_Y = 355f
+/** The light on the cloth along its axis, how soft it is, in dp, and how much of it is left. */
+internal class FoldView(val folds: List<Pair<Float, Color>>, val blur: Float, val strength: Float)
 
-    override fun colorAt(x: Float, y: Float, width: Float, height: Float, seen: Seen): Color {
-        val light = hypot(x - width * LIGHT_X, y) / LIGHT_RADIUS
-        val shade = hypot((x - width * SHADE_X) / SHADE_RADIUS_X, (y - height * SHADE_Y) / SHADE_RADIUS_Y)
-        return Shade.fading(shade).compositeOver(Light.fading(light).compositeOver(Page))
-    }
+/**
+ * Dark: silver folds. At full strength they were too bright behind the figures on a real phone, and the page is kept almost
+ * black, so the light is seen mostly through the glass.
+ */
+internal data object SilkFolds : ClothFolds() {
+    override val page get() = SilkLight.page
+    internal override val dots get() = SilkLight.dots
 
-    private fun Color.fading(at: Float): Color = copy(alpha = alpha * (1f - at.coerceIn(0f, 1f)))
+    /** More of it turns the black of the page grey. */
+    internal override val grain = 0.5f
 
-    override fun build(size: IntSize, density: Float): FoldPaint {
-        val light = RadialGradientShader(
-            Offset(size.width * LIGHT_X, 0f),
-            LIGHT_RADIUS * density,
-            listOf(Light, Light.copy(alpha = 0f)),
-        )
-        // A circle of one, stretched into the ellipse and put in its place.
-        val shade = RadialGradientShader(Offset.Zero, 1f, listOf(Shade, Shade.copy(alpha = 0f)))
-        shade.setLocalMatrix(
-            Matrix().apply {
-                setScale(SHADE_RADIUS_X * density, SHADE_RADIUS_Y * density)
-                postTranslate(size.width * SHADE_X, size.height * SHADE_Y)
-            },
-        )
-        val page = listOf(ShaderBrush(LinearGradientShader(Offset.Zero, Offset(1f, 0f), listOf(Page, Page))), ShaderBrush(light), ShaderBrush(shade))
-        return FoldPaint(size, density, page, glass = page, dots = grid(size, density, dots.rest), lit = dots.lit, wave = dots.wave)
-    }
+    /** The glass adds 30dp of blur of its own to that of the page, `√(18² + 30²)`. */
+    override fun view(seen: Seen) = if (seen == Seen.PAGE) FoldView(SilkLight.folds, blur = 18f, strength = 0.25f) else FoldView(SilkLight.folds, blur = 35f, strength = 0.5f)
+}
+
+/** Light: milk with a gleam of mother-of-pearl. Grain or grey shades on it look like dirt. */
+internal data object PearlFolds : ClothFolds() {
+    override val page get() = PearlLight.page
+    internal override val dots get() = PearlLight.dots
+    internal override val grain = 0f
+    override fun view(seen: Seen) =
+        if (seen == Seen.PAGE) FoldView(PearlLight.folds, blur = 44f, strength = 1f) else FoldView(PearlLight.gleams, blur = 17f, strength = 1f)
 }
 
 /** Clockwise from the horizontal. */
@@ -179,23 +167,13 @@ private const val TILT = (24 * PI / 180).toFloat()
 /** The folds run over this many widths of the window, so its corners are past the last one. */
 private fun foldLength(width: Float): Float = 1.9f * width
 
-/** The folds laid on the page: over one opaque colour, mixing the results is mixing with premultiplied alpha. */
-private val FoldRows: Map<Seen, List<Pair<Float, Color>>> = Seen.entries.associateWith { seen ->
-    SilkLight.folds.map { (at, light) -> at to light.copy(alpha = light.alpha * seen.folds).compositeOver(SilkLight.page) }
-}
-
 private const val FOLD_STOPS = 65
 
 /** Points of the blur's bell between two stops: enough for the narrowest fold. */
 private const val BLUR_STEPS = 48
 
-/**
- * The folds of a window [width] dp wide, as they are [seen]: opaque colours along the axis, 0..1. The blur is worked out
- * once, on the row of folds: along straight folds it changes nothing.
- */
-internal fun foldStops(seen: Seen, width: Float): List<Pair<Float, Color>> {
-    val row = FoldRows.getValue(seen)
-    val sigma = seen.blur / foldLength(width)
+/** A [row] of colours blurred by [sigma], a part of its length. */
+private fun blurred(row: List<Pair<Float, Color>>, sigma: Float): List<Pair<Float, Color>> {
     val bell = (-BLUR_STEPS..BLUR_STEPS).map { step ->
         val away = 3f * step / BLUR_STEPS
         away * sigma to exp(-away * away / 2)

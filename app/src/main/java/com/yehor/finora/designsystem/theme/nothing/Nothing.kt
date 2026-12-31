@@ -4,6 +4,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -32,6 +33,7 @@ import com.yehor.finora.designsystem.theme.LayoutLook
 import com.yehor.finora.designsystem.theme.Palette
 import com.yehor.finora.designsystem.theme.Palette.Fern
 import com.yehor.finora.designsystem.theme.Palette.Graphite
+import com.yehor.finora.designsystem.theme.Palette.Nacre
 import com.yehor.finora.designsystem.theme.Palette.Silver
 import com.yehor.finora.designsystem.theme.Palette.Stone
 import com.yehor.finora.designsystem.theme.Palette.Vermilion
@@ -88,7 +90,7 @@ private val Silk = Greys(
 )
 
 private val Pearl = Greys(
-    page = Stone.s200,
+    page = Nacre.page,
     lowest = Stone.s50,
     card = Stone.s150,
     menu = Stone.s50,
@@ -153,14 +155,16 @@ private val SilkGlass = CardLook.Glass(
     onSheet = Silk.chosen,
     divider = Color.White.copy(alpha = 0.06f),
     barBlur = BarBlur,
+    edge = null,
 )
 
 private val PearlGlass = CardLook.Glass(
-    tint = Stone.s50.copy(alpha = 0.56f),
+    tint = Color.White.copy(alpha = 0.74f),
     lift = 1f,
     onSheet = Color.White.copy(alpha = 0.70f),
     divider = Color.Black.copy(alpha = 0.07f),
     barBlur = BarBlur,
+    edge = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.30f))),
 )
 
 private val SilkCapsule = BarLook.Capsule(open = Color.White.copy(alpha = 0.12f), held = Color.White.copy(alpha = 0.06f))
@@ -203,12 +207,32 @@ internal object SilkLight {
     )
 }
 
-/** Light: daylight and a cool shade. */
-internal object PearlDaylight {
+/**
+ * Light: milk. The page is kept calm, with wide and faint folds; what gleams are the cards, where the folds are narrower. A card
+ * is lighter than the page everywhere, also in its shades, or its edges would be lost.
+ */
+internal object PearlLight {
     val page = Pearl.page
-    val dots = DotLight(rest = Color.Black.copy(alpha = 0.12f), lit = Color.Black.copy(alpha = 0.42f), wave = Color.Black.copy(alpha = 0.50f))
-    val light = Color.White.copy(alpha = 0.55f)
-    val shade = Silver.s700.copy(alpha = 0.20f)
+    val dots = DotLight(rest = Color.Black.copy(alpha = 0.08f), lit = Color.Black.copy(alpha = 0.42f), wave = Color.Black.copy(alpha = 0.50f))
+    val folds: List<Pair<Float, Color>> = listOf(
+        0.10f to Color.White.copy(alpha = 0f),
+        0.27f to Color.White.copy(alpha = 0.40f),
+        0.42f to Nacre.lilac.copy(alpha = 0.10f),
+        0.57f to Color.White.copy(alpha = 0.55f),
+        0.73f to Nacre.rose.copy(alpha = 0.10f),
+        0.88f to Color.White.copy(alpha = 0.35f),
+        1.00f to Color.White.copy(alpha = 0f),
+    )
+    val gleams: List<Pair<Float, Color>> = listOf(
+        0.00f to Nacre.lilac.copy(alpha = 0.08f),
+        0.22f to Nacre.lilac.copy(alpha = 0.20f),
+        0.36f to Color.White.copy(alpha = 0.85f),
+        0.46f to Nacre.lilac.copy(alpha = 0.33f),
+        0.60f to Color.White,
+        0.71f to Nacre.rose.copy(alpha = 0.33f),
+        0.82f to Color.White.copy(alpha = 0.70f),
+        1.00f to Nacre.lilac.copy(alpha = 0.12f),
+    )
 }
 
 // ---- Shapes ----
@@ -305,7 +329,7 @@ private fun nothingStyle(greys: Greys, dark: Boolean) = FinoraStyle(
     shapes = NothingShapes,
     type = NothingType,
     card = if (dark) SilkGlass else PearlGlass,
-    backdrop = Backdrop.Folds(if (dark) SilkFolds else PearlLight),
+    backdrop = Backdrop.Folds(if (dark) SilkFolds else PearlFolds),
     emphasis = Emphasis.None,
     charts = ChartLook.Dots,
     figures = FigureLook.Dots,

@@ -36,7 +36,7 @@ internal fun sliceLook(index: Int, count: Int, joined: Boolean, outer: Dp, inner
 fun ListSlice(index: Int, count: Int, modifier: Modifier = Modifier, divided: Boolean = true, content: @Composable () -> Unit) {
     val joined = LocalFinoraStyle.current.traits.joinedRows
     val look = sliceLook(index, count, joined, SliceOuterRadius, SliceInnerRadius)
-    Column(modifier.padding(top = look.gap).blurSource().cardSurface(sliceShape(look.top, look.bottom))) {
+    Column(modifier.padding(top = look.gap).blurSource().cardSurface(sliceShape(look.top, look.bottom), whole = !joined || count == 1)) {
         content()
         if (look.divider && divided) FinoraDivider(start = ListRowInset, end = ListRowInset)
     }

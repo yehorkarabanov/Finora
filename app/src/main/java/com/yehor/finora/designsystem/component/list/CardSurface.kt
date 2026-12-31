@@ -16,21 +16,23 @@ import androidx.compose.ui.graphics.takeOrElse
 import com.yehor.finora.designsystem.theme.Backdrop
 import com.yehor.finora.designsystem.theme.CardLook
 import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
+import com.yehor.finora.designsystem.theme.grainyBackground
 import com.yehor.finora.designsystem.theme.nothing.LocalOnSheet
 import com.yehor.finora.designsystem.theme.nothing.foldedGlass
-import com.yehor.finora.designsystem.theme.grainyBackground
 import com.yehor.finora.designsystem.theme.onAccent
 
 /**
  * Clip, fill and outline of a card, for one that cannot be a [GroupedCard]: a slice of a list, a tile. A selected card has
- * a [ring] in place of the outline. [color] is for a card that says something with its fill; without it, the look's own.
+ * a [ring] in place of the outline. A slice that is not a [whole] card has no edge of glass, which would run between the rows. [color] is for a card that says something with its fill; without it, the look's own.
  */
 @Composable
 fun Modifier.cardSurface(
     shape: Shape = GroupedCardShape,
     color: Color = Color.Unspecified,
     ring: BorderStroke? = null,
+    whole: Boolean = true,
 ): Modifier = when (val card = LocalFinoraStyle.current.card) {
     is CardLook.Outlined -> clip(shape)
         .background(color.takeOrElse { MaterialTheme.colorScheme.surfaceContainer }, shape)
@@ -39,7 +41,7 @@ fun Modifier.cardSurface(
     is CardLook.Glass -> {
         val glass = clip(shape).glassFill(card)
         val filled = if (color.isSpecified) glass.background(color) else glass
-        if (ring != null) filled.border(ring, shape) else filled
+        if (ring != null) filled.border(ring, shape) else if (whole) filled.glassEdge(card, shape) else filled
     }
 }
 
@@ -49,6 +51,11 @@ internal fun Modifier.glassFill(card: CardLook.Glass): Modifier {
     val backdrop = LocalFinoraStyle.current.backdrop
     return if (LocalOnSheet.current || backdrop !is Backdrop.Folds) background(card.onSheet) else foldedGlass(backdrop.look, card.tint, card.lift)
 }
+
+/** The light on the rim of a card or a control that lies on the page; on a sheet there is none. */
+@Composable
+internal fun Modifier.glassEdge(card: CardLook.Glass, shape: Shape): Modifier =
+    if (card.edge == null || LocalOnSheet.current) this else border(FinoraSize.hairline, card.edge, shape)
 
 /** The account header: [tint] fades into the card under film grain. Glass has no wash: there the icon alone has the colour. */
 @Composable

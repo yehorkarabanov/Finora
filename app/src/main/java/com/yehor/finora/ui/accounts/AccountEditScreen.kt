@@ -1,7 +1,6 @@
 package com.yehor.finora.ui.accounts
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +30,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.input.FormTextRow
+import com.yehor.finora.designsystem.component.input.HeadlineField
 import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.layout.EqualColumns
 import com.yehor.finora.designsystem.component.list.ActionTile
@@ -136,9 +136,6 @@ internal fun AccountEditContent(
             )
         },
     ) {
-        if (hasDots()) Box(Modifier.fillMaxWidth(), Alignment.Center) {
-            IconColorEmblem(IconKeys.accountGroups, state.icon, state.color, ColorPalette.ACCOUNT_DEFAULT, onIcon, onColor)
-        }
         NameGroup(
             state = state,
             nameError = when {
@@ -148,6 +145,8 @@ internal fun AccountEditContent(
             },
             onName = { nameTouched = true; onName(it) },
             onCurrencyClick = { showCurrencies = true },
+            onIcon = onIcon,
+            onColor = onColor,
         )
 
         TitledSection(stringResource(R.string.account_form_type), Modifier.padding(top = formSectionLead)) {
@@ -224,29 +223,23 @@ private fun ctaLabel(isEdit: Boolean, blocker: AccountFormBlocker?): String = st
     },
 )
 
-/** Name with the live icon badge, then the currency row (locked once the account exists). */
+/**
+ * Name with the live icon badge, then the currency row (locked once the account exists). In a look with dots the account shows
+ * itself, as a category does: its large icon, which opens the sheet for it and its colour, and the name under it.
+ */
 @Composable
 internal fun NameGroup(
     state: AccountFormState,
     nameError: Int?,
     onName: (String) -> Unit,
     onCurrencyClick: () -> Unit,
+    onIcon: (String) -> Unit = {},
+    onColor: (Long) -> Unit = {},
 ) {
     val currency = state.currency
     val currencyLabel = rememberCurrencyLabel()
     val currencyText = currency?.let(currencyLabel) ?: stringResource(R.string.account_form_currency_choose)
-    GroupedCard(Modifier.fillMaxWidth().errorOutline(nameError != null)) {
-        FormTextRow(
-            icon = { IconBadge(state.icon, state.color, ColorPalette.ACCOUNT_DEFAULT) },
-            label = stringResource(R.string.account_form_name),
-            value = state.name,
-            onValueChange = onName,
-            hint = stringResource(R.string.account_form_name_placeholder),
-            textStyle = MaterialTheme.typography.titleMedium,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-            notes = { if (nameError != null) FieldNote(stringResource(nameError), isError = true) },
-        )
-        FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+    val currencyRow = @Composable {
         ShelfRow(
             icon = { ShelfIcon(if (state.isEdit) AppIcons.Lock else AppIcons.Currency) },
             label = stringResource(R.string.account_form_currency),
@@ -259,6 +252,29 @@ internal fun NameGroup(
                 }
             },
         )
+    }
+    if (hasDots()) {
+        Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(FinoraSpacing.xs), Alignment.CenterHorizontally) {
+            IconColorEmblem(IconKeys.accountGroups, state.icon, state.color, ColorPalette.ACCOUNT_DEFAULT, onIcon, onColor)
+            HeadlineField(state.name, onName, stringResource(R.string.account_form_name_placeholder))
+            if (nameError != null) FieldNote(stringResource(nameError), isError = true)
+        }
+        GroupedCard(Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm)) { currencyRow() }
+        return
+    }
+    GroupedCard(Modifier.fillMaxWidth().errorOutline(nameError != null)) {
+        FormTextRow(
+            icon = { IconBadge(state.icon, state.color, ColorPalette.ACCOUNT_DEFAULT) },
+            label = stringResource(R.string.account_form_name),
+            value = state.name,
+            onValueChange = onName,
+            hint = stringResource(R.string.account_form_name_placeholder),
+            textStyle = MaterialTheme.typography.titleMedium,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+            notes = { if (nameError != null) FieldNote(stringResource(nameError), isError = true) },
+        )
+        FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+        currencyRow()
     }
 }
 

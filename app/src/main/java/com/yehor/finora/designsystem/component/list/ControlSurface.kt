@@ -38,7 +38,7 @@ fun Modifier.controlSurface(
     }
 
     // Without glass under it: on light glass the grey of the choice comes out as the colour of the page.
-    is CardLook.Glass -> if (chosen || (LocalOnReceipt.current && !oneOf)) clip(shape).background(MaterialTheme.selection.soft) else clip(shape).glassFill(card)
+    is CardLook.Glass -> if (chosen || (LocalOnReceipt.current && !oneOf)) clip(shape).background(MaterialTheme.selection.soft) else clip(shape).glassFill(card).glassEdge(card, shape)
 }
 
 /** Around a chosen tile, together with the colour of the choice. Glass has no borders: there the colour alone says it. */

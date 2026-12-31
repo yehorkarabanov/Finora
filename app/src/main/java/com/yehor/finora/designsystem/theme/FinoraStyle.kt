@@ -10,6 +10,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import com.yehor.finora.designsystem.icon.IconSet
@@ -55,9 +56,9 @@ sealed interface CardLook {
      * Smoked glass without an outline: [tint] over the [Backdrop.Folds] behind it, whose light is [lift] times brighter
      * through the glass: the page may stay almost black and the glass is still seen. On a sheet or inside another card, where
      * there is nothing to see through, the fill is [onSheet]. Lines between rows are [divider]. A bar that rows pass behind
-     * blurs them by [barBlur].
+     * blurs them by [barBlur]. White glass on a light page has a thin [edge] that catches the light; dark glass has none.
      */
-    data class Glass(val tint: Color, val lift: Float, val onSheet: Color, val divider: Color, val barBlur: Dp) : CardLook
+    data class Glass(val tint: Color, val lift: Float, val onSheet: Color, val divider: Color, val barBlur: Dp, val edge: Brush?) : CardLook
 }
 
 /** What a page is drawn on. */

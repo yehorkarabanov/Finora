@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import com.yehor.finora.designsystem.theme.nothing.FoldLook
 import com.yehor.finora.designsystem.theme.nothing.Seen
-import com.yehor.finora.designsystem.theme.nothing.foldStops
+import com.yehor.finora.designsystem.theme.nothing.SilkFolds
 import com.yehor.finora.domain.model.StyleId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -58,7 +58,7 @@ class FoldsTest {
     @Test
     fun `the folds start and end in the colour of the page`() {
         for (width in WINDOWS.map { it.first }) for (seen in Seen.entries) {
-            val stops = foldStops(seen, width)
+            val stops = SilkFolds.stops(seen, width)
             assertEquals(0f, stops.first().first)
             assertEquals(1f, stops.last().first)
             assertEquals(Color(0xFF070708), stops.first().second)
@@ -69,10 +69,12 @@ class FoldsTest {
     /** The folds are what makes the glass look like glass: a card must not come out one flat colour. */
     @Test
     fun `the folds show through a card`() {
-        val style = FinoraStyle.of(StyleId.NOTHING, dark = true)
-        val (width, height) = WINDOWS.first()
-        val seen = samples(width, height).map { (x, y) -> style.glass.over(style.folds.colorAt(x, y, width, height, Seen.THROUGH_GLASS)).red }
-        assertTrue("$seen", seen.max() - seen.min() > 0.015f)
+        for (dark in listOf(true, false)) {
+            val style = FinoraStyle.of(StyleId.NOTHING, dark)
+            val (width, height) = WINDOWS.first()
+            val seen = samples(width, height).map { (x, y) -> style.glass.over(style.folds.colorAt(x, y, width, height, Seen.THROUGH_GLASS)).red }
+            assertTrue("dark $dark: $seen", seen.max() - seen.min() > 0.015f)
+        }
     }
 
     /** Every place of both windows, in both themes: which [pairs] of text and ground are too close there. The worst of each is reported. */
