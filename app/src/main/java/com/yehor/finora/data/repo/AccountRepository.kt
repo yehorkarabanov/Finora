@@ -127,7 +127,7 @@ class AccountRepository @Inject constructor(
     fun observeGroupOrder(): Flow<List<AccountGroup>> =
         db.appSettingDao().observe(KEY_GROUP_ORDER).map { AccountGroup.orderOf(it) }.distinctUntilChanged()
 
-    /** How account lists are drawn; changes only with the group order or when a debt is settled or comes back. */
+    /** How account lists are drawn: the group order, which debts are settled, and what is on each account. */
     fun observeLayout(): Flow<AccountLayout> =
         combine(observeGroupOrder(), observeAll()) { order, accounts ->
             AccountLayout(order, accounts.filter { it.settled }.mapTo(HashSet()) { it.account.id }, accounts.associate { it.account.id to it.balance })

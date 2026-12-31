@@ -44,8 +44,8 @@ import com.yehor.finora.designsystem.theme.nothing.CapsuleBar
 
 /**
  * Holding this tab grows the menu of its [actions]; the finger slides up to one and lets go. Only its height counts. Lifted
- * on the tabs or over the top row, or with a second
- * finger down, or taken away by the system, nothing happens. A short tap is left to the tab.
+ * on the tabs or over the top row, or with a second finger down, or taken away by the system, nothing happens. A short tap
+ * is left to the tab.
  */
 internal fun Modifier.holdForActions(index: Int, actions: List<BarAction>, state: BarState): Modifier = if (actions.isEmpty()) this else composed {
     val haptics by rememberUpdatedState(LocalHapticFeedback.current)

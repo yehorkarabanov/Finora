@@ -1715,7 +1715,6 @@
         <item quantity="other">Буде видалено %1$d чернетки чужих покупок.</item>
     </plurals>
     <string name="settings_style">Стиль</string>
-    <string name="picker_icon_all">Усі</string>
     <string name="accounts_total_bar">Усього | %1$s</string>
     <string name="account_detail_kind">%1$s | %2$s</string>
     <string name="account_detail_month">За місяць</string>

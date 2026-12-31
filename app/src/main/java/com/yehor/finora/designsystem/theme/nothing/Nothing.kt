@@ -559,7 +559,6 @@ internal object CapsuleBar {
     val Height = 64.dp
     val TabHeight = 56.dp
     val FoldedWidth = 232.dp
-    val FoldedHeight = 52.dp
     val FoldedTabHeight = 44.dp
 
     /** A row of the menu is at least so high; a large text makes it higher. */

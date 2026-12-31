@@ -169,7 +169,6 @@
     <string name="action_expand">Развернуть</string>
     <string name="action_collapse">Свернуть</string>
     <string name="picker_icon">Значок</string>
-    <string name="picker_icon_all">Все</string>
     <string name="picker_color">Цвет</string>
     <string name="picker_icon_item">Значок: %1$s</string>
     <string name="picker_color_item">Цвет %1$d</string>

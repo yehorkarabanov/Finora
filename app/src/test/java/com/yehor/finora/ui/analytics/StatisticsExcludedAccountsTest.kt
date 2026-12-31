@@ -47,7 +47,8 @@ class StatisticsExcludedAccountsTest {
     private val usd = CurrencyRegistry.get("USD")
     private val filters = mutableListOf<TransactionFilter>()
 
-    private val layout = AccountLayout(listOf(AccountGroup.DEBTS, AccountGroup.ACCOUNTS), settledIds = setOf(2))
+    private val layout =
+        AccountLayout(listOf(AccountGroup.DEBTS, AccountGroup.ACCOUNTS), settledIds = setOf(2), balances = (1L..3L).associateWith { Balance.Value(Money(0, usd)) })
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 

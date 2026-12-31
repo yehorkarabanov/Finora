@@ -173,7 +173,6 @@
     <string name="action_expand">Expand</string>
     <string name="action_collapse">Collapse</string>
     <string name="picker_icon">Icon</string>
-    <string name="picker_icon_all">All</string>
     <string name="picker_color">Color</string>
     <string name="picker_icon_item">Icon %1$s</string>
     <string name="picker_color_item">Color %1$d</string>

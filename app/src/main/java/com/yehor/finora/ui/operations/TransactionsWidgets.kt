@@ -82,7 +82,6 @@ internal fun headerSums(summary: List<CurrencySummary>, converted: ConvertedSumm
     return HeaderSums(currency, income, expense, income - expense, converted = false)
 }
 
-
 /**
  * The totals over the list: of what the filter matches, or without one of the current [month]. The net large, then a line of
  * income against expenses with both under it; when there is only one of them the net has said it. Nothing for a filter with

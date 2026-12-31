@@ -183,7 +183,8 @@ class DashboardExcludedAccountsTest {
 
     /** Hiding a settled debt from the list must not take it out of the numbers. */
     @Test fun aSettledDebtStaysInTheFilterAndTheLayoutArrives() = runTest {
-        layout.value = AccountLayout(listOf(AccountGroup.DEBTS, AccountGroup.ACCOUNTS), settledIds = setOf(2))
+        val balances = (1L..3L).associateWith { Balance.Value(Money(0, usd)) }
+        layout.value = AccountLayout(listOf(AccountGroup.DEBTS, AccountGroup.ACCOUNTS), settledIds = setOf(2), balances = balances)
         val vm = started()
         assertEquals(layout.value, vm.state.value.accountLayout)
         assertEquals("an archived account can be left out too", listOf(1L, 2L, 3L), vm.state.value.accounts.map { it.id })

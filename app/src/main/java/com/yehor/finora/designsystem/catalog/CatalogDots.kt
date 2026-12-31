@@ -36,7 +36,7 @@ internal fun DotsSection(modifier: Modifier = Modifier) {
         Text("Dots", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
         FigureCard {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                DotLine(listOf(LinePart("me", 1.0, scheme.onSurface), LinePart("Anna", 1.0, finance.income), LinePart("Denis", 1.0, finance.expense)))
+                DotLine(listOf(LinePart("me", 1.0, scheme.onSurface), LinePart("Anna", 1.0, finance.income), LinePart("Denys", 1.0, finance.expense)))
                 DotLine(listOf(LinePart("card", 998.0, finance.income), LinePart("cash", 1.0, finance.expense), LinePart("jar", 1.0, scheme.onSurface)))
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     listOf(0 to 3, 1 to 3, 39 to 40, 3 to 3).forEach { (done, all) ->
