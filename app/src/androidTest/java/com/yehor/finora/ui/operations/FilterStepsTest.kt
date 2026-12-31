@@ -2,6 +2,8 @@ package com.yehor.finora.ui.operations
 
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -23,6 +25,7 @@ import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.operation.AmountRange
 import com.yehor.finora.domain.operation.TransactionFilter
+import kotlinx.coroutines.awaitCancellation
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -44,9 +47,14 @@ class FilterStepsTest {
     private fun text(id: Int, vararg args: Any) = rule.activity.getString(id, *args)
     private fun tap(id: Int) = rule.onNodeWithText(text(id)).performClick()
 
+    // The keyboard of the system stays closed: it opens in its own time and lifts the sheet, so a tap on "Reset" could land
+    // beside it or on "Done".
+    @OptIn(ExperimentalComposeUiApi::class)
     private fun show(sections: Set<FilterSection> = setOf(FilterSection.TYPE, FilterSection.ACCOUNT, FilterSection.CATEGORY, FilterSection.DATE)) = rule.setContent {
         PreviewTheme(dark = true, style = StyleId.NOTHING) {
-            TransactionFilterSheet(TransactionFilter(), accounts, AccountLayout(), previewCategories, emptyList(), null, { applied += it }, { closed++ }, sections)
+            InterceptPlatformTextInput({ _, _ -> awaitCancellation() }) {
+                TransactionFilterSheet(TransactionFilter(), accounts, AccountLayout(), previewCategories, emptyList(), null, { applied += it }, { closed++ }, sections)
+            }
         }
     }
 
