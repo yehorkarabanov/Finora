@@ -1,14 +1,7 @@
 package com.yehor.finora.ui.analytics
 
-import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.sign
-
-/** Horizontal travel that steps the Statistics period by one. */
-internal val PeriodSwipeThreshold = 48.dp
-
-/** How far the title gives when dragged forward with no later period: a rubber-band limit. */
-internal val PeriodSwipeEdgeLimit = 24.dp
 
 /**
  * -1 (previous period), 0 or +1 (next) for a finished horizontal drag on the period title. A drag of at least

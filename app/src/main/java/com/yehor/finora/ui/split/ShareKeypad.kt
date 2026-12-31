@@ -35,21 +35,23 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.display.FigureSize
+import com.yehor.finora.designsystem.component.display.figureAir
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.icon.IconSize
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.money.Currency
+import com.yehor.finora.domain.money.amountSymbols
 import com.yehor.finora.domain.rate.RateTable
 import com.yehor.finora.domain.split.ShareRule
 import com.yehor.finora.ui.operations.AmountCalculatorState
@@ -81,7 +83,7 @@ internal fun ShareKeypad(
     calculator: AmountCalculatorState,
     keyHeight: Dp,
 ) {
-    val symbols = remember { DecimalFormatSymbols.getInstance() }
+    val symbols = remember { amountSymbols() }
     val text = state.editText(rates)
     val caret = rememberAmountCaret(text, edit.accountId, edit.target, edit.unit)
     val currency = state.total.currency
@@ -156,14 +158,14 @@ private fun Caption(text: String, calculator: AmountCalculatorState, symbols: De
 internal fun ShareAmount(text: String, symbol: String, symbols: DecimalFormatSymbols, caret: AmountCaret?, trailing: @Composable () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Spacer(Modifier.size(FinoraSize.touch))
-        Box(Modifier.weight(1f), Alignment.Center) { BigAmount(text, symbol, symbols, caret) }
+        Box(Modifier.weight(1f).figureAir(), Alignment.Center) { BigAmount(text, symbol, symbols, caret) }
         trailing()
     }
 }
 
 @Composable
 private fun BigAmount(text: String, symbol: String, symbols: DecimalFormatSymbols, caret: AmountCaret?) {
-    EditorAmount(sign = "", amountText = text, currencySymbol = symbol, symbols = symbols, isError = false, maxFontSize = MaterialTheme.typography.headlineLarge.fontSize, caret = caret)
+    EditorAmount(sign = "", amountText = text, currencySymbol = symbol, symbols = symbols, isError = false, maxFontSize = MaterialTheme.typography.headlineLarge.fontSize, figure = FigureSize.Hero, caret = caret)
 }
 
 /** "Denys's share 20.00 € → Recorded as debt 86 zł"; a tap on either one edits it. */
@@ -221,7 +223,7 @@ private fun RowScope.AmountBox(
             .fillMaxHeight()
             .clip(shape)
             .background(if (selected) scheme.primary.copy(alpha = FinoraAlpha.SUBTLE) else scheme.surfaceContainerLow)
-            .then(if (selected) Modifier.border(FinoraSize.ring, scheme.primary, shape) else Modifier.border(hairline(MaterialTheme.finance.isDark), shape))
+            .then(if (selected) Modifier.border(FinoraSize.ring, scheme.primary, shape) else Modifier.border(hairline(), FinoraShape.lg))
             .clickable(enabled = !selected, role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { this.selected = selected }
             .padding(FinoraSpacing.sm),
@@ -237,13 +239,10 @@ private fun RowScope.AmountBox(
         )
         EditorAmount(
             sign = "", amountText = text, currencySymbol = symbol, symbols = symbols, isError = false,
-            maxFontSize = MaterialTheme.typography.headlineSmall.fontSize, caret = caret.takeIf { selected },
+            maxFontSize = MaterialTheme.typography.headlineSmall.fontSize, figure = null, caret = caret.takeIf { selected },
         )
     }
 }
-
-/** Room for the symbol and "%"; the segments scroll at a large font scale. */
-private val UnitWidth = 88.dp
 
 /** Equal, ½, ⅓ and ¼ with one tap, and what typed digits mean. */
 @Composable
@@ -275,7 +274,7 @@ internal fun FractionRow(
             options = listOf(currency.symbol, "%"),
             selected = edit.unit.ordinal,
             onSelect = { state.setUnit(ShareUnit.entries[it]) },
-            modifier = Modifier.width(UnitWidth),
+            modifier = Modifier.width(Dimens.Split.UnitWidth),
         )
     }
 }

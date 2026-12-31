@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -27,26 +28,34 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.component.layout.EqualColumns
-import com.yehor.finora.designsystem.component.list.ActionTile
-import com.yehor.finora.designsystem.component.list.ListRowIconInset
-import com.yehor.finora.designsystem.component.list.ListRowInset
-import com.yehor.finora.designsystem.component.list.TitledSection
-import com.yehor.finora.designsystem.component.sheet.DateSheet
-import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.ui.common.utcDate
-import com.yehor.finora.ui.common.utcMillis
+import com.yehor.finora.designsystem.component.input.FormTextRow
+import com.yehor.finora.designsystem.component.input.HeadlineField
+import com.yehor.finora.designsystem.component.input.PickerStrip
 import com.yehor.finora.designsystem.component.input.SmallPill
+import com.yehor.finora.designsystem.component.layout.EqualColumns
+import com.yehor.finora.designsystem.component.layout.bleed
+import com.yehor.finora.designsystem.component.list.ActionTile
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.ListRowIconInset
+import com.yehor.finora.designsystem.component.list.ListRowInset
+import com.yehor.finora.designsystem.component.list.ShelfIcon
+import com.yehor.finora.designsystem.component.list.ShelfRow
+import com.yehor.finora.designsystem.component.list.ShelfValue
+import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.component.sheet.CurrencyPickerSheet
+import com.yehor.finora.designsystem.component.sheet.DateSheet
 import com.yehor.finora.designsystem.component.sheet.rememberCurrencyLabel
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.icon.IconKeys
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.formSectionLead
+import com.yehor.finora.designsystem.theme.hasDots
 import com.yehor.finora.domain.account.AccountDraftError
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.OpeningDatePolicy
@@ -54,16 +63,16 @@ import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.ColorPicker
+import com.yehor.finora.ui.common.ColorSwatch
 import com.yehor.finora.ui.common.FieldNote
 import com.yehor.finora.ui.common.FormCtaBar
 import com.yehor.finora.ui.common.FormScreen
-import com.yehor.finora.ui.common.FormTextRow
 import com.yehor.finora.ui.common.IconBadge
+import com.yehor.finora.ui.common.IconColorEmblem
 import com.yehor.finora.ui.common.IconPicker
 import com.yehor.finora.ui.common.errorOutline
-import com.yehor.finora.ui.operations.ShelfIcon
-import com.yehor.finora.ui.operations.ShelfRow
-import com.yehor.finora.ui.operations.ShelfValue
+import com.yehor.finora.ui.common.utcDate
+import com.yehor.finora.ui.common.utcMillis
 import java.time.ZoneOffset
 
 @Composable
@@ -141,13 +150,15 @@ internal fun AccountEditContent(
             },
             onName = { nameTouched = true; onName(it) },
             onCurrencyClick = { showCurrencies = true },
+            onIcon = onIcon,
+            onColor = onColor,
         )
 
-        TitledSection(stringResource(R.string.account_form_type), Modifier.padding(top = FinoraSpacing.sm)) {
+        TitledSection(stringResource(R.string.account_form_type), Modifier.padding(top = formSectionLead)) {
             AccountTypeGrid(selected = state.type, onSelect = onType)
         }
 
-        TitledSection(stringResource(R.string.account_form_initial_balance), Modifier.padding(top = FinoraSpacing.sm)) {
+        TitledSection(stringResource(R.string.account_form_initial_balance), Modifier.padding(top = formSectionLead)) {
             OpeningGroup(
                 state = state,
                 enabled = openingEnabled,
@@ -158,7 +169,7 @@ internal fun AccountEditContent(
             )
         }
 
-        TitledSection(stringResource(R.string.picker_icon) + " · " + stringResource(R.string.picker_color), Modifier.padding(top = FinoraSpacing.sm)) {
+        if (!hasDots()) TitledSection(stringResource(R.string.picker_icon) + " · " + stringResource(R.string.picker_color), Modifier.padding(top = formSectionLead)) {
             GroupedCard(Modifier.fillMaxWidth()) {
                 IconPicker(IconKeys.accountGroups, state.icon, state.color, ColorPalette.ACCOUNT_DEFAULT, onIcon)
                 FinoraDivider(start = ListRowIconInset, end = ListRowInset)
@@ -174,7 +185,7 @@ internal fun AccountEditContent(
             }
         }
 
-        TitledSection(stringResource(R.string.account_form_description), Modifier.padding(top = FinoraSpacing.sm)) {
+        TitledSection(stringResource(R.string.account_form_description), Modifier.padding(top = formSectionLead)) {
             DescriptionCard(
                 value = state.description,
                 isError = AccountDraftError.DESCRIPTION_TOO_LONG in errors,
@@ -217,29 +228,24 @@ private fun ctaLabel(isEdit: Boolean, blocker: AccountFormBlocker?): String = st
     },
 )
 
-/** Name with the live icon badge, then the currency row (locked once the account exists). */
+/**
+ * Name with the live icon badge, then the currency row (locked once the account exists). In a look with dots the account shows
+ * itself, as a category does: its large icon, which opens the sheet for it and its colour, the name under it, and the
+ * colours in a line, for the colour is what tells accounts apart.
+ */
 @Composable
 internal fun NameGroup(
     state: AccountFormState,
     nameError: Int?,
     onName: (String) -> Unit,
     onCurrencyClick: () -> Unit,
+    onIcon: (String) -> Unit = {},
+    onColor: (Long) -> Unit = {},
 ) {
     val currency = state.currency
     val currencyLabel = rememberCurrencyLabel()
     val currencyText = currency?.let(currencyLabel) ?: stringResource(R.string.account_form_currency_choose)
-    GroupedCard(Modifier.fillMaxWidth().errorOutline(nameError != null)) {
-        FormTextRow(
-            icon = { IconBadge(state.icon, state.color, ColorPalette.ACCOUNT_DEFAULT) },
-            label = stringResource(R.string.account_form_name),
-            value = state.name,
-            onValueChange = onName,
-            hint = stringResource(R.string.account_form_name_placeholder),
-            textStyle = MaterialTheme.typography.titleMedium,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-            notes = { if (nameError != null) FieldNote(stringResource(nameError), isError = true) },
-        )
-        FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+    val currencyRow = @Composable {
         ShelfRow(
             icon = { ShelfIcon(if (state.isEdit) AppIcons.Lock else AppIcons.Currency) },
             label = stringResource(R.string.account_form_currency),
@@ -252,6 +258,40 @@ internal fun NameGroup(
                 }
             },
         )
+    }
+    if (hasDots()) {
+        Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(FinoraSpacing.xs), Alignment.CenterHorizontally) {
+            IconColorEmblem(IconKeys.accountGroups, state.icon, state.color, ColorPalette.ACCOUNT_DEFAULT, onIcon, onColor)
+            HeadlineField(state.name, onName, stringResource(R.string.account_form_name_placeholder))
+            if (nameError != null) FieldNote(stringResource(nameError), isError = true)
+            // A stored colour that has just been read is there at once, without scrolling to it.
+            key(state.loaded) {
+                PickerStrip(
+                    ColorPalette.colors,
+                    ColorPalette.resolve(state.color, ColorPalette.ACCOUNT_DEFAULT),
+                    { it },
+                    Modifier.bleed(FinoraSpacing.xl),
+                    inset = FinoraSpacing.xl,
+                    gap = 0.dp,
+                ) { argb, chosen -> ColorSwatch(argb, chosen, onColor, small = true) }
+            }
+        }
+        GroupedCard(Modifier.fillMaxWidth()) { currencyRow() }
+        return
+    }
+    GroupedCard(Modifier.fillMaxWidth().errorOutline(nameError != null)) {
+        FormTextRow(
+            icon = { IconBadge(state.icon, state.color, ColorPalette.ACCOUNT_DEFAULT) },
+            label = stringResource(R.string.account_form_name),
+            value = state.name,
+            onValueChange = onName,
+            hint = stringResource(R.string.account_form_name_placeholder),
+            textStyle = MaterialTheme.typography.titleMedium,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+            notes = { if (nameError != null) FieldNote(stringResource(nameError), isError = true) },
+        )
+        FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+        currencyRow()
     }
 }
 
@@ -416,7 +456,7 @@ private const val PREVIEW_DAY = 24L * 60 * 60 * 1000
 
 @Preview(showBackground = true, heightDp = 900, name = "New account light")
 @Composable
-private fun AccountEditNewLightPreview() = AccountEditPreview(dark = false, edit = false)
+internal fun AccountEditNewLightPreview() = AccountEditPreview(dark = false, edit = false)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 900, name = "New account dark")
 @Composable
@@ -424,19 +464,23 @@ private fun AccountEditNewDarkPreview() = AccountEditPreview(dark = true, edit =
 
 @Preview(showBackground = true, heightDp = 1000, name = "Edit account light")
 @Composable
-private fun AccountEditEditLightPreview() = AccountEditPreview(dark = false, edit = true)
+internal fun AccountEditEditLightPreview() = AccountEditPreview(dark = false, edit = true)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 1000, name = "Edit account dark")
 @Composable
 private fun AccountEditEditDarkPreview() = AccountEditPreview(dark = true, edit = true)
 
+@Preview(widthDp = 640, heightDp = 360, name = "Edit account, a phone on its side")
 @Composable
-private fun AccountEditPreview(dark: Boolean, edit: Boolean) {
+private fun AccountEditSidewaysPreview() = AccountEditPreview(dark = false, edit = true, color = ColorPalette.colors[26])
+
+@Composable
+private fun AccountEditPreview(dark: Boolean, edit: Boolean, color: Long = ColorPalette.ACCOUNT_DEFAULT) {
     val usd = remember { CurrencyRegistry.get("USD") }
     val state = if (edit) {
         AccountFormState(
             isEdit = true, loaded = true, name = "Main card", type = AccountType.BANK, currency = usd,
-            icon = "account_balance", color = ColorPalette.ACCOUNT_DEFAULT, description = "Salary goes here",
+            icon = "account_balance", color = color, description = "Salary goes here",
             amountText = "-1200.50", dateMillis = 100 * PREVIEW_DAY, originalOpeningMinor = 100_000,
             earliestOtherEntryAt = 120 * PREVIEW_DAY, saveFailed = true,
         )

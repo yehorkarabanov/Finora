@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.input.CalendarLogic
 import com.yehor.finora.domain.analytics.PeriodKind
 import com.yehor.finora.domain.analytics.PeriodState
 import com.yehor.finora.domain.analytics.ResolvedPeriod
@@ -21,8 +22,7 @@ internal fun bestPattern(locale: Locale, skeleton: String): DateTimeFormatter =
     DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
 
 /** Upper-cases the first letter (Russian stand-alone month names are lower case). */
-internal fun String.capitalized(locale: Locale): String =
-    replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
+internal fun String.capitalized(locale: Locale): String = CalendarLogic.capitalized(this, locale)
 
 /** "November 2026", capitalised. */
 internal fun monthYearName(date: LocalDate, locale: Locale): String =

@@ -18,6 +18,8 @@ import com.yehor.finora.ui.operations.EditorMode
 import com.yehor.finora.ui.security.LockScreen
 import com.yehor.finora.ui.settings.PaymentCaptureSectionContent
 import com.yehor.finora.ui.settings.SecuritySectionContent
+import com.yehor.finora.ui.settings.SwitchesPicture
+import com.yehor.finora.ui.settings.settingsInWidgets
 
 private const val SECURITY = "security"
 
@@ -36,12 +38,13 @@ internal val AppLockChapter = GuideChapter(
     topic = GuideTopic.APP_LOCK,
     title = R.string.guide_lock_title,
     summary = R.string.guide_lock_summary,
-    icon = AppIcons.Lock,
+    icon = { AppIcons.Lock },
     steps = listOf(
         GuideStep(
             R.string.guide_lock_1_title,
             R.string.guide_lock_1_text,
-            labels = listOf(R.string.settings_section_security),
+            labels = listOf(R.string.app_lock_title),
+            labelsOnWidgets = listOf(R.string.app_lock_short),
             beats = listOf(wait(900), Beat.Tap(SECURITY, SWITCH_X, SWITCH_Y), wait(700), tap(FINGERPRINT_ANCHOR)),
         ),
         GuideStep(
@@ -58,8 +61,13 @@ internal val AppLockChapter = GuideChapter(
 private fun GuideScene.AppLockPicture() {
     val accounts = sampleAccounts()
     SettingsWith(to = SETTINGS_CURRENCY_PART_ANCHOR) {
-        PaymentCaptureSectionContent(enabled = false, onChange = {})
-        Box(Modifier.anchor(SECURITY)) { SecuritySectionContent(enabled = reached(STEP_TURN_ON, 4), canLock = true, onChange = {}) }
+        val on = reached(STEP_TURN_ON, 4)
+        if (settingsInWidgets) {
+            SwitchesPicture(payments = false, lock = on, lockModifier = Modifier.anchor(SECURITY))
+        } else {
+            PaymentCaptureSectionContent(enabled = false, onChange = {})
+            Box(Modifier.anchor(SECURITY)) { SecuritySectionContent(enabled = on, canLock = true, onChange = {}) }
+        }
     }
     Over(step == STEP_ASKS) { AmountStage(EditorMode.EXPENSE, LEFT_AMOUNT, accounts.card) }
     // Away from Finora for a while, then back.

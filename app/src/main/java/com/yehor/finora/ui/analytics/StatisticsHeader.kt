@@ -13,8 +13,6 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -29,6 +27,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -43,9 +43,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -54,36 +56,48 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.catalog.DotsSheetPreview
 import com.yehor.finora.designsystem.component.button.RoundIconButton
-import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.display.FigureMotion
+import com.yehor.finora.designsystem.component.display.FigureSize
+import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.display.Overline
+import com.yehor.finora.designsystem.component.display.figureAir
+import com.yehor.finora.designsystem.component.input.CalendarLogic
 import com.yehor.finora.designsystem.component.input.SegmentedPill
+import com.yehor.finora.designsystem.component.layout.FigureCard
+import com.yehor.finora.designsystem.component.layout.PairedControls
+import com.yehor.finora.designsystem.component.layout.PairedLabelStyle
 import com.yehor.finora.designsystem.component.layout.bleed
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
-import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
+import com.yehor.finora.designsystem.component.list.PickerGroup
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SwitchRow
 import com.yehor.finora.designsystem.component.list.TitledSection
+import com.yehor.finora.designsystem.component.list.controlSurface
 import com.yehor.finora.designsystem.component.navigation.TopBarBleed
 import com.yehor.finora.designsystem.component.sheet.DateRangeResult
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
+import com.yehor.finora.designsystem.component.sheet.QuickRange
 import com.yehor.finora.designsystem.component.sheet.RangeWheelsSheet
-import com.yehor.finora.designsystem.gesture.SWIPE_MIN_FLING_VELOCITY
 import com.yehor.finora.designsystem.gesture.rubberBand
 import com.yehor.finora.designsystem.gesture.rubberBandInverse
 import com.yehor.finora.designsystem.gesture.rubberBandSlope
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.AmountHeroStyle
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
@@ -91,13 +105,20 @@ import com.yehor.finora.designsystem.theme.lineHeight
 import com.yehor.finora.designsystem.theme.textAccent
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountLayout
+import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.analytics.Cell
 import com.yehor.finora.domain.analytics.Delta
 import com.yehor.finora.domain.analytics.Measure
+import com.yehor.finora.domain.analytics.PeriodCalculator
 import com.yehor.finora.domain.analytics.PeriodKind
 import com.yehor.finora.domain.analytics.PeriodState
 import com.yehor.finora.domain.analytics.ResolvedPeriod
+import com.yehor.finora.domain.model.AccountStatus
+import com.yehor.finora.domain.money.AmountSigns
+import com.yehor.finora.domain.money.CurrencyRegistry
+import com.yehor.finora.domain.money.shownAmount
 import com.yehor.finora.ui.common.AccountChecklist
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.Job
@@ -155,7 +176,9 @@ private val PeriodSegments = listOf(PeriodKind.WEEK, PeriodKind.MONTH, PeriodKin
 
 /**
  * Week | Month | Year (nothing selected for Today and custom ranges) and the `‹ name ▾ ›` stepper.
- * The name opens the range wheels with a "Today" quick option and exact dates.
+ * The name opens the range wheels with a "Today" quick option and exact dates. In a look with widgets it is one pill: a calendar and
+ * the name, then the arrows; the week, the month and the year are quick options of the sheet. Where both stand in one row, the names are
+ * short and the stepper is one pill.
  */
 @Composable
 internal fun StatsPeriodBlock(
@@ -172,13 +195,15 @@ internal fun StatsPeriodBlock(
     // slides; any other change (picker, segment, reset, restore) crossfades. Cleared once the title has changed.
     var lastShift by remember { mutableStateOf<Pair<String, Int>?>(null) }
     val name = stepperName(state, period, today)
+    // Beside the switcher there is no room for the year, unless it is another one.
+    val shortName = periodShortName(period, today)
     LaunchedEffect(name) { lastShift = null }
     val reduceMotion = rememberReduceMotion()
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
-    val thresholdPx = with(LocalDensity.current) { PeriodSwipeThreshold.toPx() }
-    val minFlingPx = with(LocalDensity.current) { SWIPE_MIN_FLING_VELOCITY.toPx() }
-    val edgeLimitPx = with(LocalDensity.current) { PeriodSwipeEdgeLimit.toPx() }
+    val thresholdPx = with(LocalDensity.current) { Dimens.Analytics.PeriodSwipeThreshold.toPx() }
+    val minFlingPx = with(LocalDensity.current) { Dimens.Gesture.SwipeFlingVelocity.toPx() }
+    val edgeLimitPx = with(LocalDensity.current) { Dimens.Analytics.PeriodSwipeEdgeLimit.toPx() }
     // The title's horizontal offset. Written synchronously by the drag so no queued write can land after the release
     // and leave the title off-centre; only the settle back to 0 runs in a coroutine, cancelled by the next drag.
     var dragPx by remember { mutableFloatStateOf(0f) }
@@ -191,109 +216,109 @@ internal fun StatsPeriodBlock(
         lastShift = name to step
         onShift(step)
     }
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-        SegmentedPill(
-            options = listOf(
-                stringResource(R.string.period_week),
-                stringResource(R.string.period_month),
-                stringResource(R.string.period_year),
-            ),
-            selected = PeriodSegments.indexOf(state.kind),
-            onSelect = { onSelect(PeriodSegments[it]) },
-        )
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            RoundIconButton(AppIcons.Previous, stringResource(R.string.analytics_period_previous), { shift(-1) })
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                val interaction = remember { MutableInteractionSource() }
-                Row(
-                    Modifier
-                        .heightIn(min = FinoraSize.touch)
-                        // Outside the graphicsLayer, so the drag is measured in coordinates that do not follow the
-                        // finger. It also takes over from the tab swipe, which gives up once a child consumes a move.
-                        .draggable(
-                            orientation = Orientation.Horizontal,
-                            state = rememberDraggableState { delta ->
-                                travelPx += delta
-                                dragPx = placeTitle(travelPx)
-                            },
-                            // Grabbed mid-settle: carry on from where the title is.
-                            onDragStarted = {
-                                settleJob?.cancel()
-                                travelPx = if (dragPx < 0f && !canShiftForward) rubberBandInverse(dragPx, edgeLimitPx) else dragPx
-                            },
-                            onDragStopped = { velocity ->
-                                val dragged = dragPx
-                                val step = periodSwipeStep(
-                                    dragPx = dragged,
-                                    velocityPx = velocity,
-                                    thresholdPx = thresholdPx,
-                                    minFlingVelocityPx = minFlingPx,
-                                    canShiftForward = canShiftForward,
-                                )
-                                if (step != 0) {
-                                    haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                                    shift(step)
-                                }
-                                // Committed or not, the offset springs home carrying the finger's velocity: on a commit
-                                // it moves both titles while they slide, so the old one leaves from where the finger
-                                // left it instead of jumping back to centre first.
-                                // In the give past the last period the title moves slower than the finger: hand over its own speed.
-                                val slope = if (travelPx < 0f && !canShiftForward) rubberBandSlope(travelPx, edgeLimitPx) else 1f
-                                travelPx = 0f
-                                if (reduceMotion) {
-                                    dragPx = 0f
-                                } else {
-                                    settleJob = scope.launch {
-                                        animate(
-                                            initialValue = dragged,
-                                            targetValue = 0f,
-                                            initialVelocity = velocity * slope,
-                                            animationSpec = FinoraMotion.settle(),
-                                        ) { value, _ ->
-                                            dragPx = value
-                                        }
+    val title: @Composable (compact: Boolean, inPill: Boolean, modifier: Modifier) -> Unit = { compact, inPill, modifier ->
+        Box(modifier.clipToBounds(), contentAlignment = if (inPill) Alignment.CenterStart else Alignment.Center) {
+            val interaction = remember { MutableInteractionSource() }
+            Row(
+                Modifier
+                    .heightIn(min = FinoraSize.touch)
+                    // Outside the graphicsLayer, so the drag is measured in coordinates that do not follow the
+                    // finger. It also takes over from the tab swipe, which gives up once a child consumes a move.
+                    .draggable(
+                        orientation = Orientation.Horizontal,
+                        state = rememberDraggableState { delta ->
+                            travelPx += delta
+                            dragPx = placeTitle(travelPx)
+                        },
+                        // Grabbed mid-settle: carry on from where the title is.
+                        onDragStarted = {
+                            settleJob?.cancel()
+                            travelPx = if (dragPx < 0f && !canShiftForward) rubberBandInverse(dragPx, edgeLimitPx) else dragPx
+                        },
+                        onDragStopped = { velocity ->
+                            val dragged = dragPx
+                            val step = periodSwipeStep(
+                                dragPx = dragged,
+                                velocityPx = velocity,
+                                thresholdPx = thresholdPx,
+                                minFlingVelocityPx = minFlingPx,
+                                canShiftForward = canShiftForward,
+                            )
+                            if (step != 0) {
+                                haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                                shift(step)
+                            }
+                            // Committed or not, the offset springs home carrying the finger's velocity: on a commit
+                            // it moves both titles while they slide, so the old one leaves from where the finger
+                            // left it instead of jumping back to centre first.
+                            // In the give past the last period the title moves slower than the finger: hand over its own speed.
+                            val slope = if (travelPx < 0f && !canShiftForward) rubberBandSlope(travelPx, edgeLimitPx) else 1f
+                            travelPx = 0f
+                            if (reduceMotion) {
+                                dragPx = 0f
+                            } else {
+                                settleJob = scope.launch {
+                                    animate(
+                                        initialValue = dragged,
+                                        targetValue = 0f,
+                                        initialVelocity = velocity * slope,
+                                        animationSpec = FinoraMotion.settle(),
+                                    ) { value, _ ->
+                                        dragPx = value
                                     }
                                 }
-                            },
-                        )
-                        .graphicsLayer { translationX = if (reduceMotion) 0f else dragPx }
-                        .pressScale(interaction)
-                        // 24dp corners equal the pill at one line but do not grow when the label wraps to two.
-                        .clip(FinoraShape.xl)
-                        .clickable(
-                            interactionSource = interaction,
-                            indication = LocalIndication.current,
-                            role = Role.Button,
-                            onClickLabel = stringResource(R.string.range_title)
-                        ) { onOpenPicker() }
-                        .padding(horizontal = FinoraSpacing.md),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    AnimatedContent(
-                        targetState = name,
-                        transitionSpec = {
-                            val step = lastShift?.takeIf { it.first == initialState }?.second ?: 0
-                            if (step != 0 && !reduceMotion) {
-                                (slideInHorizontally(FinoraMotion.settle()) { step * it } + fadeIn(FinoraMotion.fade())) togetherWith
-                                    (slideOutHorizontally(FinoraMotion.settle()) { -step * it } + fadeOut(FinoraMotion.fade())) using
-                                    SizeTransform(clip = false) { _, _ -> FinoraMotion.settle() }
-                            } else {
-                                (fadeIn(FinoraMotion.reducedFade()) togetherWith fadeOut(FinoraMotion.reducedFade())) using
-                                    SizeTransform(clip = false) { _, _ -> snap() }
                             }
                         },
-                        label = "periodTitle",
-                        modifier = Modifier.weight(1f, fill = false),
-                    ) { title ->
-                        Text(
-                            title,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    )
+                    .graphicsLayer { translationX = if (reduceMotion) 0f else dragPx }
+                    .pressScale(interaction)
+                    // 24dp corners equal the pill at one line but do not grow when the label wraps to two.
+                    .clip(FinoraShape.xl)
+                    .clickable(
+                        interactionSource = interaction,
+                        indication = LocalIndication.current,
+                        role = Role.Button,
+                        onClickLabel = stringResource(R.string.range_title)
+                    ) { onOpenPicker() }
+                    .then(if (inPill) Modifier.fillMaxWidth() else Modifier)
+                    .padding(start = if (compact) 0.dp else if (inPill) FinoraSpacing.lg else FinoraSpacing.md, end = if (compact) 0.dp else if (inPill) FinoraSpacing.xs else FinoraSpacing.md),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (inPill) {
+                    Icon(
+                        AppIcons.Calendar,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(end = FinoraSpacing.md).size(IconSize.Medium),
+                    )
+                }
+                AnimatedContent(
+                    targetState = name to shortName,
+                    transitionSpec = {
+                        val step = lastShift?.takeIf { it.first == initialState.first }?.second ?: 0
+                        if (step != 0 && !reduceMotion) {
+                            (slideInHorizontally(FinoraMotion.settle()) { step * it } + fadeIn(FinoraMotion.fade())) togetherWith
+                                (slideOutHorizontally(FinoraMotion.settle()) { -step * it } + fadeOut(FinoraMotion.fade())) using
+                                SizeTransform(clip = false) { _, _ -> FinoraMotion.settle() }
+                        } else {
+                            (fadeIn(FinoraMotion.reducedFade()) togetherWith fadeOut(FinoraMotion.reducedFade())) using
+                                SizeTransform(clip = false) { _, _ -> snap() }
+                        }
+                    },
+                    label = "periodTitle",
+                    modifier = Modifier.weight(1f, fill = false),
+                ) { (full, short) ->
+                    Text(
+                        if (compact) short else full,
+                        style = if (compact) PairedLabelStyle else if (inPill) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = if (inPill) TextAlign.Start else TextAlign.Center,
+                        modifier = if (inPill) Modifier.shrinkToFit() else Modifier,
+                        maxLines = if (inPill) 1 else 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (!compact && !inPill) {
                     Icon(
                         AppIcons.Dropdown,
                         contentDescription = null,
@@ -302,14 +327,55 @@ internal fun StatsPeriodBlock(
                     )
                 }
             }
-            RoundIconButton(
-                AppIcons.Next,
-                stringResource(R.string.analytics_period_next),
-                { shift(1) },
-                enabled = canShiftForward,
-            )
         }
     }
+    if (statsInWidgets) {
+        // The calendar says that the name can be tapped; the week, the month and the year are in the sheet it opens.
+        Row(modifier.fillMaxWidth().controlSurface().padding(end = FinoraSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
+            title(false, true, Modifier.weight(1f))
+            RoundIconButton(AppIcons.Previous, stringResource(R.string.analytics_period_previous), { shift(-1) }, raised = true)
+            RoundIconButton(AppIcons.Next, stringResource(R.string.analytics_period_next), { shift(1) }, enabled = canShiftForward, raised = true)
+        }
+        return
+    }
+    PairedControls(
+        secondLabel = shortName,
+        modifier = modifier,
+        first = { compact ->
+            val names = listOf(
+                stringResource(R.string.period_week),
+                stringResource(R.string.period_month),
+                stringResource(R.string.period_year),
+            )
+            SegmentedPill(
+                options = if (compact) {
+                    listOf(
+                        stringResource(R.string.period_week_short),
+                        stringResource(R.string.period_month_short),
+                        stringResource(R.string.period_year_short),
+                    )
+                } else {
+                    names
+                },
+                selected = PeriodSegments.indexOf(state.kind),
+                onSelect = { onSelect(PeriodSegments[it]) },
+                descriptions = names.takeIf { compact },
+            )
+        },
+        second = { compact ->
+            Row(Modifier.fillMaxWidth().then(if (compact) Modifier.controlSurface() else Modifier), verticalAlignment = Alignment.CenterVertically) {
+                RoundIconButton(AppIcons.Previous, stringResource(R.string.analytics_period_previous), { shift(-1) }, contained = !compact)
+                title(compact, false, Modifier.weight(1f))
+                RoundIconButton(
+                    AppIcons.Next,
+                    stringResource(R.string.analytics_period_next),
+                    { shift(1) },
+                    enabled = canShiftForward,
+                    contained = !compact,
+                )
+            }
+        },
+    )
 }
 
 /** The period's range wheels with a "Today" quick option and exact dates; lives outside the list so it opens from anywhere. */
@@ -324,17 +390,26 @@ internal fun StatsPeriodPicker(
     onCustom: (LocalDate, LocalDate) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val todayText = stringResource(R.string.period_today)
+    val quick = buildList {
+        add(PeriodKind.TODAY to R.string.period_today)
+        if (statsInWidgets) {
+            // There is no switcher for them beside the name.
+            add(PeriodKind.WEEK to R.string.period_week)
+            add(PeriodKind.MONTH to R.string.period_month)
+            add(PeriodKind.YEAR to R.string.period_year)
+        }
+    }
+    val firstDayOfWeek = CalendarLogic.firstDayOfWeek(LocalConfiguration.current.locales[0])
     RangeWheelsSheet(
         initial = periodRangeInitial(state, period, today),
         today = today,
         earliest = earliest,
-        quickOptions = listOf(
-            todayText to {
+        quickOptions = quick.map { (kind, name) ->
+            QuickRange(stringResource(name), quickRange(kind, today, firstDayOfWeek), chosen = state.kind == kind && state.offset == 0) {
                 onDismiss()
-                onSelect(PeriodKind.TODAY)
-            },
-        ),
+                onSelect(kind)
+            }
+        },
         onConfirm = { result ->
             onDismiss()
             when (result) {
@@ -345,6 +420,15 @@ internal fun StatsPeriodPicker(
         onDismiss = onDismiss,
         showExactDates = true,
     )
+}
+
+/** The days or the months of the current period of [kind]. */
+internal fun quickRange(kind: PeriodKind, today: LocalDate, firstDayOfWeek: DayOfWeek): DateRangeResult {
+    val (from, to) = PeriodCalculator.dates(PeriodCalculator.preset(kind, today), firstDayOfWeek)
+    return when (kind) {
+        PeriodKind.MONTH, PeriodKind.YEAR -> DateRangeResult.Months(YearMonth.from(from), YearMonth.from(to))
+        else -> DateRangeResult.Days(from, to)
+    }
 }
 
 /** Range sheet start value: the exact days of a custom period, otherwise the months it covers. */
@@ -371,35 +455,49 @@ internal fun StatsOptionsSheet(
     onFilter: (() -> Unit)? = null,
 ) {
     FinoraSheet(onDismiss = onDismiss) {
-        Column(Modifier
-            .verticalScroll(rememberScrollState())
-            .padding(bottom = FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
-            if (onFilter != null) {
-                GroupedCard {
-                    ListRow(
-                        icon = { RoundIcon(AppIcons.Filter, MaterialTheme.colorScheme.primary) },
-                        title = stringResource(R.string.stats_filter),
-                        subtitle = stringResource(R.string.stats_tags_filter_hint),
-                        trailing = { Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-                        onClick = onFilter,
-                    )
-                }
+        StatsOptions(accounts, accountLayout, excludedAccountIds, onAccountsChange, compare, previousLabel, onCompare, onFilter)
+    }
+}
+
+@Composable
+private fun StatsOptions(
+    accounts: List<Account>,
+    accountLayout: AccountLayout,
+    excludedAccountIds: Set<Long>,
+    onAccountsChange: (Set<Long>) -> Unit,
+    compare: Boolean,
+    previousLabel: String?,
+    onCompare: ((Boolean) -> Unit)?,
+    onFilter: (() -> Unit)?,
+) {
+    Column(Modifier
+        .verticalScroll(rememberScrollState())
+        .padding(bottom = FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
+        if (onFilter != null) {
+            PickerGroup {
+                ListRow(
+                    icon = { RoundIcon(AppIcons.Filter, MaterialTheme.colorScheme.primary) },
+                    title = stringResource(R.string.stats_filter),
+                    subtitle = stringResource(R.string.stats_tags_filter_hint),
+                    trailing = { Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                    onClick = onFilter,
+                )
             }
-            if (onCompare != null) {
-                GroupedCard {
-                    SwitchRow(
-                        title = stringResource(R.string.stats_compare),
-                        checked = compare,
-                        onCheckedChange = onCompare,
-                        subtitle = previousLabel?.let { stringResource(R.string.stats_compare_previous, it) },
-                    )
-                }
+        }
+        if (onCompare != null) {
+            PickerGroup {
+                SwitchRow(
+                    title = stringResource(R.string.stats_compare),
+                    checked = compare,
+                    onCheckedChange = onCompare,
+                    subtitle = previousLabel?.let { stringResource(R.string.stats_compare_previous, it) },
+                )
             }
-            if (accounts.isNotEmpty()) {
-                TitledSection(stringResource(R.string.stats_tab_accounts)) {
-                    GroupedCard {
-                        AccountChecklist(accounts, accountLayout, excludedAccountIds, onAccountsChange)
-                    }
+        }
+        if (accounts.isNotEmpty()) {
+            TitledSection(stringResource(R.string.stats_tab_accounts)) {
+                PickerGroup {
+                    AccountChecklist(accounts, accountLayout, excludedAccountIds, onAccountsChange)
                 }
             }
         }
@@ -420,49 +518,48 @@ internal fun StatsHero(
 ) {
     val scheme = MaterialTheme.colorScheme
     val finance = MaterialTheme.finance
-    Column(modifier
-        .fillMaxWidth()
-        .padding(top = FinoraSpacing.sm), horizontalAlignment = Alignment.CenterHorizontally) {
+    FigureCard(modifier) {
         Overline(heroLabel(measure, state, period, today), Modifier.shrinkToFit(), heading = true)
-        Row(Modifier.padding(top = FinoraSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
-            val converted = total.estimate?.basis?.usesConversion == true && !total.overflowed
-            val shown = total.estimate?.takeIf { !total.overflowed }
-            AmountText(
-                (if (converted) "≈ " else "") + (shown?.toPlainString() ?: cellText(total)),
-                style = AmountHeroStyle,
-                color = scheme.onSurface,
-                modifier = Modifier.weight(1f, fill = false).shrinkToFit(),
-                symbol = shown?.currency?.symbol,
-            )
-            if (total.partial) {
-                Icon(
-                    AppIcons.Warning,
-                    contentDescription = stringResource(R.string.analytics_partial_warning),
-                    tint = scheme.error,
-                    modifier = Modifier
-                        .padding(start = FinoraSpacing.xs)
-                        .size(IconSize.Medium),
-                )
-            }
-        }
+        StatsFigure(total)
         if (previous != null) {
             // Keeps its line when there is nothing to compare, so stepping through periods never moves the chart.
-            val pillHeight = lineHeight(MaterialTheme.typography.labelMedium) + FinoraSpacing.xs * 2
-            Box(Modifier.padding(top = FinoraSpacing.sm).heightIn(min = pillHeight)) {
+            val noteHeight = if (statsInWidgets) lineHeight(MaterialTheme.typography.bodyMedium) else lineHeight(MaterialTheme.typography.labelMedium) + FinoraSpacing.xs * 2
+            Box(Modifier.padding(top = if (statsInWidgets) 0.dp else FinoraSpacing.sm).heightIn(min = noteHeight)) {
                 if (delta != null) {
                     val (text, tint) = comparison(measure, delta, previous, today)
-                    Text(
+                    if (statsInWidgets) {
+                        Text(text.trimStart('↘', '↗', ' '), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                    } else Text(
                         text,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.textAccent(tint, scheme.surface, FinoraAlpha.SOFT),
                         modifier = Modifier
                             .background(tint.copy(alpha = FinoraAlpha.SOFT), PillShape)
-                            .border(hairline(finance.isDark), PillShape)
+                            .border(hairline(), PillShape)
                             .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.xs),
                     )
                 }
             }
         }
+    }
+}
+
+/** The one figure of a tab as large as it fits, with a mark when some currencies are not in it. */
+@Composable
+internal fun StatsFigure(total: Cell, signs: AmountSigns = AmountSigns.Minus) {
+    Row(Modifier.padding(top = FinoraSpacing.xs).figureAir(), verticalAlignment = Alignment.CenterVertically) {
+        val converted = total.estimate?.basis?.usesConversion == true && !total.overflowed
+        val shown = total.estimate?.takeIf { !total.overflowed }
+        MainFigure(
+            shown?.let { shownAmount(it.amountMinor, it.currency, signs, converted = converted, symbol = false) } ?: cellText(total),
+            FigureSize.Hero,
+            AmountHeroStyle,
+            MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f, fill = false).shrinkToFit(),
+            symbol = shown?.currency?.symbol,
+            motion = FigureMotion.Value,
+        )
+        if (total.partial) PartialMark(IconSize.Medium)
     }
 }
 
@@ -484,8 +581,8 @@ internal fun comparison(measure: Measure, delta: Delta, previous: ResolvedPeriod
     val good = if (measure == Measure.INCOME) !down else down
     val tint = when {
         delta.amount.amountMinor == 0L -> scheme.onSurfaceVariant
-        good -> finance.income
-        else -> finance.negative
+        good -> finance.better
+        else -> finance.worse
     }
     return text to tint
 }
@@ -496,11 +593,23 @@ internal fun wholePercent(percentTimesTen: Int): String = "${(Math.abs(percentTi
 /** "Spent in November", "Earned in 2026", "Spent · Oct 3 – Nov 18". */
 @Composable
 private fun heroLabel(measure: Measure, state: PeriodState, period: ResolvedPeriod, today: LocalDate): String {
-    val income = measure == Measure.INCOME
+    val (named, ranged) = when (measure) {
+        Measure.EXPENSE -> R.string.stats_spent_in to R.string.stats_spent_range
+        Measure.INCOME -> R.string.stats_earned_in to R.string.stats_earned_range
+        Measure.TRANSFER -> R.string.stats_moved_in to R.string.stats_moved_range
+    }
     return when (state.kind) {
         PeriodKind.MONTH, PeriodKind.YEAR ->
-            stringResource(if (income) R.string.stats_earned_in else R.string.stats_spent_in, periodShortName(period, today))
+            stringResource(named, periodShortName(period, today))
         else ->
-            stringResource(if (income) R.string.stats_earned_range else R.string.stats_spent_range, stepperName(state, period, today))
+            stringResource(ranged, stepperName(state, period, today))
     }
+}
+
+@Preview(widthDp = 360, heightDp = 480, name = "Options of the statistics")
+@Composable
+private fun StatsOptionsPreview() = DotsSheetPreview(dark = true) {
+    val pln = CurrencyRegistry.get("PLN")
+    val accounts = listOf("bank", "cash").mapIndexed { i, icon -> Account(i + 1L, icon, pln, AccountType.BANK, icon, null, null, AccountStatus.ACTIVE, 0) }
+    StatsOptions(accounts, AccountLayout(), setOf(2L), {}, true, "Nov 2026", {}, {})
 }

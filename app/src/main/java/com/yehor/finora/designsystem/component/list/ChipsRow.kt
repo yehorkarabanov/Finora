@@ -21,7 +21,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import com.yehor.finora.designsystem.component.display.FinoraBadge
+import com.yehor.finora.designsystem.component.display.Badge
 import com.yehor.finora.designsystem.component.input.RemovableChip
 import com.yehor.finora.designsystem.component.layout.PillFlow
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -106,7 +106,7 @@ fun ChipsRow(
                             color = chip.color,
                         )
                     }
-                    if (overflow > 0) FinoraBadge("+$overflow")
+                    if (overflow > 0) Badge("+$overflow")
                 }
             }
             if (supporting != null) {

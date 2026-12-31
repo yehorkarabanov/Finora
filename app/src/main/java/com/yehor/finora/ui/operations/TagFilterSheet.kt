@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,15 +22,17 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.EmptyCard
-import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.list.SelectableRow
+import com.yehor.finora.designsystem.component.list.SheetCard
 import com.yehor.finora.designsystem.component.list.sliceShape
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
+import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.hasDots
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.domain.tag.TagMatchMode
@@ -53,6 +54,10 @@ fun TagFilterSheet(
     onFilterChange: (TransactionFilter) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    if (hasDots()) {
+        FinoraSheet(onDismiss) { TagsPage(filter, tags, usage, onFilterChange, onDismiss) }
+        return
+    }
     var query by rememberSaveable { mutableStateOf("") }
     val ordered = remember(tags) { orderTags(tags, usage) }
     val needle = query.trim()
@@ -118,7 +123,7 @@ fun TagFilterSheet(
 
 @Composable
 private fun TagRow(tag: Tag, usage: Int, checked: Boolean, shape: Shape, onToggle: () -> Unit) {
-    Surface(shape = shape, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+    SheetCard(Modifier.fillMaxWidth(), shape) {
         SelectableRow(
             title = tag.name,
             selected = checked,

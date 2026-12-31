@@ -1,7 +1,5 @@
 package com.yehor.finora.ui.accounts
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,44 +22,47 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.WaveChart
+import com.yehor.finora.designsystem.chart.chartHeight
+import com.yehor.finora.designsystem.component.button.ActionsCard
 import com.yehor.finora.designsystem.component.button.QuickAction
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
+import com.yehor.finora.designsystem.component.display.Badge
 import com.yehor.finora.designsystem.component.display.BannerLinks
 import com.yehor.finora.designsystem.component.display.EmptyCard
-import com.yehor.finora.designsystem.component.display.FinoraBadge
+import com.yehor.finora.designsystem.component.display.FigureSize
 import com.yehor.finora.designsystem.component.display.FinoraProgress
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.display.StatusBanner
+import com.yehor.finora.designsystem.component.display.figureAir
+import com.yehor.finora.designsystem.component.layout.PageScaffold
+import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.list.TileIconShape
+import com.yehor.finora.designsystem.component.list.tintedCardSurface
 import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.component.menu.MoreMenuButton
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
-import com.yehor.finora.designsystem.theme.FinoraAlpha
-import com.yehor.finora.designsystem.theme.FinoraShape
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
-import com.yehor.finora.designsystem.theme.grainyBackground
-import com.yehor.finora.designsystem.theme.hairline
+import com.yehor.finora.designsystem.theme.pageGap
+import com.yehor.finora.designsystem.theme.widgets
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountDetail
 import com.yehor.finora.domain.account.AccountType
@@ -123,7 +123,7 @@ fun AccountDetailScreen(
 
 @Composable
 private fun AccountDetailLoading(onBack: () -> Unit) {
-    Scaffold(
+    PageScaffold(
         topBar = {
             TopBar(stringResource(R.string.account_detail_title), onBack)
         },
@@ -155,6 +155,7 @@ internal fun AccountDetailContent(
     val detail = state.detail
     val account = detail.account
     val archived = account.status == AccountStatus.ARCHIVED
+    val inWidgets = MaterialTheme.widgets
 
     val toggleArchive = {
         when {
@@ -164,7 +165,7 @@ internal fun AccountDetailContent(
         }
     }
 
-    Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
+    PageScaffold { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             Row(
                 Modifier.padding(start = FinoraSpacing.md, end = FinoraSpacing.md, top = FinoraSpacing.sm),
@@ -196,9 +197,14 @@ internal fun AccountDetailContent(
             if (account.type == AccountType.DEBT) PageGuide()
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = shellBottomPadding + FinoraSpacing.lg),
-                verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(pageGap),
             ) {
-                AccountHeaderCard(detail, archived, state.trend)
+                if (inWidgets) {
+                    AccountBalanceCard(detail, archived, state.trend)
+                    AccountFigures(detail, state.trend.monthChange)
+                } else {
+                    AccountHeaderCard(detail, archived, state.trend)
+                }
 
                 if (archived) {
                     StatusBanner(
@@ -207,36 +213,29 @@ internal fun AccountDetailContent(
                     )
                 }
 
-                // Same actions row as the Dashboard's.
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
+                // Same actions as the Dashboard's: a row, or a card.
+                val actions = @Composable { item: Modifier ->
                     QuickAction(
-                        stringResource(R.string.transaction_kind_expense),
-                        AppIcons.Expense,
-                        onClick = { onAddExpense(account.id) },
-                        modifier = Modifier.weight(1f),
-                        primary = true,
-                        enabled = !archived,
+                        stringResource(R.string.transaction_kind_expense), AppIcons.Expense, { onAddExpense(account.id) }, item,
+                        primary = true, enabled = !archived, onCard = inWidgets,
                     )
                     QuickAction(
-                        stringResource(R.string.transaction_kind_income),
-                        AppIcons.Income,
-                        onClick = { onAddIncome(account.id) },
-                        modifier = Modifier.weight(1f),
-                        enabled = !archived,
+                        stringResource(R.string.transaction_kind_income), AppIcons.Income, { onAddIncome(account.id) }, item,
+                        enabled = !archived, onCard = inWidgets,
                     )
                     QuickAction(
-                        stringResource(R.string.account_detail_transfer),
-                        AppIcons.Transfer,
-                        onClick = { onTransfer(account.id) },
-                        modifier = Modifier.weight(1f),
-                        enabled = !archived,
+                        stringResource(R.string.account_detail_transfer), AppIcons.Transfer, { onTransfer(account.id) }, item,
+                        enabled = !archived, onCard = inWidgets,
                     )
                     QuickAction(
-                        stringResource(R.string.action_statistics),
-                        AppIcons.NavStatistics,
-                        onClick = { onOpenStatistics(account.id) },
-                        modifier = Modifier.weight(1f),
+                        stringResource(R.string.action_statistics), AppIcons.NavStatistics, { onOpenStatistics(account.id) }, item,
+                        onCard = inWidgets,
                     )
+                }
+                if (inWidgets) {
+                    ActionsCard { actions(Modifier) }
+                } else {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) { actions(Modifier.weight(1f)) }
                 }
 
                 val hasTransactions = state.recentTransactions.isNotEmpty()
@@ -294,31 +293,28 @@ internal fun AccountDetailContent(
 
 /** Card with a vertical gradient from the account color to the surface: type, balance, wave, opening, month change. */
 @Composable
-private fun AccountHeaderCard(detail: AccountDetail, archived: Boolean, trend: AccountTrend) {
+internal fun AccountHeaderCard(detail: AccountDetail, archived: Boolean, trend: AccountTrend) {
     val account = detail.account
     val scheme = MaterialTheme.colorScheme
     val tint = accountTint(account)
-    val shape = FinoraShape.xl
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .grainyBackground(Brush.verticalGradient(listOf(tint.copy(alpha = FinoraAlpha.GRADIENT), scheme.surfaceContainerLow)), shape)
-            .border(hairline(MaterialTheme.finance.isDark), shape)
+            .tintedCardSurface(tint)
             .padding(FinoraSpacing.xl),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
             RoundIcon(
                 IconCatalog.get(account.icon),
                 tint,
-                container = tint.copy(alpha = FinoraAlpha.TINT),
                 shape = TileIconShape,
             )
             Overline(
                 "${stringResource(account.type.labelRes())} · ${account.currency.code}",
                 Modifier.weight(1f, fill = false),
+                quiet = true,
             )
-            if (archived) FinoraBadge(stringResource(R.string.account_status_archived))
+            if (archived) Badge(stringResource(R.string.account_status_archived))
         }
         Text(
             stringResource(R.string.account_detail_balance),
@@ -326,39 +322,25 @@ private fun AccountHeaderCard(detail: AccountDetail, archived: Boolean, trend: A
             color = scheme.onSurfaceVariant,
             modifier = Modifier.padding(top = FinoraSpacing.xl),
         )
-        AccountBalanceAmount(detail.balance, MaterialTheme.typography.headlineLarge)
+        AccountBalanceAmount(detail.balance, MaterialTheme.typography.headlineLarge, Modifier.figureAir(), figure = FigureSize.Hero)
         if (trend.sparkline.size >= 2) {
             WaveChart(
                 values = trend.sparkline,
-                modifier = Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm).height(TrendHeight),
+                modifier = Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm).height(chartHeight(Dimens.Accounts.TrendHeight, Dimens.Accounts.DottedTrendHeight)),
                 color = tint,
                 label = { Money(trend.sparkline[it], account.currency).format() },
             )
         }
-        Row(Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm), verticalAlignment = Alignment.Top) {
-            val opening = detail.openingBalance
-            Text(
-                if (opening == null) {
-                    stringResource(R.string.account_detail_no_initial_balance)
-                } else {
-                    stringResource(R.string.account_detail_initial_balance, formatDate(opening.occurredAt), opening.money.format())
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = scheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f).padding(end = FinoraSpacing.sm),
-            )
-            trend.monthChange?.takeIf { it != 0L }?.let { change ->
-                val color = when {
-                    // Lending money is not income, and being repaid is not a loss.
-                    account.type == AccountType.DEBT -> scheme.onSurfaceVariant
-                    change > 0 -> MaterialTheme.finance.income
-                    else -> MaterialTheme.finance.negative
-                }
-                Text(
-                    stringResource(R.string.account_detail_this_month, signedMoney(Money(change, account.currency))),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = color,
-                )
+        // Large text has no room for both in one line.
+        if (isLargeText()) {
+            Column(Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm)) {
+                OpeningBalanceText(detail.openingBalance)
+                MonthChangeText(account, trend.monthChange)
+            }
+        } else {
+            Row(Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm), verticalAlignment = Alignment.Top) {
+                OpeningBalanceText(detail.openingBalance, Modifier.weight(1f).padding(end = FinoraSpacing.sm))
+                MonthChangeText(account, trend.monthChange)
             }
         }
         account.description?.takeIf { it.isNotBlank() }?.let {
@@ -371,12 +353,37 @@ private fun AccountHeaderCard(detail: AccountDetail, archived: Boolean, trend: A
     }
 }
 
-/** The balance trend at the bottom of the header card. */
-private val TrendHeight = 56.dp
+@Composable
+private fun OpeningBalanceText(opening: OpeningBalance?, modifier: Modifier = Modifier) = Text(
+    if (opening == null) {
+        stringResource(R.string.account_detail_no_initial_balance)
+    } else {
+        stringResource(R.string.account_detail_initial_balance, formatDate(opening.occurredAt), opening.money.format())
+    },
+    modifier,
+    style = MaterialTheme.typography.bodySmall,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+)
+
+/** Nothing when the month changed nothing. */
+@Composable
+private fun MonthChangeText(account: Account, change: Long?) {
+    if (change == null || change == 0L) return
+    Text(
+        stringResource(R.string.account_detail_this_month, signedMoney(Money(change, account.currency))),
+        style = MaterialTheme.typography.bodySmall,
+        color = when {
+            // Lending money is not income, and being repaid is not a loss.
+            account.type == AccountType.DEBT -> MaterialTheme.colorScheme.onSurfaceVariant
+            change > 0 -> MaterialTheme.finance.income
+            else -> MaterialTheme.finance.negative
+        },
+    )
+}
 
 @Preview(showBackground = true, heightDp = 900)
 @Composable
-private fun AccountDetailLightPreview() = AccountDetailPreviewContent(dark = false, archived = false)
+internal fun AccountDetailLightPreview() = AccountDetailPreviewContent(dark = false, archived = false)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 900)
 @Composable

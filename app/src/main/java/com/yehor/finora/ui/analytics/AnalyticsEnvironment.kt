@@ -17,6 +17,8 @@ import com.yehor.finora.domain.rate.RateTable
 import com.yehor.finora.domain.tag.Tag
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -69,7 +71,7 @@ class AnalyticsEnvironment @Inject constructor(
     fun observe(period: Flow<PeriodState>): Flow<AnalyticsEnv> {
         val time = combine(clock.days(), period) { today, state -> today to state }
         val data = combine(
-            combine(accountRepository.observeAll(), accountRepository.observeLayout(), ::Pair),
+            accountsAsDrawn(),
             categoryRepository.observeAll(),
             tagRepository.observeAll(),
             rateRepository.observeTable(),
@@ -96,6 +98,15 @@ class AnalyticsEnvironment @Inject constructor(
             )
         }
     }
+
+    /**
+     * The accounts and how they are drawn. A new balance changes both, but comes once: every report starts anew with each
+     * environment. So the balances of the layout are those of the accounts beside it.
+     */
+    private fun accountsAsDrawn(): Flow<Pair<List<AccountWithBalance>, AccountLayout>> = combine(
+        accountRepository.observeAll(),
+        accountRepository.observeLayout().map { it.copy(balances = emptyMap()) }.distinctUntilChanged(),
+    ) { accounts, layout -> accounts to layout.copy(balances = accounts.associate { it.account.id to it.balance }) }
 
     fun zone(): ZoneId = clock.zone()
 

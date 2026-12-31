@@ -16,6 +16,10 @@ object TransactionDateTime {
         return ZonedDateTime.of(utcDate, localTime, zone).toInstant().toEpochMilli()
     }
 
+    /** The moment of a [date] and [time] chosen in a form, in the phone's own zone. */
+    fun instantOf(date: LocalDate, time: LocalTime): Long =
+        combine(pickerUtcMidnight(date), time.hour, time.minute, ZoneId.systemDefault())
+
     fun split(instant: Long, zone: ZoneId): SplitDateTime {
         val zdt = Instant.ofEpochMilli(instant).atZone(zone)
         return SplitDateTime(zdt.toLocalDate(), zdt.toLocalTime().withSecond(0).withNano(0))

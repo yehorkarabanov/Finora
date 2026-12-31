@@ -2,6 +2,7 @@ package com.yehor.finora.ui.guide.scenes
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -9,13 +10,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.WaveChart
+import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.list.FinoraDivider
@@ -26,18 +28,22 @@ import com.yehor.finora.designsystem.component.list.TileIconShape
 import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.component.navigation.SpeedDialItem
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.widgets
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.analytics.Cell
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.domain.money.EstimateBasis
+import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.rate.RateTable
 import com.yehor.finora.ui.accounts.AccountRow
 import com.yehor.finora.ui.accounts.AccountTrend
-import com.yehor.finora.ui.accounts.AccountsTotalHeader
+import com.yehor.finora.ui.accounts.AccountsPicture
+import com.yehor.finora.ui.accounts.AccountsTotal
 import com.yehor.finora.ui.accounts.AccountsUiState
 import com.yehor.finora.ui.accounts.DebtTotalsText
 import com.yehor.finora.ui.accounts.TypeTotal
@@ -50,6 +56,9 @@ import com.yehor.finora.ui.common.SettledFold
 import com.yehor.finora.ui.common.TransactionRow
 import com.yehor.finora.ui.guide.stage.GuideScene
 import com.yehor.finora.ui.navigation.Tab
+import com.yehor.finora.ui.operations.DayFigure
+import com.yehor.finora.ui.operations.dayNet
+import java.time.LocalDate
 
 /*
  * The other three tabs of the drawn phone (Home is in SampleHome.kt), for every chapter that passes through them.
@@ -77,9 +86,6 @@ internal const val ACCOUNTS_DEBTS_ANCHOR = "accounts:debts"
 /** What [StatisticsTab] can show: expenses, income, tags, accounts. */
 internal const val STATS_TABS_ANCHOR = "stats:tabs"
 
-/** The chart on the drawn Stats tab. */
-private val StatsChartHeight = 110.dp
-
 /** History: the search with [query] typed in, the filter pills and [today]'s entries, older ones below. */
 @Composable
 internal fun GuideScene.HistoryTab(
@@ -92,9 +98,10 @@ internal fun GuideScene.HistoryTab(
     /** The category the list is narrowed to: the categories pill is on and says its name. */
     category: String? = null,
 ) {
+    val searchShown = !MaterialTheme.widgets || query.isNotEmpty()
     TabScreen(
         Tab.TRANSACTIONS,
-        actions = { HistoryActions() },
+        actions = { HistoryActions(if (searchShown) Modifier else Modifier.anchor(HISTORY_SEARCH_ANCHOR)) },
         fab = stringResource(R.string.transactions_add),
         dial = listOf(
             SpeedDialItem(stringResource(R.string.transaction_kind_transfer), AppIcons.Transfer) {},
@@ -104,7 +111,7 @@ internal fun GuideScene.HistoryTab(
         dialOpen = dialOpen,
     ) {
         Column(Modifier.anchor(HISTORY_TOP_ANCHOR), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
-            SearchField(query, {}, stringResource(R.string.transactions_search_hint), Modifier.anchor(HISTORY_SEARCH_ANCHOR))
+            if (searchShown) SearchField(query, {}, stringResource(R.string.transactions_search_hint), Modifier.anchor(HISTORY_SEARCH_ANCHOR))
             Row(
                 Modifier.fillMaxWidth().anchor(HISTORY_FILTERS_ANCHOR).horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
@@ -124,23 +131,32 @@ internal fun GuideScene.HistoryTab(
             }
         }
         if (today.isNotEmpty()) {
-            Entries(stringResource(R.string.transactions_day_today), today, Modifier.anchor(HISTORY_FIRST_ANCHOR))
+            Entries(stringResource(R.string.transactions_day_today), LocalDate.now(), today, Modifier.anchor(HISTORY_FIRST_ANCHOR))
         }
         if (yesterday.isNotEmpty()) {
-            Entries(stringResource(R.string.transactions_day_yesterday), yesterday, Modifier.anchor(HISTORY_YESTERDAY_ANCHOR))
+            Entries(stringResource(R.string.transactions_day_yesterday), LocalDate.now().minusDays(1), yesterday, Modifier.anchor(HISTORY_YESTERDAY_ANCHOR))
         }
     }
 }
 
 /** A day of History; [first] marks its first entry, [underFirst] follows it. */
 @Composable
-private fun Entries(day: String, entries: List<TransactionItem>, first: Modifier = Modifier) {
-    TitledSection(day) {
-        GroupedCard(Modifier.fillMaxWidth()) {
-            entries.forEachIndexed { index, item ->
-                TransactionRow(item, {}, if (index == 0) first else Modifier, showShares = true)
-            }
+private fun Entries(day: String, date: LocalDate, entries: List<TransactionItem>, first: Modifier = Modifier) = HistoryDay(day, date, dayNet(entries)) {
+    entries.forEachIndexed { index, item ->
+        TransactionRow(item, {}, if (index == 0) first else Modifier, showShares = true, brief = MaterialTheme.widgets)
+    }
+}
+
+/** A day of History as the app shows it: under its [title], or as one card with the [date] at its top. */
+@Composable
+internal fun HistoryDay(title: String, date: LocalDate, net: Money?, modifier: Modifier = Modifier, entries: @Composable () -> Unit) {
+    if (MaterialTheme.widgets) {
+        GroupedCard(modifier.fillMaxWidth()) {
+            DayFigure(date, net)
+            entries()
         }
+    } else {
+        TitledSection(title, modifier) { GroupedCard(Modifier.fillMaxWidth()) { entries() } }
     }
 }
 
@@ -183,10 +199,16 @@ internal fun GuideScene.AccountsTab(
                 }
             }
             SectionHeader(stringResource(R.string.account_group_accounts))
-            GroupedCard(Modifier.fillMaxWidth().anchor(ACCOUNTS_OWN_ANCHOR)) {
-                own.forEachIndexed { index, (account, balance) ->
-                    if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
-                    AccountRow(account.with(balance), trend(account, SampleTrends[index % SampleTrends.size]), {}, null)
+            val items = own.map { (account, balance) -> account.with(balance) }
+            val trends = { index: Int -> trend(items[index].account, SampleTrends[index % SampleTrends.size]) }
+            Box(Modifier.fillMaxWidth().anchor(ACCOUNTS_OWN_ANCHOR)) {
+                AccountsPicture(items, trends) {
+                    GroupedCard(Modifier.fillMaxWidth()) {
+                        items.forEachIndexed { index, item ->
+                            if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
+                            AccountRow(item, trends(index), {}, null)
+                        }
+                    }
                 }
             }
         }
@@ -220,7 +242,10 @@ private fun GuideScene.Debts(debts: List<Pair<Account, String>>, settled: Int) {
 
 /** The round buttons beside the title of History and of Accounts. */
 @Composable
-internal fun HistoryActions() = RoundActions(AppIcons.Sort, AppIcons.More)
+internal fun HistoryActions(search: Modifier = Modifier) {
+    if (MaterialTheme.widgets) RoundIconButton(AppIcons.Search, null, {}, search)
+    RoundActions(AppIcons.Sort, AppIcons.More)
+}
 
 @Composable
 internal fun AccountsActions() = RoundActions(AppIcons.Reorder, AppIcons.Transfer)
@@ -237,6 +262,7 @@ internal fun SampleTotal(
     types: List<TypeTotal> = emptyList(),
     /** The accounts of the total in its currency, for the bar of their shares. */
     parts: List<Pair<Account, String>> = emptyList(),
+    sum: Modifier = Modifier,
 ) {
     val basis = EstimateBasis(usesConversion = approximate, hasOutdatedRate = false)
     val valuation = ValuationCardState(
@@ -254,7 +280,7 @@ internal fun SampleTotal(
         displayCurrency = currency,
         shares = accountShares(parts.map { (account, balance) -> account.id to money(balance, currency).amountMinor }),
     )
-    AccountsTotalHeader(state, valuation, {}, {})
+    AccountsTotal(state, valuation, {}, {}, sum)
 }
 
 /** All accounts of a [type] together, for the total's sheet and the line under the total. */
@@ -307,7 +333,7 @@ internal fun GuideScene.SampleTrend(modifier: Modifier = Modifier, values: List<
     GroupedCard(modifier.fillMaxWidth()) {
         WaveChart(
             values,
-            Modifier.fillMaxWidth().padding(FinoraSpacing.lg).height(StatsChartHeight),
+            Modifier.fillMaxWidth().padding(FinoraSpacing.lg).height(Dimens.Guide.StatsChartHeight),
             label = { "" },
             color = color,
             live = !still,

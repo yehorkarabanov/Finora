@@ -13,7 +13,7 @@ private const val DS = "src/main/java/com/yehor/finora/designsystem"
 private val BANNED_M3 = listOf("AlertDialog", "Card", "TextButton", "OutlinedButton", "Button", "HorizontalDivider", "VerticalDivider", "Switch",
     "TopAppBar", "IconButton", "ListItem", "ModalBottomSheet", "Checkbox", "TriStateCheckbox", "RadioButton",
     "OutlinedCard", "ElevatedCard", "ElevatedButton", "FilledTonalButton", "FilledIconButton", "FilledTonalIconButton",
-    "OutlinedIconButton", "BasicAlertDialog", "Divider", "SearchBar", "DockedSearchBar", "BottomSheetScaffold",
+    "OutlinedIconButton", "BasicAlertDialog", "Divider", "SearchBar", "DockedSearchBar", "BottomSheetScaffold", "Scaffold",
     "TimePicker", "rememberTimePickerState",
     "DatePicker", "DateRangePicker", "DatePickerDialog", "rememberDatePickerState", "rememberDateRangePickerState",
     "DropdownMenu", "DropdownMenuItem", "TextField", "OutlinedTextField", "CircularProgressIndicator", "LinearProgressIndicator")
@@ -186,21 +186,128 @@ class DesignSystemBoundaryTest {
 
     private fun assertNone(violations: List<String>) = assertEquals("", violations.joinToString("\n"))
 
+    /** Sizes are in `Dimens.kt`; what only one style draws is in the file of the style. The icons are drawn on a grid of 24. */
     @Test
-    fun `sizes come from tokens or commented constants`() =
-        assertNone(scaleViolations(scaledFiles(UI, "$DS/component"), ::rawSizes))
+    fun `sizes are written only in the theme`() {
+        val files = scaledFiles(UI, DS).filterNot { f -> f.name == "MaterialSymbols.kt" || f.invariantSeparatorsPath.contains(Regex("/designsystem/(theme/(finora|nothing)|catalog)/")) }
+        assertNone(scaleViolations(files.filter { it.name != "Dimens.kt" }, ::rawSizes))
+    }
 
+    /** A gap is a step of [FinoraSpacing] or the size of what stands there. The guide puts things where its drawing has them. */
+    @Test
+    fun `gaps come from FinoraSpacing`() {
+        val gap = Regex("""\b(padding|spacedBy|PaddingValues)\([^()]*\b(Dimens|Dots|CapsuleBar|Squares|Receipt)\.(?!Input\.WheelItemHeight|Circle\b)""")
+        val files = scaledFiles(UI, DS).filterNot { "/guide/" in it.invariantSeparatorsPath }
+        assertNone(files.flatMap { f -> f.readLines().filter { gap.containsMatchIn(it) }.map { "${f.name}: ${it.trim()}" } })
+    }
+
+    /** A style picks its corners, and the numbers are in one place, [Corners]. */
+    @Test
+    fun `corners come from one scale`() = listOf("finora/Finora.kt", "nothing/Nothing.kt").forEach { path ->
+        val shapes = File("$DS/theme/$path").readText().substringAfter("= StyleShapes(").substringBefore("\n)")
+        assertTrue(path, "Corners.xs" in shapes)
+        assertFalse(path, Regex("""\d\.dp""").containsMatchIn(shapes))
+    }
+
+    // The drawn phone of the guide has corners of its own.
     @Test
     fun `radii come from FinoraShape`() =
-        assertNone(scaleViolations(scaledFiles(UI, "$DS/component")) { rawRadii(withoutFunctions(it, "sliceShape")) })
+        assertNone(scaleViolations(scaledFiles(UI, "$DS/component", "$DS/finora", "$DS/nothing").filter { it.name != "PhoneFrame.kt" }) { rawRadii(withoutFunctions(it, "sliceShape")) })
+
+    /** A style is what its own file says: `finora/Finora.kt`, `nothing/Nothing.kt`. Only `FinoraStyle.of` picks one of them. */
+    @Test
+    fun `the styles are kept apart`() {
+        val (finora, nothing) = listOf("theme.finora", "theme.nothing")
+        val all = uiFiles() + kt(DS)
+        assertNone(all.filter { "import com.yehor.finora.designsystem.$finora" in it.readText() }.map { it.name } - "FinoraStyle.kt")
+        assertNone(uiFiles().filter { nothing in it.readText() }.map { it.name })
+        assertNone(kt("$DS/theme/finora").filter { nothing in it.readText() }.map { it.name })
+    }
+
+    private val hexColor = Regex("""\bColor\(\s*(0x[0-9A-Fa-f]{8}|\d+\s*,)""")
+
+    /** `nothing/` and `finora/` hold what one style draws. Shared components choose between them; a style can be taken out with its folder. */
+    @Test
+    fun `the drawings of the styles are kept apart`() {
+        val (finora, nothing) = listOf("designsystem.finora.", "designsystem.nothing.").map { "import com.yehor.finora.$it" }
+        assertNone(kt("$DS/finora").filter { nothing in it.readText() }.map { it.name })
+        assertNone(kt("$DS/nothing").filter { finora in it.readText() }.map { it.name })
+        assertNone(uiFiles().filter { finora in it.readText() }.map { it.name })
+        // The screens that have a layout of their own in Nothing.
+        val ownLayout = setOf("AccountSquares.kt", "HomeWidgets.kt", "DataWidgets.kt", "DataDetails.kt", "PaymentStack.kt")
+        assertNone(uiFiles().filter { it.name !in ownLayout && nothing in it.readText() }.map { it.name })
+    }
+
+    @Test
+    fun `the numbers of colours are only in the palette`() =
+        assertNone((uiFiles() + kt(DS)).filter { it.name !in setOf("Palette.kt", "ComponentCatalog.kt") && hexColor.containsMatchIn(it.readText()) }.map { it.name })
+
+    /** One that stands for two things is one name, so that the palette does not fill up with almost the same reds and greys. */
+    @Test
+    fun `the palette has no colour twice`() {
+        val colors = Regex("""0xFF[0-9A-F]{6}""").findAll(File("$DS/theme/Palette.kt").readText()).map { it.value }.toList()
+        assertTrue("no colours", colors.isNotEmpty())
+        assertNone(colors.groupBy { it }.filterValues { it.size > 1 }.keys.toList())
+    }
+
+    /** The styles give the colours their roles; everything else reads the roles. What people's data is stored with is the same in every style. */
+    @Test
+    fun `only the styles read the palette`() {
+        val step = Regex("""\bPalette\.(?!Tones\b)[A-Z]\w+\.s\d|import \S+\.theme\.Palette\.(?!Tones\b)""")
+        val readers = setOf("Palette.kt", "Finora.kt", "Nothing.kt", "FinanceColors.kt", "ColorPalette.kt")
+        assertNone((uiFiles() + kt(DS)).filter { it.name !in readers && step.containsMatchIn(it.readText()) }.map { it.name })
+    }
+
+    /** A screen reads `MaterialTheme`, `FinoraShape` and the components. How they are drawn is not its business. */
+    @Test
+    fun `screens do not ask how the app looks`() {
+        val own = Regex("""\b(FinoraStyle|LocalFinoraStyle|CardLook|Backdrop|Emphasis|ChartLook|DetailsLook|LayoutLook|BarLook|IconSet)\b""")
+        assertNone(uiFiles().filter { own.containsMatchIn(it.readText()) }.map { it.name })
+    }
+
+    /** The setting names the looks, and nothing else in the app does. The catalog of the screens shows them all. */
+    @Test
+    fun `only the setting names the looks`() {
+        val setting = setOf("SettingsScreen.kt", "SettingsViewModel.kt", "StyleChoice.kt", "ScreenCatalogPreviews.kt")
+        assertNone(uiFiles().filter { it.name !in setting && Regex("""\b([Ss]tyleId)\b""").containsMatchIn(it.readText()) }.map { it.name })
+    }
+
+    /** The rest of a screen is told what its file has asked, or its two layouts would drift apart in many places. */
+    @Test
+    fun `only screens with two layouts ask for one`() {
+        val asking = setOf("DashboardScreen.kt", "AccountsScreen.kt", "AccountDetailScreen.kt", "CategoryFormScreen.kt", "DataContent.kt", "GuideScreens.kt", "MoreSheet.kt",
+            "StatisticsTiles.kt", "TransactionsScreen.kt", "TransactionsList.kt", "SampleTabs.kt", "RecurringScene.kt", "EventsUi.kt", "RecurringUi.kt",
+            "SettingsScreen.kt", "GuideChapter.kt", "CategoriesScreens.kt", "PaymentSuggestionsScreen.kt", "CsvExportScreen.kt")
+        assertNone(uiFiles().filter { it.name !in asking && Regex("""MaterialTheme\.widgets\b""").containsMatchIn(it.readText()) }.map { it.name })
+    }
+
+    @Test
+    fun `only the emphasis draws a coloured shadow`() =
+        assertNone((kt(DS) + kt(UI)).filter { it.name != "Emphasis.kt" && "spotColor" in it.readText() }.map { it.name })
+
+    @Test
+    fun `screens draw no page or card by hand`() =
+        assertNone(scaleViolations(scaledFiles(UI)) { handmadePages(it) + handmadeCards(it) })
 
     // EditorAmount steps its font size down as digits are typed.
     @Test
     fun `screens override no text style`() =
         assertNone(scaleViolations(scaledFiles(UI)) { textOverrides(withoutFunctions(it, "EditorAmount")) })
 
+    /** The drawings made of dots shade every dot by where it is, and those shares stay with the drawing. */
     @Test
-    fun `screens use FinoraAlpha`() = assertNone(scaleViolations(scaledFiles(UI), ::rawAlphas))
+    fun `alphas have names`() {
+        val files = scaledFiles(UI, DS).filterNot { f -> f.name == "DotFigures.kt" || f.invariantSeparatorsPath.contains(Regex("/designsystem/(theme|catalog)/")) }
+        assertNone(scaleViolations(files, ::rawAlphas))
+    }
+
+    /** Only an error that would not fit at all gets smaller, with a large font scale. */
+    @Test
+    fun `no text is below 11sp`() {
+        val sizes = Regex("""val (\w+): TextUnit = ([\d.]+)\.sp""").findAll(File("$DS/theme/Dimens.kt").readText()).map { it.groupValues[1] to it.groupValues[2].toFloat() }.toList()
+        assertTrue(sizes.isNotEmpty())
+        assertNone(sizes.filter { (name, sp) -> sp < 11f && name != "MinErrorSize" }.map { "$it" })
+    }
 
     @Test
     fun `screens use the shared text fields`() =

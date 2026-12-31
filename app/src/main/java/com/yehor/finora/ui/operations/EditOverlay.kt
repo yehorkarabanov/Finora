@@ -6,10 +6,6 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -38,14 +34,14 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.FinoraSnackbarHost
-import com.yehor.finora.designsystem.component.sheet.DetailsSheet
-import com.yehor.finora.designsystem.component.sheet.SheetScrim
-import com.yehor.finora.designsystem.component.sheet.rememberSheetDragState
-import com.yehor.finora.designsystem.motion.FinoraMotion
-import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.component.receipt.DetailsLayer
+import com.yehor.finora.designsystem.component.receipt.DetailsState
+import com.yehor.finora.designsystem.theme.DialogBarIcons
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.ui.common.DiscardChangesAlert
 import com.yehor.finora.ui.common.rememberCloseGuard
@@ -67,6 +63,14 @@ internal class AnimatedDismiss(private val onDismissed: () -> Unit) {
         if (requested) return
         requested = true
         visible.targetState = false
+    }
+
+    /** Removes the entry at once: whatever was there is gone already. */
+    fun now() {
+        if (fired) return
+        requested = true
+        fired = true
+        onDismissed()
     }
 
     /** Call when [visible] may have settled; fires [onDismissed] once, and only after [dismiss]. */
@@ -100,6 +104,8 @@ private class OverlayActions(
     val confirmDismiss: () -> Boolean,
     val duplicate: (() -> Unit)?,
     val topBar: @Composable () -> Unit,
+    /** The top bar of details that are a page of their own: its ✕ closes the entry. */
+    val detailsBar: @Composable () -> Unit,
 )
 
 /**
@@ -109,7 +115,7 @@ private class OverlayActions(
  * down, then `goBack`); save and delete close without asking. [EditorStage.AMOUNT]: the opaque keypad screen;
  * ✕ and Back put the amounts back as they were and return to the sheet. Save in either stage saves everything, except
  * that an amount which leaves a typed share behind goes to the sheet first, where the "Split" row says so;
- * closing after a save is driven only by the view model's `saved` (the controller's `onSaved` is [dismiss]).
+ * closing after a save is driven only by the view model's `saved` (the controller's `onDone`).
  */
 @Composable
 internal fun EditOverlay(
@@ -176,6 +182,16 @@ internal fun EditOverlay(
         duplicatePending = false
         guard.request(controller.hasUnsavedChanges)
     }
+    val topBar: @Composable (onClose: () -> Unit) -> Unit = { onClose ->
+        EditorTopBar(
+            mode = controller.mode,
+            isEdit = true,
+            onClose = onClose,
+            onModeChange = controller::changeMode,
+            onDuplicate = duplicate,
+            onDelete = controller::requestDelete,
+        )
+    }
     val actions = OverlayActions(
         enterAmount = enterAmount,
         acceptAmount = {
@@ -189,16 +205,8 @@ internal fun EditOverlay(
         dismiss = dismiss::dismiss,
         confirmDismiss = requestClose,
         duplicate = duplicate,
-        topBar = {
-            EditorTopBar(
-                mode = controller.mode,
-                isEdit = true,
-                onClose = cancelAmount,
-                onModeChange = controller::changeMode,
-                onDuplicate = duplicate,
-                onDelete = controller::requestDelete,
-            )
-        },
+        topBar = { topBar(cancelAmount) },
+        detailsBar = { topBar { if (requestClose()) dismiss.dismiss() } },
     )
 
     BackHandler(enabled = true) {
@@ -250,14 +258,16 @@ private fun AnimatedVisibilityScope.ExpenseIncomeOverlay(
     onNavigateCreateCategory: ((String) -> Unit)?,
     onOpenSchedule: ((Long) -> Unit)?,
 ) {
-    val state = controller.state
+    val state = controller.shown
     val pickers = rememberExpenseIncomePickerState()
     val ctaLabel = expenseIncomeCtaLabel(state)
     OverlayStages(
+        details = controller.details,
         stage = controller.stage,
         onDismiss = overlay.dismiss,
         confirmDismiss = overlay.confirmDismiss,
         scroll = controller.shelfScroll,
+        topBar = overlay.detailsBar,
         header = {
             DetailsAmountHeader(
                 sign = if (state.kind == TransactionKind.INCOME) "+" else FORM_MINUS,
@@ -272,7 +282,7 @@ private fun AnimatedVisibilityScope.ExpenseIncomeOverlay(
         footer = {
             ExpenseIncomeDetailsFooter(state, ctaLabel, controller::save, controller.addAnother) { controller.addAnother = it }
         },
-        body = { ExpenseIncomeDetailsBody(state, actions, pickers, onNavigateCreateCategory, onOpenSchedule) },
+        body = { ExpenseIncomeDetailsBody(state, actions, pickers, onNavigateCreateCategory, onOpenSchedule, overlay.enterAmount) },
         keypadScreen = {
             val caret = rememberAmountCaret(state.amountText)
             val calculator = rememberAmountCalculator()
@@ -300,15 +310,17 @@ private fun AnimatedVisibilityScope.TransferOverlay(
     overlay: OverlayActions,
     onNavigateCreateCategory: ((String) -> Unit)?,
 ) {
-    val state = controller.transferState
+    val state = controller.shownTransfer
     val target = controller.transferTarget
     val onTargetChange: (TransferTarget) -> Unit = { controller.transferTarget = it }
     val pickers = rememberTransferPickerState()
     OverlayStages(
+        details = controller.details,
         stage = controller.stage,
         onDismiss = overlay.dismiss,
         confirmDismiss = overlay.confirmDismiss,
         scroll = controller.shelfScroll,
+        topBar = overlay.detailsBar,
         header = {
             // The header shows the sent side, so "Edit amount" edits it.
             DetailsAmountHeader(
@@ -360,54 +372,38 @@ private fun AnimatedVisibilityScope.TransferOverlay(
 }
 
 /**
- * [EditorStage.DETAILS]: the scrim fades and the sheet slides up on enter and down on dismiss (reduce motion: a
- * 150ms fade in, an instant close). [EditorStage.AMOUNT]: [keypadScreen].
+ * [EditorStage.DETAILS]: the details, which come on enter and go on dismiss ([DetailsLayer]). [EditorStage.AMOUNT]: [keypadScreen].
  */
 @Composable
 private fun AnimatedVisibilityScope.OverlayStages(
+    details: DetailsState,
     stage: EditorStage,
     onDismiss: () -> Unit,
     confirmDismiss: () -> Boolean,
     scroll: ScrollState,
+    topBar: @Composable () -> Unit,
     header: @Composable ColumnScope.() -> Unit,
     footer: @Composable ColumnScope.() -> Unit,
     body: @Composable ColumnScope.() -> Unit,
     keypadScreen: @Composable () -> Unit,
 ) {
     if (stage == EditorStage.AMOUNT) {
+        DialogBarIcons()
         keypadScreen()
     } else {
-        val reduceMotion = rememberReduceMotion()
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-            val drag = rememberSheetDragState()
-            SheetScrim(
-                onClick = { if (confirmDismiss()) onDismiss() },
-                drag = drag,
-                modifier = Modifier.animateEnterExit(
-                    enter = fadeIn(if (reduceMotion) FinoraMotion.reducedFade() else FinoraMotion.scrimIn()),
-                    exit = if (reduceMotion) ExitTransition.None else fadeOut(FinoraMotion.fade()),
-                ),
-            )
-            DetailsSheet(
-                onDismiss = onDismiss,
-                confirmDismiss = confirmDismiss,
-                drag = drag,
-                handleLabel = stringResource(R.string.editor_details),
-                maxHeight = maxHeight - statusTop - TopBarClearance,
+            DetailsLayer(
+                state = details,
+                onClose = onDismiss,
+                confirmClose = confirmDismiss,
+                closeLabel = stringResource(R.string.editor_details),
+                topClearance = 0.dp,
+                sheetMaxHeight = maxHeight - statusTop - Dimens.Editor.TopBarClearance,
                 scroll = scroll,
+                topBar = topBar,
                 header = header,
                 footer = footer,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .animateEnterExit(
-                        enter = if (reduceMotion) fadeIn(FinoraMotion.reducedFade()) else slideInVertically(
-                            FinoraMotion.editorEnter()
-                        ) { it },
-                        exit = if (reduceMotion) ExitTransition.None else slideOutVertically(
-                            FinoraMotion.editorExit()
-                        ) { it },
-                    ),
                 content = body,
             )
         }

@@ -58,7 +58,7 @@ class PaymentCaptureViewModel @Inject constructor(private val settings: PaymentC
 
 /** The switch for suggestions from Google Wallet. It is on only while Android lets Finora read notifications. */
 @Composable
-fun PaymentCaptureSection(viewModel: PaymentCaptureViewModel = hiltViewModel()) {
+fun PaymentCaptureSection(asRow: Boolean = false, viewModel: PaymentCaptureViewModel = hiltViewModel()) {
     val context = LocalContext.current
     val enabled by viewModel.enabled.collectAsStateWithLifecycle()
     var hasAccess by remember { mutableStateOf(viewModel.hasAccess()) }
@@ -82,6 +82,7 @@ fun PaymentCaptureSection(viewModel: PaymentCaptureViewModel = hiltViewModel()) 
             viewModel.setEnabled(value)
             if (value && !(hasAccess && canNotify)) showSetup = true
         },
+        asRow = asRow,
     )
     if (showSetup) {
         FinoraSheet(onDismiss = { showSetup = false }) {
@@ -98,7 +99,17 @@ fun PaymentCaptureSection(viewModel: PaymentCaptureViewModel = hiltViewModel()) 
 }
 
 @Composable
-internal fun PaymentCaptureSectionContent(enabled: Boolean, onChange: (Boolean) -> Unit) {
+internal fun PaymentCaptureSectionContent(enabled: Boolean, asRow: Boolean = false, onChange: (Boolean) -> Unit) {
+    if (asRow) {
+        SwitchRow(
+            title = stringResource(R.string.payments_switch),
+            subtitle = stringResource(R.string.payments_switch_note),
+            checked = enabled,
+            onCheckedChange = onChange,
+            icon = AppIcons.Merchant,
+        )
+        return
+    }
     TitledSection(stringResource(R.string.payments_section)) {
         GroupedCard(Modifier.fillMaxWidth()) {
             SwitchRow(
@@ -185,7 +196,7 @@ private fun Context.openNotificationSettings() =
 
 @Preview(showBackground = true)
 @Composable
-private fun PaymentSetupLightPreview() {
+internal fun PaymentSetupLightPreview() {
     PreviewTheme(dark = false) { PaymentSetupContent(hasAccess = false, canNotify = false, {}, {}, {}, {}) }
 }
 

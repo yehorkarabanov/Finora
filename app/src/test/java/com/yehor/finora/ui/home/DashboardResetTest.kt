@@ -94,6 +94,7 @@ class DashboardResetTest {
         }
         val analytics = mockk<AnalyticsRepository> {
             every { observeByBucket(any(), any(), any()) } returns flowOf(emptyList())
+            every { observeByCategory(any(), any()) } returns flowOf(emptyList())
         }
         val transactions = mockk<TransactionRepository> {
             every { observeRecent(any(), any()) } returns flowOf(emptyList())

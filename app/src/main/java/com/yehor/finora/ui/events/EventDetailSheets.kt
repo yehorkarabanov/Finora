@@ -18,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.chart.LinePart
+import com.yehor.finora.designsystem.chart.PartsLine
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.SecondaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
@@ -107,8 +109,14 @@ internal fun SplitPurchaseSheet(
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             // Scrolls with the shares: a long note must not push the actions off the sheet.
             PurchaseTitle(purchase)
+            val shares = shares(purchase)
+            val me = MaterialTheme.colorScheme.onSurface
+            PartsLine(
+                shares.mapIndexed { i, (person, share) -> LinePart(i, share.amountMinor.toDouble(), if (person == myAvatar()) me else person.color) },
+                Modifier.padding(horizontal = FinoraSpacing.xs).padding(bottom = FinoraSpacing.md),
+                play = true,
+            )
             GroupedCard(Modifier.fillMaxWidth()) {
-                val shares = shares(purchase)
                 shares.forEachIndexed { i, (person, share) ->
                     if (i > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
                     MoneyRow({ Avatar(person) }, person.name, null, listOf(share.format()), amountStyle = AmountSmallStyle)

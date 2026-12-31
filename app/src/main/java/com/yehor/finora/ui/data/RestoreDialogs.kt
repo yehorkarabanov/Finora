@@ -1,6 +1,5 @@
 package com.yehor.finora.ui.data
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -24,9 +23,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.button.ButtonTone
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.SecondaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
@@ -35,27 +34,26 @@ import com.yehor.finora.designsystem.component.dialog.DialogSurface
 import com.yehor.finora.designsystem.component.dialog.FinoraDialogFrame
 import com.yehor.finora.designsystem.component.display.FinoraProgress
 import com.yehor.finora.designsystem.component.display.StatusBanner
+import com.yehor.finora.designsystem.component.layout.pageBackground
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.dataio.DataSummary
-import java.text.NumberFormat
+import com.yehor.finora.domain.money.withThousands
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-/** The comparison table needs more room than a platform dialog; on a tablet it stops here. */
-private val DialogMaxWidth = 420.dp
-
 /**
  * Shared frame for every restore step. An outside tap never dismisses; Back dismisses only when
- * [dismissible]. Keeps the full-width card, capped at [DialogMaxWidth].
+ * [dismissible]. Keeps the full-width card, capped at [Dimens.Data.DialogMaxWidth].
  */
 @Composable
 private fun RestoreDialog(
@@ -67,7 +65,7 @@ private fun RestoreDialog(
         onDismiss = onDismiss,
         modifier = Modifier
             .padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.xxl)
-            .widthIn(max = DialogMaxWidth)
+            .widthIn(max = Dimens.Data.DialogMaxWidth)
             .fillMaxWidth(),
         properties = DialogProperties(
             dismissOnBackPress = dismissible,
@@ -229,7 +227,7 @@ internal fun ColumnScope.RestorePreviewBody(
         )
     }
     Spacer(Modifier.height(FinoraSpacing.sm))
-    PrimaryButton(stringResource(R.string.data_restore_action_replace), onReplace, destructive = true)
+    PrimaryButton(stringResource(R.string.data_restore_action_replace), onReplace, tone = ButtonTone.Destructive)
     Spacer(Modifier.height(FinoraSpacing.sm))
     DialogTextButton(stringResource(R.string.action_cancel), onCancel)
 }
@@ -241,8 +239,7 @@ private fun DialogTextButton(text: String, onClick: () -> Unit) {
 
 @Composable
 private fun ComparisonTable(current: DataSummary?, incoming: DataSummary, upgradedFrom: Int?) {
-    val numbers = NumberFormat.getIntegerInstance()
-    fun count(value: Int?) = value?.let(numbers::format) ?: "—"
+    fun count(value: Int?) = value?.toString()?.withThousands() ?: "—"
     val version = if (upgradedFrom != null) "$upgradedFrom → ${incoming.schemaVersion}" else incoming.schemaVersion.toString()
 
     val rows = listOf(
@@ -290,6 +287,8 @@ private fun ColumnLabel(text: String, modifier: Modifier) {
 
 @Composable
 private fun ComparisonRow(label: String, current: String, incoming: String) {
+    // A full date is wider than any number of the table, and would break in the middle.
+    val style = if ('\n' in incoming) MaterialTheme.typography.bodySmall else AmountSmallStyle
     Row(
         Modifier
             .fillMaxWidth()
@@ -305,14 +304,14 @@ private fun ComparisonRow(label: String, current: String, incoming: String) {
         Text(
             current,
             Modifier.weight(ValueWeight),
-            style = AmountSmallStyle,
+            style = style,
             textAlign = TextAlign.End,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
             incoming,
             Modifier.weight(ValueWeight),
-            style = AmountSmallStyle,
+            style = style,
             textAlign = TextAlign.End,
             // What changes stands out; identical values stay quiet.
             color = if (incoming != current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
@@ -320,14 +319,14 @@ private fun ComparisonRow(label: String, current: String, incoming: String) {
     }
 }
 
-/** First and last operation dates on two lines, so the range never wraps mid-date. */
+/** First and last operation dates, one under the other. */
 private fun period(summary: DataSummary?): String {
     val first = summary?.firstOperationAt ?: return "—"
     val last = summary.lastOperationAt ?: return "—"
     val fmt = DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT)
     val zone = ZoneId.systemDefault()
     fun date(ms: Long) = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate().format(fmt)
-    return "${date(first)} –\n${date(last)}"
+    return "${date(first)}\n${date(last)}"
 }
 
 // --- Previews ---
@@ -343,7 +342,7 @@ private val PreviewIncoming = PreviewCurrent.copy(transactions = 4612, tags = 10
 private fun RestorePreviewSample(dark: Boolean, backedUp: Boolean) {
     PreviewTheme(dark = dark) {
         Column(Modifier
-            .background(MaterialTheme.colorScheme.background)
+            .pageBackground()
             .padding(FinoraSpacing.xl)) {
             DialogSurface {
                 RestorePreviewBody(PreviewCurrent, PreviewIncoming, upgradedFrom = if (backedUp) null else 2, backedUp, {}, {}, {})
@@ -354,7 +353,7 @@ private fun RestorePreviewSample(dark: Boolean, backedUp: Boolean) {
 
 @Preview(name = "Restore preview light", heightDp = 900)
 @Composable
-private fun RestorePreviewLight() = RestorePreviewSample(dark = false, backedUp = false)
+internal fun RestorePreviewLight() = RestorePreviewSample(dark = false, backedUp = false)
 
 @Preview(name = "Restore preview dark", heightDp = 900)
 @Composable
@@ -364,7 +363,7 @@ private fun RestorePreviewDark() = RestorePreviewSample(dark = true, backedUp = 
 private fun RestoreRejectedSample(dark: Boolean) {
     PreviewTheme(dark = dark) {
         Column(Modifier
-            .background(MaterialTheme.colorScheme.background)
+            .pageBackground()
             .padding(FinoraSpacing.xl)) {
             DialogSurface {
                 RestoreRejectedBody(
@@ -380,7 +379,7 @@ private fun RestoreRejectedSample(dark: Boolean) {
 
 @Preview(name = "Restore rejected light")
 @Composable
-private fun RestoreRejectedLight() = RestoreRejectedSample(dark = false)
+internal fun RestoreRejectedLight() = RestoreRejectedSample(dark = false)
 
 @Preview(name = "Restore rejected dark")
 @Composable
@@ -390,7 +389,7 @@ private fun RestoreRejectedDark() = RestoreRejectedSample(dark = true)
 private fun RestoreProgressSample(dark: Boolean) {
     PreviewTheme(dark = dark) {
         Column(Modifier
-            .background(MaterialTheme.colorScheme.background)
+            .pageBackground()
             .padding(FinoraSpacing.xl)) {
             DialogSurface { RestoreProgressBody("Checking structure", null, onCancel = {}) }
         }
@@ -399,7 +398,7 @@ private fun RestoreProgressSample(dark: Boolean) {
 
 @Preview(name = "Restore progress light")
 @Composable
-private fun RestoreProgressLight() = RestoreProgressSample(dark = false)
+internal fun RestoreProgressLight() = RestoreProgressSample(dark = false)
 
 @Preview(name = "Restore progress dark")
 @Composable

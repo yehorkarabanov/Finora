@@ -6,8 +6,10 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -53,9 +55,12 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.nothing.dots.DotArch
+import com.yehor.finora.designsystem.theme.Corners
 import com.yehor.finora.designsystem.theme.FinoraAlpha
-import com.yehor.finora.designsystem.theme.FinoraRadius
 import com.yehor.finora.designsystem.theme.FinoraSize
+import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.hasDots
 import com.yehor.finora.domain.guide.NoraPersonality
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
@@ -235,6 +240,42 @@ private fun DrawScope.drawGlint(center: Offset, reach: Float, strength: Float, c
     drawPath(star, color, alpha = strength)
 }
 
+/** The arch of dots behind her: a little narrower than she is, and higher than her head. */
+private const val DOTS_WIDTH = 0.92f
+
+/** The height of that arch, as a part of hers. */
+private const val DOTS_HEIGHT = 1.08f
+
+/**
+ * [Nora] in front of an arch of dots with a red sun behind her head. In a look without dots she stands there alone. Both fade
+ * out below as one, or the dots would show through her; when she [stands] on a card right under her, they end at its edge.
+ */
+@Composable
+fun NoraAtArch(
+    pose: NoraPose,
+    modifier: Modifier = Modifier,
+    voice: NoraVoice? = null,
+    stands: Boolean = false,
+    personality: NoraPersonality = LocalNoraPersonality.current,
+) {
+    if (!hasDots()) {
+        Nora(pose, modifier, voice, personality = personality)
+        return
+    }
+    val edge = if (stands) {
+        Modifier
+    } else {
+        Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+            drawContent()
+            drawRect(LowerEdge, blendMode = BlendMode.DstIn)
+        }
+    }
+    Box(modifier.aspectRatio(Frame.width / (Frame.height * DOTS_HEIGHT)).then(edge), Alignment.BottomCenter) {
+        DotArch(Modifier.fillMaxHeight().fillMaxWidth(DOTS_WIDTH))
+        Nora(pose, Modifier.fillMaxWidth(), voice, personality = personality)
+    }
+}
+
 /** The arch behind her, like the one in the app's icon: wide enough for both her arms. */
 private const val ARCH_LEFT = 28f
 private const val ARCH_RIGHT = 1008f
@@ -245,7 +286,10 @@ private const val ARCH_BOTTOM = 0.985f
 /** Above this part of the height she may stand out of the arch (her bun and a hand do); below it she is inside. */
 private const val STANDS_OUT_ABOVE = 0.88f
 
-/** Nora in a mint arch: her hair stands out of it, the rest is framed by it. For a page of her own. */
+/**
+ * Nora in a mint arch: her hair stands out of it, the rest is framed by it. For a page of her own. In a look with dots it is
+ * [NoraAtArch].
+ */
 @Composable
 fun NoraPortrait(
     pose: NoraPose,
@@ -253,6 +297,10 @@ fun NoraPortrait(
     voice: NoraVoice? = null,
     personality: NoraPersonality = LocalNoraPersonality.current,
 ) {
+    if (hasDots()) {
+        NoraAtArch(pose, modifier, voice, personality = personality)
+        return
+    }
     val mint = MaterialTheme.colorScheme.primaryContainer
     Box(modifier.aspectRatio(Frame.width / Frame.height), Alignment.BottomCenter) {
         Nora(
@@ -278,16 +326,18 @@ private fun DrawScope.archPath(): Path {
     val left = ARCH_LEFT * unit
     val right = ARCH_RIGHT * unit
     val round = CornerRadius((right - left) / 2)
-    val foot = CornerRadius(FinoraRadius.sheet.toPx())
+    val foot = CornerRadius(Corners.sheet.toPx())
     return Path().apply { addRoundRect(RoundRect(left, 0f, right, size.height * ARCH_BOTTOM, round, round, foot, foot)) }
 }
 
-/** Her face in a mint circle, for a row or a card. */
+/** Her whole head in a circle, for a row or a card: mint, or in a look with dots light in either theme, as her hair is dark. */
 @Composable
 fun NoraAvatar(
     modifier: Modifier = Modifier,
     size: Dp = FinoraSize.badge,
     personality: NoraPersonality = LocalNoraPersonality.current,
 ) {
-    Image(painterResource(noraAvatar(personality)), contentDescription = null, modifier.size(size).clip(CircleShape))
+    val scheme = MaterialTheme.colorScheme
+    val behind = if (hasDots() && !MaterialTheme.finance.isDark) scheme.surfaceContainerHighest else scheme.primaryContainer
+    Image(painterResource(noraAvatar(personality)), contentDescription = null, modifier.size(size).clip(CircleShape).background(behind))
 }

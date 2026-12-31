@@ -86,7 +86,7 @@ class AccountDeleteDialogTest {
         show(card, AccountDeletion(deletedParts = 2, deletedSplits = 1, balanceChanges = listOf(BalanceChange(denys, Money(-100_000, pln)))))
         rule.onNodeWithText("The account and its initial balance will be deleted.").assertExists()
         rule.onNodeWithText("2 expenses paid from several accounts stay without this account's part.").assertExists()
-        rule.onNodeWithText("1 of the expenses is shared, so debts change too: Denys: -1000.00 zł.").assertExists()
+        rule.onNodeWithText("1 of the expenses is shared, so debts change too: Denys: -1\u00A0000.00 zł.").assertExists()
     }
 
     @Test

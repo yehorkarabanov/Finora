@@ -17,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.guide.NoraMood
 import com.yehor.finora.designsystem.component.list.FinoraDivider
@@ -27,11 +26,13 @@ import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.FinoraMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.analytics.PeriodKind
 import com.yehor.finora.ui.accounts.AccountRow
+import com.yehor.finora.ui.accounts.AccountsPicture
 import com.yehor.finora.ui.guide.stage.GuideChapter
 import com.yehor.finora.ui.guide.stage.GuideScene
 import com.yehor.finora.ui.guide.stage.GuideStep
@@ -54,21 +55,12 @@ private const val AMOUNT = "42"
 /** Beats of the second step until the amount is typed. */
 private const val TYPED = 1 + AMOUNT.length
 
-/** The lock on the last picture. */
-private val LockSize = 104.dp
-
-/** The soft ring around the lock. */
-private val LockRing = 156.dp
-
-/** How far below its place a promise on the last picture starts. */
-private val PromiseRise = 16.dp
-
 /** The first four things to know: where the money is, what is spent, where it went, and who can see it. */
 internal val WelcomeChapter = GuideChapter(
     topic = null,
     title = R.string.guide_welcome_title,
     summary = R.string.guide_welcome_title,
-    icon = AppIcons.Idea,
+    icon = { AppIcons.Idea },
     steps = listOf(
         GuideStep(R.string.guide_welcome_1_title, R.string.guide_welcome_1_text, beats = listOf(wait(900), wait(1_000), wait(900))),
         GuideStep(
@@ -128,9 +120,19 @@ private fun GuideScene.FirstAccounts(accounts: SampleAccounts) {
     TabScreen(Tab.ACCOUNTS, actions = { AccountsActions() }, fab = stringResource(R.string.fab_account)) {
         Column {
             SampleTotal(total, counted = count, all = count, parts = all.take(count))
-            GroupedCard(Modifier.fillMaxWidth()) {
-                all.forEachIndexed { index, (account, balance) ->
-                    Appear(index < count) { FirstAccount(account, balance, index) }
+            val arrived = all.indices.map { animateFloatAsState(if (it < count) 1f else 0f, unlessStill(FinoraMotion.fade()), label = "firstAccount") }
+            AccountsPicture(
+                all.take(count).map { (account, balance) -> account.with(balance) },
+                SampleTrends::get,
+                mark = { account ->
+                    val shown = arrived[all.indexOfFirst { it.first.id == account.id }]
+                    Modifier.graphicsLayer { alpha = shown.value }
+                },
+            ) {
+                GroupedCard(Modifier.fillMaxWidth()) {
+                    all.forEachIndexed { index, (account, balance) ->
+                        Appear(index < count) { FirstAccount(account, balance, index) }
+                    }
                 }
             }
         }
@@ -170,10 +172,10 @@ private fun GuideScene.OnlyYours() {
         verticalArrangement = Arrangement.spacedBy(FinoraSpacing.huge, Alignment.CenterVertically),
     ) {
         Box(
-            Modifier.size(LockRing).background(mint.copy(alpha = FinoraAlpha.SUBTLE), CircleShape),
+            Modifier.size(Dimens.Guide.LockRing).background(mint.copy(alpha = FinoraAlpha.SUBTLE), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            RoundIcon(AppIcons.Lock, mint, size = LockSize)
+            RoundIcon(AppIcons.Lock, mint, size = Dimens.Guide.LockSize)
         }
         Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
             listOf(R.string.guide_sample_no_signup, R.string.guide_sample_no_ads, R.string.guide_sample_no_servers)
@@ -189,7 +191,7 @@ private fun GuideScene.Promise(text: String, shown: Boolean) {
     GroupedCard(
         Modifier.fillMaxWidth().graphicsLayer {
             alpha = arrived
-            translationY = (1f - arrived) * PromiseRise.toPx()
+            translationY = (1f - arrived) * Dimens.Guide.PromiseRise.toPx()
         },
     ) {
         ListRow(icon = { RoundIcon(AppIcons.Check, MaterialTheme.colorScheme.primary) }, title = text, subtitle = null, trailing = {})

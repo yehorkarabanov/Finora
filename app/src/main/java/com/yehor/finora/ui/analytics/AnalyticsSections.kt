@@ -3,8 +3,6 @@ package com.yehor.finora.ui.analytics
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
@@ -12,7 +10,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -27,10 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -43,7 +37,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -53,16 +46,28 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.chart.SplitBar
+import com.yehor.finora.designsystem.chart.AnimatedSplitBar
+import com.yehor.finora.designsystem.chart.LinePart
+import com.yehor.finora.designsystem.chart.PartPick
+import com.yehor.finora.designsystem.chart.PartsLine
+import com.yehor.finora.designsystem.chart.PickPartsLine
+import com.yehor.finora.designsystem.chart.ShadedPart
+import com.yehor.finora.designsystem.chart.SplitPart
+import com.yehor.finora.designsystem.chart.letsGo
+import com.yehor.finora.designsystem.chart.partDot
+import com.yehor.finora.designsystem.chart.rememberPartPick
+import com.yehor.finora.designsystem.chart.rememberSplitMemory
+import com.yehor.finora.designsystem.chart.shades
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.EmptyCard
-import com.yehor.finora.designsystem.component.display.TintedBadge
+import com.yehor.finora.designsystem.component.display.ShareLabel
 import com.yehor.finora.designsystem.component.input.FilterPill
+import com.yehor.finora.designsystem.component.layout.SplitCard
 import com.yehor.finora.designsystem.component.layout.trimTarget
-import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.HeaderAction
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.ListRowInset
+import com.yehor.finora.designsystem.component.list.PartIcon
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.TitleRow
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -70,10 +75,13 @@ import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.motion.pressable
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.Palette
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.analytics.Cell
 import com.yehor.finora.domain.analytics.DrillRow
@@ -84,8 +92,6 @@ import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.ui.common.ColorPalette
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 
 // Sections of the Statistics screen: the category drill-down and the by-account / by-tag breakdowns.
 
@@ -96,7 +102,7 @@ fun rowLabel(row: DrillRow): String = when {
     else -> row.category?.name ?: stringResource(R.string.picker_uncategorized)
 }
 
-private const val UNCATEGORIZED_COLOR = 0xFF52525BL
+private val UncategorizedColor = Palette.Tones.charcoal.stored
 
 /** Palette colors for rows that have none of their own, distinct from one row to the next. */
 internal fun fallbackColor(index: Int): Long = ColorPalette.colors[(index * 11) % ColorPalette.colors.size]
@@ -124,74 +130,30 @@ internal fun rowTint(row: DrillRow, index: Int, type: CategoryType, byId: Map<Lo
     val category = row.category
     return when {
         row.isDirect -> MaterialTheme.colorScheme.outline
-        category == null -> MaterialTheme.finance.accent(UNCATEGORIZED_COLOR)
+        category == null -> MaterialTheme.finance.accent(UncategorizedColor)
         else -> MaterialTheme.finance.accent(categoryColor(category, byId, index, type))
     }
 }
 
 // ---- Split bar ----
 
-/** One colored segment of a split bar; [key] keeps a segment's animation across data changes. */
-data class SplitPart(val key: Any, val weight: Float, val color: Color)
+/** The lines of an opened category as parts of one line. What is booked on the category itself is a ring. */
+@Composable
+private fun shadedParts(level: CategoryReport, type: CategoryType, byId: Map<Long, Category>): List<ShadedPart> {
+    val shown = level.lines.withIndex().filterNot { it.value.row.cell.isEmpty }
+    val tints = shown.map { (index, line) -> rowTint(line.row, index, type, byId) }
+    val ink = MaterialTheme.colorScheme.onSurface
+    return remember(level, tints, ink) {
+        shades(tints, ink).mapIndexed { at, shade ->
+            val row = shown[at].value.row
+            ShadedPart(row.key(), splitWeight(row.cell).toDouble(), tints[at], shade, ring = row.isDirect)
+        }
+    }
+}
 
 /** The weight of an amount in a split bar: nothing for a missing, negative or overflowed amount. */
 internal fun splitWeight(cell: Cell): Float =
     if (cell.overflowed) 0f else (cell.estimate?.amountMinor ?: 0L).coerceAtLeast(0L).toFloat()
-
-/**
- * [SplitBar] whose segments grow and shrink to new weights: a new segment grows from nothing, a
- * segment that is gone shrinks away. Instant under reduced motion.
- */
-@Suppress("RememberInComposition") // Animatables are stored in remembered state maps, not recreated per recomposition.
-@Composable
-fun AnimatedSplitBar(parts: List<SplitPart>, modifier: Modifier = Modifier) {
-    val instant = rememberReduceMotion() || LocalInspectionMode.current
-    val weights = remember { mutableStateMapOf<Any, Animatable<Float, AnimationVector1D>>() }
-    val colors = remember { mutableStateMapOf<Any, Color>() }
-    val order = remember { mutableStateListOf<Any>() }
-    if (weights.isEmpty() && parts.isNotEmpty()) {
-        // First composition: register the segments now (formed when instant, else growing from nothing).
-        parts.forEach { part ->
-            weights[part.key] = Animatable(if (instant) part.weight else 0f)
-            colors[part.key] = part.color
-            order.add(part.key)
-        }
-    }
-    LaunchedEffect(parts, instant) {
-        val targets = parts.associate { it.key to it.weight }
-        parts.forEach { part ->
-            colors[part.key] = part.color
-            if (part.key !in weights) weights[part.key] = Animatable(0f)
-        }
-        val stale = order.filter { it !in targets }
-        order.clear()
-        order.addAll(parts.map { it.key } + stale)
-        coroutineScope {
-            order.toList().forEach { key ->
-                val animatable = weights[key] ?: return@forEach
-                val target = targets[key] ?: 0f
-                launch { if (instant) animatable.snapTo(target) else animatable.animateTo(target, FinoraMotion.grow()) }
-            }
-        }
-        stale.forEach { key ->
-            weights.remove(key)
-            colors.remove(key)
-            order.remove(key)
-        }
-    }
-    // Weights are read inside the draw: the 450ms grow redraws the bar without recomposing it.
-    SplitBar(
-        parts = {
-            order.mapNotNull { key ->
-                val weight = weights[key]?.value ?: return@mapNotNull null
-                val color = colors[key] ?: return@mapNotNull null
-                weight to color
-            }
-        },
-        modifier = modifier,
-    )
-}
-
 
 // ---- Rows ----
 
@@ -244,6 +206,7 @@ internal fun StatRow(
     modifier: Modifier = Modifier,
     dimTitle: Boolean = false,
     muted: Boolean = false,
+    subtitleModifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -254,13 +217,14 @@ internal fun StatRow(
         trailing = {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
                 CellAmount(cell, color = if (muted) scheme.onSurfaceVariant else scheme.onSurface)
-                if (share != null) TintedBadge(percentLabel(share), if (dimTitle) scheme.onSurfaceVariant else tint)
+                if (share != null) ShareLabel(percentLabel(share), if (dimTitle) scheme.onSurfaceVariant else tint)
             }
         },
         modifier = modifier,
         onClick = onClick,
         titleWeight = FontWeight.SemiBold,
         titleColor = if (dimTitle || muted) scheme.onSurfaceVariant else Color.Unspecified,
+        subtitleModifier = subtitleModifier,
     )
 }
 
@@ -286,6 +250,8 @@ internal fun CategoryCard(
     onOpen: (TransactionFilter) -> Unit,
     modifier: Modifier = Modifier,
     showTitle: Boolean = true,
+    /** One widget of a page of them: the title on the card, one line of shares and the [BRIEF_LINES] largest, until all are asked for. */
+    brief: Boolean = false,
 ) {
     val byId = remember(categories) { categories.associateBy { it.id } }
     val childCount = remember(categories) { categories.groupingBy { it.parentId }.eachCount() }
@@ -302,16 +268,19 @@ internal fun CategoryCard(
             },
         )
     }
+    var allShown by rememberSaveable(measure) { mutableStateOf(false) }
     Column(modifier.fillMaxWidth()) {
-        if (showTitle) {
+        if (showTitle && !brief) {
             StatsSectionTitle(
                 stringResource(R.string.stats_categories),
                 link = stringResource(R.string.stats_show_transactions),
                 onLink = openLevel,
             )
         }
+        // Over the levels: the split of the next one starts from the colours of this one.
+        val splitMemory = rememberSplitMemory()
         // A short shift with the fade: a level change, not a page turn.
-        val drillShift = with(LocalDensity.current) { FinoraMotion.DrillShift.roundToPx() }
+        val drillShift = with(LocalDensity.current) { Dimens.Motion.DrillShift.roundToPx() }
         AnimatedContent(
             targetState = report,
             contentKey = { level -> level.breadcrumb.map { it.id } },
@@ -353,19 +322,47 @@ internal fun CategoryCard(
                         onClick = openLevel,
                     )
                 }
-                if (!level.showsAllDirect()) {
-                    CategorySplit(level, measure, categories, if (owner != null) Modifier.padding(top = FinoraSpacing.md) else Modifier)
+                // Inside a category the parts are told apart by shades, and one can be picked.
+                val pick = if (owner != null) rememberPartPick() else null
+                val parts = if (pick != null) shadedParts(level, type, byId) else emptyList()
+                val folded = brief && owner == null && !allShown && level.lines.size > BRIEF_LINES
+                val split: (@Composable () -> Unit)? = when {
+                    level.showsAllDirect() -> null
+                    pick != null -> {
+                        { PickPartsLine(parts, pick) }
+                    }
+                    brief -> {
+                        {
+                            Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
+                                if (owner == null) {
+                                    BriefTitle(
+                                        stringResource(if (income) R.string.stats_came_from else R.string.stats_went_to),
+                                        stringResource(if (folded) R.string.stats_back_all else R.string.stats_show_transactions),
+                                        onLink = { if (folded) allShown = true else openLevel() },
+                                    )
+                                }
+                                PartsLine(
+                                    level.lines.mapIndexedNotNull { index, line ->
+                                        line.row.takeIf { !it.cell.isEmpty }?.let { LinePart(it.key(), splitWeight(it.cell).toDouble(), rowTint(it, index, type, byId)) }
+                                    },
+                                    play = true,
+                                )
+                            }
+                        }
+                    }
+                    else -> {
+                        { CategorySplit(level, measure, categories, memory = splitMemory) }
+                    }
                 }
+                val belowHeader = if (owner != null) Modifier.padding(top = FinoraSpacing.md) else Modifier
                 when {
                     owner != null && level.showsAllDirect() ->
                         AllDirectNote(owner, level.emptyChildren, income, onShow = openLevel)
-                    level.lines.isEmpty() -> EmptyCard(
-                        stringResource(R.string.stats_no_data),
-                        if (owner != null) Modifier.padding(top = FinoraSpacing.md) else Modifier,
-                    )
-                    else -> GroupedCard(Modifier
-                        .fillMaxWidth()
-                        .padding(top = FinoraSpacing.md)) {
+                    level.lines.isEmpty() -> {
+                        if (split != null) Box(belowHeader) { split() }
+                        EmptyCard(stringResource(R.string.stats_no_data), belowHeader)
+                    }
+                    else -> SplitCard((if (split != null) belowHeader else Modifier).letsGo(pick), split) {
                         val openRow = { row: DrillRow ->
                             if (row.categoryId != null && row.hasChildren && !row.isDirect) {
                                 onEnter(row.categoryId)
@@ -373,17 +370,28 @@ internal fun CategoryCard(
                                 onOpen(AnalyticsFilters.drill(base, measure, row))
                             }
                         }
-                        level.lines.forEachIndexed { index, line ->
+                        val lineRow = @Composable { index: Int, line: CategoryLine ->
                             val previousOnly = compare && line.previous != null && line.row.cell.isEmpty
                             CategoryRow(
                                 line = line,
                                 tint = rowTint(line.row, index, type, byId),
                                 children = line.row.categoryId?.let { childCount[it] } ?: 0,
                                 compare = compare,
+                                part = parts.find { it.key == line.row.key() },
+                                pick = pick,
                                 onOpen = if (previousOnly) null else ({ openRow(line.row) }),
                             )
                         }
-                        if (level.levelKnown() && level.emptyChildren.isNotEmpty()) {
+                        val first = if (brief && owner == null) BRIEF_LINES else level.lines.size
+                        level.lines.take(first).forEachIndexed { index, line -> lineRow(index, line) }
+                        AnimatedVisibility(
+                            visible = !folded,
+                            enter = FinoraMotion.expandIn(reduceMotion),
+                            exit = FinoraMotion.collapseOut(reduceMotion),
+                        ) {
+                            Column { level.lines.drop(first).forEachIndexed { index, line -> lineRow(first + index, line) } }
+                        }
+                        if (!folded && level.levelKnown() && level.emptyChildren.isNotEmpty()) {
                             EmptyChildrenFold(
                                 rows = level.emptyChildren,
                                 trail = level.breadcrumb.map { it.id },
@@ -403,6 +411,18 @@ internal fun CategoryCard(
         if (!showTitle) TextAction(stringResource(R.string.stats_show_transactions), onClick = openLevel)
     }
 }
+
+/** How many categories a brief card names before all of them are asked for. */
+internal const val BRIEF_LINES = 3
+
+/** "Where it went" and the link beside it, on the card itself. */
+@Composable
+internal fun BriefTitle(title: String, link: String?, modifier: Modifier = Modifier, onLink: () -> Unit) = TitleRow(
+    modifier = modifier,
+    title = {
+        Text(title, it.semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+    },
+) { if (link != null) HeaderAction(link, onLink) }
 
 /**
  * False when the level total reads "Unavailable" (overflowed, or nothing converted while some currencies
@@ -467,7 +487,16 @@ private fun DrillHeader(category: Category, tint: Color, report: CategoryReport,
 }
 
 @Composable
-private fun CategoryRow(line: CategoryLine, tint: Color, children: Int, compare: Boolean, onOpen: (() -> Unit)?) {
+private fun CategoryRow(
+    line: CategoryLine,
+    tint: Color,
+    children: Int,
+    compare: Boolean,
+    /** Its place on the line over the rows, when a part of it can be picked with [pick]. */
+    part: ShadedPart? = null,
+    pick: PartPick? = null,
+    onOpen: (() -> Unit)?,
+) {
     val row = line.row
     val previousOnly = compare && line.previous != null && row.cell.isEmpty
     val category = row.category
@@ -483,7 +512,10 @@ private fun CategoryRow(line: CategoryLine, tint: Color, children: Int, compare:
     }.joinToString(" · ")
     StatRow(
         // A direct row shows the opened category's own icon, muted: rowTint gives it the outline color.
-        icon = { RoundIcon(if (category == null) AppIcons.Help else IconCatalog.get(category.icon), tint) },
+        icon = {
+            val icon = if (category == null) AppIcons.Help else IconCatalog.get(category.icon)
+            if (part != null && pick != null) PartIcon(icon, part, pick, stringResource(R.string.stats_show_part, rowLabel(row))) else RoundIcon(icon, tint)
+        },
         title = rowLabel(row),
         subtitle = subtitle,
         cell = if (previousOnly) null else row.cell,
@@ -491,6 +523,7 @@ private fun CategoryRow(line: CategoryLine, tint: Color, children: Int, compare:
         tint = tint,
         dimTitle = row.isDirect,
         muted = previousOnly,
+        subtitleModifier = if (part != null && pick != null) Modifier.partDot(part, pick, MaterialTheme.typography.bodySmall) else Modifier,
         onClick = onOpen,
     )
 }
@@ -536,19 +569,13 @@ private fun EmptyChildrenFold(
             }
         }
     }
-    val interaction = remember { MutableInteractionSource() }
     val scheme = MaterialTheme.colorScheme
     val label = pluralStringResource(if (income) R.plurals.stats_more_empty_income else R.plurals.stats_more_empty, rows.size, rows.size)
     val state = stringResource(if (expanded) R.string.account_list_archived_expanded else R.string.account_list_archived_collapsed)
     Row(
         Modifier
             .fillMaxWidth()
-            .pressScale(interaction, PressScale.ROW)
-            .clickable(
-                interactionSource = interaction,
-                indication = LocalIndication.current,
-                role = Role.Button
-            ) { expanded = !expanded }
+            .pressable({ expanded = !expanded }, scale = PressScale.ROW)
             .semantics { stateDescription = state }
             .heightIn(min = FinoraSize.touch)
             .padding(horizontal = ListRowInset, vertical = FinoraSpacing.md),
@@ -589,7 +616,7 @@ data class BreakdownItem(
     val onClick: (() -> Unit)?,
 )
 
-/** A titled breakdown: split bar over a grouped card of rows with amounts and shares. */
+/** A titled breakdown: split bar and rows with amounts and shares. */
 @Composable
 internal fun BreakdownCard(title: String, items: List<BreakdownItem>, modifier: Modifier = Modifier, note: String? = null) {
     Column(modifier.fillMaxWidth()) {
@@ -597,10 +624,10 @@ internal fun BreakdownCard(title: String, items: List<BreakdownItem>, modifier: 
         if (note != null) {
             Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        AnimatedSplitBar(items.map { SplitPart(it.key, splitWeight(it.cell), it.tint) }, if (note != null) Modifier.padding(top = FinoraSpacing.md) else Modifier)
-        GroupedCard(Modifier
-            .fillMaxWidth()
-            .padding(top = FinoraSpacing.md)) {
+        SplitCard(
+            if (note != null) Modifier.padding(top = FinoraSpacing.md) else Modifier,
+            split = { AnimatedSplitBar(items.map { SplitPart(it.key, splitWeight(it.cell), it.tint) }) },
+        ) {
             items.forEach { item ->
                 StatRow(
                     icon = { RoundIcon(item.icon, item.tint) },

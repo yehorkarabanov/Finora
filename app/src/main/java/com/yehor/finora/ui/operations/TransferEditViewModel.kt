@@ -1,5 +1,8 @@
 package com.yehor.finora.ui.operations
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yehor.finora.data.repo.AccountRepository
@@ -188,7 +191,7 @@ class TransferEditViewModel @AssistedInject constructor(
                 sourceCurrency = sourceCurrency,
                 destCurrency = destCurrency,
                 categoryId = current.selectedCategoryId,
-                occurredAt = instantOf(current.date, current.time),
+                occurredAt = TransactionDateTime.instantOf(current.date, current.time),
                 description = current.description,
                 isEdit = current.isEdit,
                 hadCategoryBefore = current.hadCategoryBefore,
@@ -398,7 +401,8 @@ class TransferEditViewModel @AssistedInject constructor(
     }
 
     /** From a save until it is refused: a second tap must not write again. */
-    private var saving = false
+    var saving by mutableStateOf(false)
+        private set
 
     fun save(confirmCurrencyChange: Boolean = false, moveOpeningBalanceBack: Boolean = false) {
         if (saving) return
@@ -415,7 +419,7 @@ class TransferEditViewModel @AssistedInject constructor(
             sentAmountMinor = sent,
             receivedAmountMinor = received,
             categoryId = current.selectedCategoryId,
-            occurredAt = instantOf(current.date, current.time),
+            occurredAt = TransactionDateTime.instantOf(current.date, current.time),
             description = current.description,
             tagIds = current.selectedTagIds,
             newTagNames = current.pendingTagNames,
@@ -473,7 +477,7 @@ class TransferEditViewModel @AssistedInject constructor(
     private fun changeLine(old: Money?, newCurrency: Currency, newMinor: Long): String? {
         if (old == null || old.currency.code == newCurrency.code) return null
         val new = Money(newMinor, newCurrency)
-        return "${old.toPlainString()} ${old.currency.code} → ${new.toPlainString()} ${newCurrency.code}"
+        return "${old.toShownString()} ${old.currency.code} → ${new.toShownString()} ${newCurrency.code}"
     }
 
     fun onDismissCurrencyChange() {
@@ -499,12 +503,4 @@ class TransferEditViewModel @AssistedInject constructor(
             _state.value = _state.value.copy(saved = true, showDeleteConfirm = false)
         }
     }
-
-    private fun instantOf(date: LocalDate, time: LocalTime): Long =
-        TransactionDateTime.combine(
-            TransactionDateTime.pickerUtcMidnight(date),
-            time.hour,
-            time.minute,
-            ZoneId.systemDefault(),
-        )
 }

@@ -222,6 +222,31 @@ class FinoraNavigatorTest {
     }
 
     @Test
+    fun `every swipe is a turn of its own, and so is a tab picked right after one`() {
+        assertEquals(0, navigator.tabTurn)
+        navigator.swipeTab(SwipeDirection.NEXT)
+        navigator.swipeTab(SwipeDirection.PREVIOUS)
+        assertEquals(2, navigator.tabTurn)
+
+        navigator.swipeTab(SwipeDirection.NEXT)
+        navigator.selectTab(Tab.DASHBOARD)
+        assertEquals(4, navigator.tabTurn)
+
+        navigator.selectTab(Tab.ACCOUNTS)
+        assertEquals(4, navigator.tabTurn)
+    }
+
+    @Test
+    fun `going back is the same turn`() {
+        navigator.swipeTab(SwipeDirection.NEXT)
+
+        navigator.goBack()
+
+        assertEquals(Tab.DASHBOARD, navigator.currentTab)
+        assertEquals(1, navigator.tabTurn)
+    }
+
+    @Test
     fun `navigate clears the tab slide`() {
         navigator.swipeTab(SwipeDirection.NEXT)
 
@@ -308,6 +333,19 @@ class FinoraNavigatorTest {
         assertEquals(Tab.STATISTICS, navigator.currentTab)
         assertEquals(listOf(StatisticsRoute), stack(Tab.STATISTICS))
         assertTrue(navigator.quickActionEvents(Tab.STATISTICS).tryReceive().isSuccess)
+    }
+
+    @Test
+    fun `showMonth goes to the statistics root and asks for the month`() {
+        navigator.selectTab(Tab.STATISTICS)
+        navigator.navigate(AccountDetail(1))
+        navigator.selectTab(Tab.ACCOUNTS)
+
+        navigator.showMonth(1)
+
+        assertEquals(Tab.STATISTICS, navigator.currentTab)
+        assertTrue(navigator.isAtTabRoot)
+        assertEquals(1, navigator.monthRequests.tryReceive().getOrNull())
     }
 
     @Test

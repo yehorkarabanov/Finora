@@ -4,13 +4,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.account.Account
@@ -57,8 +57,11 @@ private object Sample {
     val groceries = category(11, "Groceries", "shopping", null, 1)
     val delivery = category(20, "Delivery", "bus", null, 10)
     val dineIn = category(21, "Dine-in", "restaurant", null, 10)
+    val coffee = category(22, "Coffee", "coffee", null, 10)
+    val bars = category(23, "Bars", "entertainment", null, 10)
+    val desserts = category(24, "Desserts", "gift", null, 10)
     val taxi = category(30, "Taxi", "car", null, 2)
-    val categories = listOf(food, transport, subscriptions, restaurants, groceries, delivery, dineIn, taxi)
+    val categories = listOf(food, transport, subscriptions, restaurants, groceries, delivery, dineIn, coffee, bars, desserts, taxi)
 
     private fun line(category: Category?, minor: Long, total: Long, children: Boolean = false, direct: Boolean = false) =
         CategoryLine(
@@ -105,6 +108,19 @@ private object Sample {
             line(delivery, 29_000, 47_000),
             line(dineIn, 16_000, 47_000),
             line(restaurants, 2_000, 47_000, direct = true),
+        ),
+    )
+
+    /** Restaurants with six parts: shades that begin beyond the colour itself. */
+    val many = report(
+        listOf(food, restaurants),
+        listOf(
+            line(delivery, 34_000, 94_000),
+            line(dineIn, 24_000, 94_000),
+            line(coffee, 16_000, 94_000),
+            line(bars, 10_000, 94_000),
+            line(desserts, 6_000, 94_000),
+            line(restaurants, 4_000, 94_000, direct = true),
         ),
     )
 
@@ -157,12 +173,15 @@ private object Sample {
 private fun ContentPreview(dark: Boolean, content: @Composable () -> Unit) = PreviewTheme(dark) {
     Column(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = FinoraSpacing.xl),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
     ) { content() }
 }
 
 @Composable
-private fun CategoriesPreview(dark: Boolean, report: CategoryReport) = ContentPreview(dark) {
+private fun CategoriesPreview(dark: Boolean, report: CategoryReport) = ContentPreview(dark) { SampleCategories(report) }
+
+@Composable
+internal fun SampleCategories(report: CategoryReport = Sample.level1) {
     CategoryCard(
         report = report,
         measure = Measure.EXPENSE,
@@ -172,12 +191,13 @@ private fun CategoriesPreview(dark: Boolean, report: CategoryReport) = ContentPr
         onEnter = {},
         onBack = {},
         onOpen = {},
+        brief = statsInWidgets,
     )
 }
 
 @Preview(showBackground = true, heightDp = 520)
 @Composable
-private fun CategoriesLevel1Preview() = CategoriesPreview(dark = false, Sample.level1)
+internal fun CategoriesLevel1Preview() = CategoriesPreview(dark = false, Sample.level1)
 
 @Preview(showBackground = true, heightDp = 520, backgroundColor = 0xFF121314)
 @Composable
@@ -185,15 +205,23 @@ private fun CategoriesLevel1DarkPreview() = CategoriesPreview(dark = true, Sampl
 
 @Preview(showBackground = true, heightDp = 520)
 @Composable
-private fun CategoriesLevel3Preview() = CategoriesPreview(dark = false, Sample.level3)
+internal fun CategoriesLevel3Preview() = CategoriesPreview(dark = false, Sample.level3)
 
 @Preview(showBackground = true, heightDp = 520, backgroundColor = 0xFF121314)
 @Composable
 private fun CategoriesLevel3DarkPreview() = CategoriesPreview(dark = true, Sample.level3)
 
+@Preview(showBackground = true, heightDp = 620)
+@Composable
+private fun CategoriesManyPreview() = CategoriesPreview(dark = false, Sample.many)
+
+@Preview(showBackground = true, heightDp = 620, backgroundColor = 0xFF121314)
+@Composable
+private fun CategoriesManyDarkPreview() = CategoriesPreview(dark = true, Sample.many)
+
 @Preview(showBackground = true, heightDp = 520)
 @Composable
-private fun CategoriesSplitPreview() = CategoriesPreview(dark = false, Sample.split)
+internal fun CategoriesSplitPreview() = CategoriesPreview(dark = false, Sample.split)
 
 @Preview(showBackground = true, heightDp = 520, backgroundColor = 0xFF121314)
 @Composable
@@ -201,7 +229,7 @@ private fun CategoriesSplitDarkPreview() = CategoriesPreview(dark = true, Sample
 
 @Preview(showBackground = true, heightDp = 520)
 @Composable
-private fun CategoriesAllDirectPreview() = CategoriesPreview(dark = false, Sample.allDirect)
+internal fun CategoriesAllDirectPreview() = CategoriesPreview(dark = false, Sample.allDirect)
 
 @Preview(showBackground = true, heightDp = 520, backgroundColor = 0xFF121314)
 @Composable
@@ -222,11 +250,19 @@ private fun TagRankingPreview(dark: Boolean) = ContentPreview(dark) {
 
 @Preview(showBackground = true, heightDp = 520)
 @Composable
-private fun TagRankingLightPreview() = TagRankingPreview(dark = false)
+internal fun TagRankingLightPreview() = TagRankingPreview(dark = false)
 
 @Preview(showBackground = true, heightDp = 520, backgroundColor = 0xFF121314)
 @Composable
 private fun TagRankingDarkPreview() = TagRankingPreview(dark = true)
+
+@Preview(showBackground = true, heightDp = 640, backgroundColor = 0xFF121314)
+@Composable
+private fun TagPickingDarkPreview() = ContentPreview(dark = true) {
+    TagRankingContent(
+        Sample.ranking, setOf(1L, 3L), Measure.EXPENSE, true, "Tags in November", {}, "Tags in\nNovember", {}, {}, {},
+    )
+}
 
 @Composable
 private fun TagDetailPreview(dark: Boolean) {
@@ -244,10 +280,13 @@ private fun TagDetailPreview(dark: Boolean) {
     )
     ContentPreview(dark) {
         TagChips(Sample.tags, setOf(1L, 2L), TagMatchMode.ANY, onToggle = {}, onMode = {})
+        if (statsInWidgets) MeasurePill(Measure.entries, Measure.EXPENSE, {}, true, Modifier.fillMaxWidth())
         TagFigures(
             figures = figures,
             measure = Measure.EXPENSE,
             delta = delta(Sample.cell(231_000).estimate, Sample.cell(206_000).estimate),
+            state = PeriodState.preset(PeriodKind.YEAR),
+            period = period,
             previous = previous,
             today = today,
             onOpen = {},
@@ -261,26 +300,53 @@ private fun TagDetailPreview(dark: Boolean) {
             onMeasure = {},
             onOpenBucket = {},
         )
+        if (statsInWidgets) TagTiles(figures, Measure.EXPENSE, 2) {}
     }
 }
 
 @Preview(showBackground = true, heightDp = 640)
 @Composable
-private fun TagDetailLightPreview() = TagDetailPreview(dark = false)
+internal fun TagDetailLightPreview() = TagDetailPreview(dark = false)
 
-@Preview(showBackground = true, heightDp = 640, backgroundColor = 0xFF121314)
+@Preview(showBackground = true, heightDp = 760, backgroundColor = 0xFF121314)
 @Composable
 private fun TagDetailDarkPreview() = TagDetailPreview(dark = true)
 
 @Composable
 private fun AccountsPreview(dark: Boolean) = ContentPreview(dark) {
-    AccountPeriodCard(Sample.accounts, onOpen = {})
-    AccountPeriodCard(Sample.archived, onOpen = {}, Modifier.alpha(0.6f))
+    if (statsInWidgets) {
+        AccountsTotalCard(AccountsTotal(Sample.cell(189_000), Sample.cell(420_000), Sample.cell(231_000)), "November")
+        AccountPeriodCard(Sample.accounts, onOpen = {}, archived = Sample.archived, title = "By account")
+    } else {
+        AccountPeriodCard(Sample.accounts, onOpen = {})
+        AccountPeriodCard(Sample.archived, onOpen = {}, Modifier.alpha(0.6f))
+    }
 }
 
 @Preview(showBackground = true, heightDp = 400)
 @Composable
-private fun AccountsLightPreview() = AccountsPreview(dark = false)
+internal fun AccountsLightPreview() = AccountsPreview(dark = false)
+
+@Preview(showBackground = true, heightDp = 520, backgroundColor = 0xFF121314)
+@Composable
+private fun TagRankingRussianDarkPreview() = InRussian { TagRankingPreview(dark = true) }
+
+@Preview(showBackground = true, heightDp = 760, backgroundColor = 0xFF121314)
+@Composable
+private fun TagDetailRussianDarkPreview() = InRussian { TagDetailPreview(dark = true) }
+
+@Preview(showBackground = true, heightDp = 400, backgroundColor = 0xFF121314)
+@Composable
+private fun AccountsRussianDarkPreview() = InRussian { AccountsPreview(dark = true) }
+
+@Preview(showBackground = true, heightDp = 400, backgroundColor = 0xFF121314)
+@Composable
+private fun AccountsLargeSumsDarkPreview() = ContentPreview(dark = true) {
+    val rich = Sample.accounts.first().let {
+        it.copy(row = AccountPeriodRow(1, Money(12_345_600, Sample.pln), Money(9_876_500, Sample.pln), Money(2_469_100, Sample.pln)))
+    }
+    AccountPeriodCard(listOf(rich) + Sample.accounts.drop(1), onOpen = {}, archived = Sample.archived)
+}
 
 @Preview(showBackground = true, heightDp = 400, backgroundColor = 0xFF121314)
 @Composable

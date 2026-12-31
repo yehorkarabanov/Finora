@@ -15,8 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.component.display.FinoraBadge
-import com.yehor.finora.designsystem.component.display.TintedBadge
+import com.yehor.finora.designsystem.component.display.Badge
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.RemovableChip
 import com.yehor.finora.designsystem.component.input.SearchField
@@ -46,8 +45,8 @@ private fun TagPill(label: String, color: Color?, onRemove: (() -> Unit)?) {
             color = color
         )
 
-        color != null -> TintedBadge(label, color)
-        else -> FinoraBadge(label)
+        color != null -> Badge(label, tint = color)
+        else -> Badge(label)
     }
 }
 
@@ -181,7 +180,7 @@ private fun TagPickerPreview(dark: Boolean) {
 
 @Preview(showBackground = true, name = "Tag pickers light")
 @Composable
-private fun TagPickerLightPreview() = TagPickerPreview(dark = false)
+internal fun TagPickerLightPreview() = TagPickerPreview(dark = false)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, name = "Tag pickers dark")
 @Composable

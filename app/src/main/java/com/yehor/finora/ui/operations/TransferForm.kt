@@ -9,6 +9,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.component.input.SmallPill
+import com.yehor.finora.designsystem.component.receipt.DetailsState
+import com.yehor.finora.designsystem.component.receipt.rememberDetailsState
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
@@ -16,6 +18,7 @@ import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.money.amountSymbols
 import com.yehor.finora.domain.operation.TransferDraftError
 import java.text.DecimalFormatSymbols
 import java.time.LocalDate
@@ -132,6 +135,7 @@ internal fun TransferEditor(
     onNavigateCreateCategory: ((String) -> Unit)? = null,
     overlay: @Composable () -> Unit = {},
     kindSwipe: KindSwipe? = null,
+    details: DetailsState = rememberDetailsState(),
 ) {
     val pickers = rememberTransferPickerState()
     // One caret per side: switching sides starts at the end of the other amount.
@@ -162,6 +166,7 @@ internal fun TransferEditor(
         shelfFooter = { TransferDetailsFooter(state, onSave) },
         overlay = overlay,
         kindSwipe = kindSwipe,
+        details = details,
     )
 
     TransferPickers(state, actions, pickers, onNavigateCreateCategory)
@@ -182,7 +187,7 @@ internal fun TransferAmount(
     actions: TransferFormActions,
     onAccountClick: (AccountSide) -> Unit,
 ) {
-    val symbols = remember { DecimalFormatSymbols.getInstance() }
+    val symbols = remember { amountSymbols() }
     val source = state.sourceAccount
     val dest = state.destAccount
     val sentCurrency = state.sentCurrency()
@@ -332,7 +337,7 @@ internal fun TransferDialogs(state: TransferEditUiState, viewModel: TransferEdit
 
 @Preview(name = "Transfer, two currencies · light", showBackground = true, widthDp = 380, heightDp = 800)
 @Composable
-private fun TransferCrossCurrencyLightPreview() = TransferPreviewContent(dark = false, stage = EditorStage.DETAILS)
+internal fun TransferCrossCurrencyLightPreview() = TransferPreviewContent(dark = false, stage = EditorStage.DETAILS)
 
 @Preview(name = "Transfer, two currencies · dark", showBackground = true, widthDp = 380, heightDp = 800)
 @Composable
@@ -340,7 +345,7 @@ private fun TransferCrossCurrencyDarkPreview() = TransferPreviewContent(dark = t
 
 @Preview(name = "Transfer keypad · light", showBackground = true, widthDp = 380, heightDp = 800)
 @Composable
-private fun TransferKeypadLightPreview() = TransferPreviewContent(dark = false, stage = EditorStage.AMOUNT)
+internal fun TransferKeypadLightPreview() = TransferPreviewContent(dark = false, stage = EditorStage.AMOUNT)
 
 @Preview(name = "Transfer keypad · dark", showBackground = true, widthDp = 380, heightDp = 800)
 @Composable

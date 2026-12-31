@@ -9,7 +9,7 @@ import androidx.compose.ui.semantics.semantics
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
 
 /**
- * A figure under its small caps [label] ("SPENT" over an amount), centered unless [alignment] says otherwise, read as one
+ * A figure under its [label] ("SPENT" over an amount), centered unless [alignment] says otherwise, read as one
  * node by screen readers. Both
  * are scaled down when their column is too narrow, so an amount never loses its last digits.
  */
@@ -21,7 +21,7 @@ fun LabeledFigure(
     alignment: Alignment.Horizontal = Alignment.CenterHorizontally,
 ) {
     Column(modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = alignment) {
-        Overline(label, Modifier.shrinkToFit())
+        Overline(label, Modifier.shrinkToFit(), quiet = true)
         Box(Modifier.shrinkToFit()) { value() }
     }
 }

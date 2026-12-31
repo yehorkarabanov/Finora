@@ -8,6 +8,9 @@ import com.yehor.finora.domain.category.CategoryRules
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.category.SiblingGroup
 import com.yehor.finora.domain.model.CategoryType
+import com.yehor.finora.ui.common.CategoryPickerModel
+import com.yehor.finora.ui.common.PickerMode
+import com.yehor.finora.ui.common.PickerRow
 
 object CategoryFormLogic {
     const val NAME_MAX = 50
@@ -41,8 +44,8 @@ object CategoryFormLogic {
 object CategoryListLogic {
 
     /** Splits the flat visible rows into one group per top-level category with its visible subtree. */
-    fun groups(rows: List<com.yehor.finora.ui.common.PickerRow>): List<List<com.yehor.finora.ui.common.PickerRow>> {
-        val out = ArrayList<MutableList<com.yehor.finora.ui.common.PickerRow>>()
+    fun groups(rows: List<PickerRow>): List<List<PickerRow>> {
+        val out = ArrayList<MutableList<PickerRow>>()
         for (row in rows) {
             if (row.level == 0 || out.isEmpty()) out += mutableListOf(row) else out.last() += row
         }
@@ -53,23 +56,32 @@ object CategoryListLogic {
      * Every row of [type]'s tree in display order, as if every parent were expanded, so a collapsed subtree can
      * stay composed and animate open and shut. Each row's `expanded` is its real state in [expanded].
      */
-    fun fullRows(tree: CategoryTree, type: CategoryType, expanded: Set<Long>): List<com.yehor.finora.ui.common.PickerRow> {
+    fun fullRows(tree: CategoryTree, type: CategoryType, expanded: Set<Long>): List<PickerRow> {
         val all = HashSet<Long>()
         fun collect(node: CategoryNode) {
             all += node.category.id
             node.children.forEach(::collect)
         }
         tree.rootsOf(type).forEach(::collect)
-        return com.yehor.finora.ui.common.CategoryPickerModel
-            .rows(tree, type, com.yehor.finora.ui.common.PickerMode.Assign(), all, query = "")
+        return CategoryPickerModel.rows(tree, type, PickerMode.Assign(), all, query = "")
             .map { it.copy(expanded = it.category.id in expanded) }
+    }
+
+    /**
+     * [expanded] after a tap on the chevron of [id]. With [alone] one branch is open at a time: opening it shuts every other
+     * one, and its own parents stay open.
+     */
+    fun toggled(tree: CategoryTree, expanded: Set<Long>, id: Long, alone: Boolean): Set<Long> = when {
+        id in expanded -> expanded - id
+        !alone -> expanded + id
+        else -> tree.ancestorsOf(id).mapTo(hashSetOf(id)) { it.id }
     }
 
     /**
      * The ids of [fullRows] that show under [expanded]: a top-level row always, any other only when its parent shows
      * and is expanded. [fullRows] lists parents before their children.
      */
-    fun shownIds(fullRows: List<com.yehor.finora.ui.common.PickerRow>, expanded: Set<Long>): Set<Long> {
+    fun shownIds(fullRows: List<PickerRow>, expanded: Set<Long>): Set<Long> {
         val out = HashSet<Long>()
         for (row in fullRows) {
             val parent = row.category.parentId

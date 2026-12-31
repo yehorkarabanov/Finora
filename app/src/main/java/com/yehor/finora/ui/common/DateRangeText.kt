@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.common
 
+import com.yehor.finora.designsystem.component.input.DateWheelsLogic
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -42,4 +43,22 @@ internal fun compactRangeLabel(from: LocalDate, to: LocalDate, locale: Locale = 
     val full = DateTimeFormatter.ofPattern("d MMM yyyy", locale)
     return if (from == to) from.format(full).unbreakable()
     else dateRange(from.format(if (from.year == to.year) dayMonth else full), to.format(full))
+}
+
+/** What wheels can choose, as short as it can be said: "Sep – Dec 2026", "Dec 2026", "5 – 16 Dec". The year of [today] is left out beside days. */
+internal fun monthsOrDaysLabel(from: LocalDate, to: LocalDate, today: LocalDate, locale: Locale): String {
+    fun month(date: LocalDate) = DateWheelsLogic.monthLabel(date.month, locale)
+    fun day(date: LocalDate, year: Boolean) = "${date.dayOfMonth} ${month(date)}" + if (year) " ${date.year}" else ""
+    val sameYear = from.year == to.year
+    val sameMonth = sameYear && from.month == to.month
+    if (from.dayOfMonth == 1 && to.plusDays(1).dayOfMonth == 1) return when {
+        sameMonth -> "${month(from)} ${from.year}".unbreakable()
+        else -> dateRange(if (sameYear) month(from) else "${month(from)} ${from.year}", "${month(to)} ${to.year}")
+    }
+    val year = !sameYear || to.year != today.year
+    return when {
+        from == to -> day(to, year).unbreakable()
+        sameMonth -> dateRange(from.dayOfMonth.toString(), day(to, year))
+        else -> dateRange(day(from, !sameYear), day(to, year))
+    }
 }

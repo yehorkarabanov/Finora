@@ -2,21 +2,18 @@ package com.yehor.finora.ui.security
 
 import android.view.WindowManager
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
-import androidx.core.view.WindowCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -24,12 +21,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.data.security.AppLockRepository
 import com.yehor.finora.designsystem.component.dialog.LocalWindowCover
-import com.yehor.finora.designsystem.component.display.EmptyState
-import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.component.display.LockNotice
+import com.yehor.finora.designsystem.component.display.OpeningPadlock
+import com.yehor.finora.designsystem.component.display.PadlockPlace
+import com.yehor.finora.designsystem.component.layout.Page
+import com.yehor.finora.designsystem.theme.DialogBarIcons
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
+import kotlinx.coroutines.flow.StateFlow
 
 @HiltViewModel
 class AppLockViewModel @Inject constructor(private val lock: AppLockRepository) : ViewModel() {
@@ -72,6 +72,7 @@ fun AppLockGate(
     content: @Composable () -> Unit,
 ) {
     val locked by viewModel.locked.collectAsStateWithLifecycle()
+    val padlock = remember { PadlockPlace() }
     if (!locked) SideEffect { viewModel.onOpened() }
     if (!locked || viewModel.opened) CompositionLocalProvider(LocalWindowCover provides viewModel.locked, content)
     if (locked) {
@@ -81,7 +82,10 @@ fun AppLockGate(
             if (viewModel.takeFirstAsk()) ask()
             onPauseOrDispose { }
         }
-        LockWindow { LockScreen(onUnlock = ask) }
+        LockWindow { LockScreen(padlock, onUnlock = ask) }
+    } else {
+        // The lock is gone and the app in use already; only the drawing of the padlock is left for a moment.
+        OpeningPadlock(padlock)
     }
 }
 
@@ -98,37 +102,33 @@ private fun LockWindow(content: @Composable () -> Unit) {
         ),
     ) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        val lightTheme = MaterialTheme.colorScheme.background.luminance() > 0.5f
+        DialogBarIcons()
         SideEffect {
             window ?: return@SideEffect
             // A fade-in would show what the lock is there to hide.
             window.setWindowAnimations(0)
             window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            WindowCompat.getInsetsController(window, window.decorView).apply {
-                isAppearanceLightStatusBars = lightTheme
-                isAppearanceLightNavigationBars = lightTheme
-            }
         }
         content()
     }
 }
 
 @Composable
-internal fun LockScreen(onUnlock: () -> Unit) {
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        EmptyState(
-            icon = AppIcons.Lock,
+internal fun LockScreen(padlock: PadlockPlace = remember { PadlockPlace() }, onUnlock: () -> Unit) {
+    Page(Modifier.fillMaxSize()) {
+        LockNotice(
             title = stringResource(R.string.app_lock_locked_title),
             body = stringResource(R.string.app_lock_locked_body),
             actionLabel = stringResource(R.string.app_lock_unlock),
             onAction = onUnlock,
+            padlock = padlock,
         )
     }
 }
 
 @Preview(showBackground = true, widthDp = 360, heightDp = 640)
 @Composable
-private fun LockScreenLightPreview() {
+internal fun LockScreenLightPreview() {
     PreviewTheme(dark = false) { LockScreen {} }
 }
 

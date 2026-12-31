@@ -16,23 +16,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.chart.DayToCome
+import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
+import com.yehor.finora.designsystem.component.input.FieldHead
 import com.yehor.finora.designsystem.component.input.FilterPill
+import com.yehor.finora.designsystem.component.input.FormTextRow
 import com.yehor.finora.designsystem.component.input.InlineTextField
 import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.input.digitsOnly
@@ -41,15 +45,27 @@ import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
+import com.yehor.finora.designsystem.component.list.ShelfAside
+import com.yehor.finora.designsystem.component.list.ShelfContentInset
+import com.yehor.finora.designsystem.component.list.ShelfIcon
+import com.yehor.finora.designsystem.component.list.ShelfRow
+import com.yehor.finora.designsystem.component.list.ShelfSign
+import com.yehor.finora.designsystem.component.list.ShelfValue
 import com.yehor.finora.designsystem.component.list.TitledSection
+import com.yehor.finora.designsystem.component.receipt.DetailsState
+import com.yehor.finora.designsystem.component.receipt.rememberDetailsState
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.icon.IconSize
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.hasReceipt
+import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
+import com.yehor.finora.domain.money.amountSymbols
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.domain.recurring.RecurrenceUnit
 import com.yehor.finora.domain.recurring.ScheduleDraftError
@@ -60,7 +76,6 @@ import com.yehor.finora.ui.common.DiscardChangesAlert
 import com.yehor.finora.ui.common.FieldNote
 import com.yehor.finora.ui.common.FormCtaBar
 import com.yehor.finora.ui.common.FormScreen
-import com.yehor.finora.ui.common.FormTextRow
 import com.yehor.finora.ui.common.errorOutline
 import com.yehor.finora.ui.common.rememberCloseGuard
 import com.yehor.finora.ui.operations.AccountSelectorPill
@@ -70,14 +85,10 @@ import com.yehor.finora.ui.operations.EditorHeaderRow
 import com.yehor.finora.ui.operations.EditorMoreMenu
 import com.yehor.finora.ui.operations.FORM_MINUS
 import com.yehor.finora.ui.operations.FormAmountSection
+import com.yehor.finora.ui.operations.FormTags
 import com.yehor.finora.ui.operations.RecentCategoriesRow
-import com.yehor.finora.ui.operations.ShelfContentInset
-import com.yehor.finora.ui.operations.ShelfIcon
-import com.yehor.finora.ui.operations.ShelfRow
-import com.yehor.finora.ui.operations.ShelfValue
 import com.yehor.finora.ui.operations.TagsShelfRow
 import com.yehor.finora.ui.operations.rememberAmountCalculator
-import java.text.DecimalFormatSymbols
 import java.time.LocalDate
 
 /** Everything the stateless form content can ask for; defaults make previews trivial. */
@@ -108,8 +119,12 @@ fun RecurringEditScreen(
     viewModel: RecurringEditViewModel,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val details = rememberDetailsState()
     LaunchedEffect(state.saved) {
-        if (state.saved) onBack()
+        if (state.saved) {
+            if (!state.deleted) details.tearOff()
+            onBack()
+        }
     }
 
     // User close paths (✕, Back) ask first; the saved effect above calls onBack directly.
@@ -141,7 +156,7 @@ fun RecurringEditScreen(
         )
     }
 
-    RecurringEditContent(state, callbacks)
+    RecurringEditContent(state, callbacks, details)
     SaveDialogs(state, viewModel)
     DiscardChangesAlert(guard, onDiscard = onBack)
     state.deleteCount?.let { count ->
@@ -153,30 +168,63 @@ fun RecurringEditScreen(
     }
 }
 
+/** The form with its pickers: one page, or the keypad and then a receipt ([RecurringReceiptEditor]). */
 @Composable
-fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCallbacks) {
+fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCallbacks, details: DetailsState = rememberDetailsState()) {
     var pickAccount by rememberSaveable { mutableStateOf(false) }
     var pickCategory by rememberSaveable { mutableStateOf(false) }
+    if (hasReceipt()) {
+        RecurringReceiptEditor(state, callbacks, details, onPickAccount = { pickAccount = true }, onPickCategory = { pickCategory = true })
+    } else {
+        RecurringPageForm(state, callbacks, onPickAccount = { pickAccount = true }, onPickCategory = { pickCategory = true })
+    }
+
+    if (pickAccount) {
+        FinoraSheet(onDismiss = { pickAccount = false }) {
+            AccountPickerContent(
+                accounts = state.accounts,
+                // No new person here: a schedule can only use an account that exists.
+                data = state.pickerData,
+                selectedAccountId = state.form.accountId,
+                onSelect = {
+                    callbacks.onAccountChange(it)
+                    pickAccount = false
+                },
+                modifier = Modifier.padding(bottom = FinoraSpacing.lg),
+            )
+        }
+    }
+
+    if (pickCategory) {
+        CategoryPickerSheet(
+            tree = remember(state.categories) { CategoryTree(state.categories) },
+            type = state.form.categoryType,
+            selectedId = state.form.categoryId,
+            onSelect = {
+                callbacks.onCategoryChange(it)
+                pickCategory = false
+            },
+            onDismiss = { pickCategory = false },
+        )
+    }
+}
+
+/** Everything on one page: the amount with its keypad, the name and the category, the schedule. */
+@Composable
+private fun RecurringPageForm(state: RecurringEditUiState, callbacks: RecurringEditCallbacks, onPickAccount: () -> Unit, onPickCategory: () -> Unit) {
+    var editingTags by rememberSaveable { mutableStateOf(false) }
     val calculator = rememberAmountCalculator()
 
     val form = state.form
     val isIncome = form.kind == TransactionKind.INCOME
-    val categoryType = if (isIncome) CategoryType.INCOME else CategoryType.EXPENSE
+    val categoryType = form.categoryType
     val tree = remember(state.categories) { CategoryTree(state.categories) }
 
     val currency = state.currency
     val selectedAccount = state.selectedAccount
-    val symbols = remember { DecimalFormatSymbols.getInstance() }
+    val symbols = remember { amountSymbols() }
     val formattedAmount = AmountKeypad.format(form.amountText, symbols.groupingSeparator, symbols.decimalSeparator)
 
-    val amountErrorText = when {
-        state.isOverflow -> stringResource(R.string.recurring_form_error_overflow)
-        ScheduleDraftError.AMOUNT_OUT_OF_RANGE in state.errors -> stringResource(R.string.transaction_form_error_amount_range)
-        ScheduleDraftError.AMOUNT_INVALID in state.errors -> stringResource(R.string.transaction_form_error_amount_invalid)
-        ScheduleDraftError.AMOUNT_TOO_PRECISE in state.errors -> stringResource(R.string.transaction_form_error_amount_precise)
-        ScheduleDraftError.AMOUNT_NOT_POSITIVE in state.errors -> stringResource(R.string.transaction_form_error_amount_positive)
-        else -> null
-    }
     val archivedNote = if (selectedAccount?.status == AccountStatus.ARCHIVED) {
         stringResource(R.string.account_detail_archived_banner)
     } else {
@@ -186,21 +234,7 @@ fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCa
 
     FormScreen(
         topBar = {
-            EditorHeaderRow(
-                tabs = listOf(
-                    stringResource(R.string.transaction_kind_expense),
-                    stringResource(R.string.transaction_kind_income),
-                ),
-                selected = if (isIncome) 1 else 0,
-                locked = form.typeLocked,
-                onSelect = { callbacks.onKindChange(if (it == 1) TransactionKind.INCOME else TransactionKind.EXPENSE) },
-                onClose = callbacks.onBack,
-                menu = if (state.isEdit) {
-                    { EditorMoreMenu(onDuplicate = null, onDelete = callbacks.onDelete) }
-                } else {
-                    null
-                },
-            )
+            RecurringTopBar(state, callbacks)
         },
         bottomBar = {
             FormCtaBar(
@@ -221,12 +255,12 @@ fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCa
             sign = if (isIncome) "+" else FORM_MINUS,
             currency = currency,
             note = archivedNote,
-            errorText = amountErrorText,
+            errorText = recurringAmountError(state),
             symbols = symbols,
             onAmountChange = callbacks.onAmountChange,
             calculator = calculator,
         ) {
-            AccountSelectorPill(selectedAccount, balance = null, symbols = symbols, onClick = { pickAccount = true })
+            AccountSelectorPill(selectedAccount, balance = null, symbols = symbols, onClick = onPickAccount)
         }
 
         // Name → category → tags: one card.
@@ -242,17 +276,10 @@ fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCa
                 selectedCategoryId = form.categoryId,
                 showUncategorized = form.isEdit && !form.hadCategoryBefore,
                 showError = categoryMissing,
-                onClick = { pickCategory = true },
+                onClick = onPickCategory,
             )
             FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-            TagsShelfRow(
-                allTags = state.allTags,
-                selectedTagIds = form.selectedTagIds,
-                pendingTagNames = form.pendingTagNames,
-                onToggleTag = callbacks.onToggleTag,
-                onAddPendingTag = callbacks.onAddPendingTag,
-                onRemovePendingTag = callbacks.onRemovePendingTag,
-            )
+            TagsShelfRow(FormTags(state.allTags, form.selectedTagIds, form.pendingTagNames, callbacks.onToggleTag, callbacks.onAddPendingTag, callbacks.onRemovePendingTag), editingTags, { editingTags = it })
         }
         RecentCategoriesRow(
             tree = tree,
@@ -277,35 +304,39 @@ fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCa
         }
         PreviewRow(state)
     }
+}
 
-    if (pickAccount) {
-        FinoraSheet(onDismiss = { pickAccount = false }) {
-            AccountPickerContent(
-                accounts = state.accounts,
-                // No new person here: a schedule can only use an account that exists.
-                data = state.pickerData,
-                selectedAccountId = form.accountId,
-                onSelect = {
-                    callbacks.onAccountChange(it)
-                    pickAccount = false
-                },
-                modifier = Modifier.padding(bottom = FinoraSpacing.lg),
-            )
-        }
-    }
+internal val RecurringFormState.categoryType: CategoryType
+    get() = if (kind == TransactionKind.INCOME) CategoryType.INCOME else CategoryType.EXPENSE
 
-    if (pickCategory) {
-        CategoryPickerSheet(
-            tree = tree,
-            type = categoryType,
-            selectedId = form.categoryId,
-            onSelect = {
-                callbacks.onCategoryChange(it)
-                pickCategory = false
-            },
-            onDismiss = { pickCategory = false },
-        )
-    }
+@Composable
+internal fun RecurringTopBar(state: RecurringEditUiState, callbacks: RecurringEditCallbacks, onClose: () -> Unit = callbacks.onBack) {
+    EditorHeaderRow(
+        tabs = listOf(
+            stringResource(R.string.transaction_kind_expense),
+            stringResource(R.string.transaction_kind_income),
+        ),
+        selected = if (state.form.kind == TransactionKind.INCOME) 1 else 0,
+        locked = state.form.typeLocked,
+        onSelect = { callbacks.onKindChange(if (it == 1) TransactionKind.INCOME else TransactionKind.EXPENSE) },
+        onClose = onClose,
+        menu = if (state.isEdit) {
+            { EditorMoreMenu(onDuplicate = null, onDelete = callbacks.onDelete) }
+        } else {
+            null
+        },
+    )
+}
+
+/** The amount's validation message, or null. */
+@Composable
+internal fun recurringAmountError(state: RecurringEditUiState): String? = when {
+    state.isOverflow -> stringResource(R.string.recurring_form_error_overflow)
+    ScheduleDraftError.AMOUNT_OUT_OF_RANGE in state.errors -> stringResource(R.string.transaction_form_error_amount_range)
+    ScheduleDraftError.AMOUNT_INVALID in state.errors -> stringResource(R.string.transaction_form_error_amount_invalid)
+    ScheduleDraftError.AMOUNT_TOO_PRECISE in state.errors -> stringResource(R.string.transaction_form_error_amount_precise)
+    ScheduleDraftError.AMOUNT_NOT_POSITIVE in state.errors -> stringResource(R.string.transaction_form_error_amount_positive)
+    else -> null
 }
 
 // ---------------------------------------------------------------------------
@@ -313,11 +344,13 @@ fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCa
 // ---------------------------------------------------------------------------
 
 @Composable
-internal fun NameRow(state: RecurringEditUiState, onNameChange: (String) -> Unit) {
+internal fun NameRow(state: RecurringEditUiState, onNameChange: (String) -> Unit, head: FieldHead? = null) {
     val form = state.form
     val tooLong = ScheduleDraftError.NAME_TOO_LONG in state.errors
-    val showEmpty = ScheduleDraftError.NAME_EMPTY in state.errors && form.amountText.isNotBlank()
+    // With the amount already typed before, only the button says that the name is missing.
+    val showEmpty = head == null && ScheduleDraftError.NAME_EMPTY in state.errors && form.amountText.isNotBlank()
     FormTextRow(
+        head = head,
         icon = { ShelfIcon(AppIcons.Edit) },
         label = stringResource(R.string.recurring_form_name),
         value = form.name,
@@ -393,12 +426,9 @@ private fun RepeatsRow(state: RecurringEditUiState, callbacks: RecurringEditCall
 /** Digits of the longest interval, 365. */
 private const val INTERVAL_DIGITS = 3
 
-/** Room for [INTERVAL_DIGITS] digits between the step buttons. */
-private val IntervalFieldWidth = 56.dp
-
 /** "Every  [-]  N  [+]": the number can also be typed; all changes go through [onChange] as text. */
 @Composable
-private fun IntervalStepper(text: String, onChange: (String) -> Unit) {
+internal fun IntervalStepper(text: String, onChange: (String) -> Unit) {
     val current = text.trim().toIntOrNull()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
         Text(
@@ -420,7 +450,7 @@ private fun IntervalStepper(text: String, onChange: (String) -> Unit) {
             textStyle = MaterialTheme.typography.titleLarge.copy(textAlign = TextAlign.Center),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
             inputTransformation = digitsOnly(INTERVAL_DIGITS),
-            modifier = Modifier.width(IntervalFieldWidth),
+            modifier = Modifier.width(Dimens.Recurring.IntervalFieldWidth),
         )
         FormStepButton(
             icon = AppIcons.Add,
@@ -431,8 +461,15 @@ private fun IntervalStepper(text: String, onChange: (String) -> Unit) {
     }
 }
 
+/** [note] is what comes of the date, and [tint] a dot of attention; both only on a receipt. */
 @Composable
-private fun StartDateRow(state: RecurringEditUiState, callbacks: RecurringEditCallbacks) {
+internal fun StartDateRow(
+    state: RecurringEditUiState,
+    callbacks: RecurringEditCallbacks,
+    value: String = formatScheduleDate(state.form.firstDate),
+    note: String? = null,
+    tint: Color? = null,
+) {
     var picking by rememberSaveable { mutableStateOf(false) }
     val form = state.form
     val rangeError = ScheduleDraftError.DATE_OUT_OF_RANGE in state.errors
@@ -449,9 +486,11 @@ private fun StartDateRow(state: RecurringEditUiState, callbacks: RecurringEditCa
         onClick = { picking = true },
         supporting = errors.joinToString("\n").ifEmpty { null },
         supportingIsError = errors.isNotEmpty(),
+        tint = tint,
         trailing = {
-            ShelfValue(formatScheduleDate(form.firstDate))
-            Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            ShelfValue(value)
+            if (note != null) ShelfAside(note)
+            ShelfSign()
         },
     )
     if (picking) {
@@ -465,30 +504,38 @@ private fun StartDateRow(state: RecurringEditUiState, callbacks: RecurringEditCa
     }
 }
 
+/** With [brief] the label and the button that clears the date are short. */
 @Composable
-private fun EndDateRow(state: RecurringEditUiState, callbacks: RecurringEditCallbacks) {
+internal fun EndDateRow(
+    state: RecurringEditUiState,
+    callbacks: RecurringEditCallbacks,
+    brief: Boolean = false,
+    format: @Composable (LocalDate) -> String = { formatScheduleDate(it) },
+) {
     var picking by rememberSaveable { mutableStateOf(false) }
     val form = state.form
     val endBeforeStart = ScheduleDraftError.END_BEFORE_START in state.errors
     ShelfRow(
         icon = { ShelfIcon(AppIcons.Calendar) },
-        label = stringResource(R.string.recurring_form_ends_on),
+        label = stringResource(if (brief) R.string.recurring_label_ends else R.string.recurring_form_ends_on),
         onClick = { picking = true },
         supporting = if (endBeforeStart) stringResource(R.string.recurring_form_error_end_before_start) else null,
         supportingIsError = endBeforeStart,
         trailing = {
             val end = form.endDate
             ShelfValue(
-                end?.let { formatScheduleDate(it) } ?: stringResource(R.string.recurring_form_end_never),
+                end?.let { format(it) } ?: stringResource(R.string.recurring_form_end_never),
                 muted = end == null,
             )
-            if (end != null) {
+            if (end != null && brief) {
+                RoundIconButton(AppIcons.Close, stringResource(R.string.recurring_form_clear_end), { callbacks.onEndDateChange(null) })
+            } else if (end != null) {
                 SmallPill(
                     label = stringResource(R.string.recurring_form_clear_end),
                     onClick = { callbacks.onEndDateChange(null) },
                 )
             } else {
-                Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                ShelfSign()
             }
         },
     )
@@ -505,6 +552,18 @@ private fun EndDateRow(state: RecurringEditUiState, callbacks: RecurringEditCall
 
 @Composable
 internal fun PreviewRow(state: RecurringEditUiState) {
+    val next = state.preview as? FormPreview.Next
+    if (next == null) {
+        PreviewText(state)
+        return
+    }
+    val today = remember { LocalDate.now() }
+    val title = stringResource(R.string.recurring_form_preview_next, formatScheduleDate(next.date))
+    DayToCome(title, dueText(next.date, today), next.date, today) { PreviewText(state) }
+}
+
+@Composable
+private fun PreviewText(state: RecurringEditUiState) {
     val (icon, text) = when (val preview = state.preview) {
         FormPreview.None -> return
         is FormPreview.Next ->
@@ -581,6 +640,44 @@ private fun SaveDialogs(state: RecurringEditUiState, viewModel: RecurringEditVie
 // Previews
 // ---------------------------------------------------------------------------
 
+private fun receiptState(form: (RecurringFormState) -> RecurringFormState = { it }): RecurringEditUiState {
+    val sample = previewSchedule()
+    val filled = form(
+        RecurringFormState(name = "Rent", amountText = "1850", accountId = sample.account.id, categoryId = sample.category?.id, firstDate = LocalDate.now().plusDays(2)),
+    )
+    return RecurringEditUiState(
+        form = filled,
+        loading = false,
+        accounts = listOf(PickableAccount(sample.account, isArchivedOriginal = false)),
+        categories = listOfNotNull(sample.category),
+        recentCategoryIds = listOfNotNull(sample.category?.id),
+        errors = if (filled.name.isEmpty()) setOf(ScheduleDraftError.NAME_EMPTY) else emptySet(),
+        preview = RecurringFormLogic.preview(filled, LocalDate.now()),
+    )
+}
+
+/** The receipt of the form as it is filled in, new, and with an interval of its own that began in the past. */
+@Composable
+private fun ReceiptPreviews(dark: Boolean) = PreviewTheme(dark) {
+    Row(horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
+        listOf(
+            receiptState(),
+            receiptState { it.copy(name = "", categoryId = null) },
+            receiptState { it.copy(frequency = FrequencyInput(FrequencyPreset.CUSTOM, RecurrenceUnit.WEEK, "2"), firstDate = LocalDate.now().minusWeeks(5), endDate = LocalDate.now().plusMonths(8)) },
+        ).forEach { state ->
+            Column(Modifier.weight(1f)) { RecurringReceipt(state, RecurringEditCallbacks(), LocalDate.now(), {}, {}, {}) }
+        }
+    }
+}
+
+@Preview(name = "Receipt of a schedule · light", widthDp = 1080, heightDp = 760)
+@Composable
+internal fun RecurringReceiptLightPreview() = ReceiptPreviews(dark = false)
+
+@Preview(name = "Receipt of a schedule · dark", widthDp = 1080, heightDp = 760)
+@Composable
+internal fun RecurringReceiptDarkPreview() = ReceiptPreviews(dark = true)
+
 private fun previewState() = RecurringEditUiState(
     form = RecurringFormState(
         name = "Rent",
@@ -594,7 +691,7 @@ private fun previewState() = RecurringEditUiState(
 
 @Preview(name = "Recurring form light", showBackground = true, heightDp = 1500)
 @Composable
-private fun RecurringEditLightPreview() {
+internal fun RecurringEditLightPreview() {
     PreviewTheme(dark = false) { RecurringEditContent(previewState(), RecurringEditCallbacks()) }
 }
 

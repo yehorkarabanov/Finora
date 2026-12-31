@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,10 +32,12 @@ import com.yehor.finora.designsystem.chart.DonutSlice
 import com.yehor.finora.designsystem.chart.SplitBar
 import com.yehor.finora.designsystem.chart.TrendBars
 import com.yehor.finora.designsystem.chart.WaveChart
+import com.yehor.finora.designsystem.component.button.ButtonTone
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.AvatarPerson
+import com.yehor.finora.designsystem.component.display.BetaBadge
 import com.yehor.finora.designsystem.component.display.FinoraPopup
 import com.yehor.finora.designsystem.component.display.FinoraSnackbar
 import com.yehor.finora.designsystem.component.display.Overline
@@ -46,11 +49,13 @@ import com.yehor.finora.designsystem.component.input.FinoraTextField
 import com.yehor.finora.designsystem.component.input.InlineTextField
 import com.yehor.finora.designsystem.component.input.RemovableChip
 import com.yehor.finora.designsystem.component.input.SearchField
+import com.yehor.finora.designsystem.component.input.SegmentNote
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.input.TimeWheel
 import com.yehor.finora.designsystem.component.input.Wheel
 import com.yehor.finora.designsystem.component.input.WheelGroup
+import com.yehor.finora.designsystem.component.layout.pageBackground
 import com.yehor.finora.designsystem.component.list.DetailRow
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -63,7 +68,6 @@ import com.yehor.finora.designsystem.component.list.TileIconShape
 import com.yehor.finora.designsystem.component.navigation.AddFab
 import com.yehor.finora.designsystem.component.navigation.FabMode
 import com.yehor.finora.designsystem.component.navigation.FinoraNavBar
-import com.yehor.finora.designsystem.component.navigation.NavBarItem
 import com.yehor.finora.designsystem.component.navigation.SpeedDialItem
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -74,6 +78,9 @@ import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.WordmarkStyle
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.grainyBackground
+import com.yehor.finora.designsystem.theme.hasDots
+import com.yehor.finora.designsystem.theme.onAccent
+import com.yehor.finora.domain.model.StyleId
 import java.time.LocalDate
 
 /**
@@ -84,7 +91,7 @@ import java.time.LocalDate
 fun ComponentCatalog(modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
-            .background(MaterialTheme.colorScheme.surface)
+            .pageBackground()
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
@@ -92,16 +99,27 @@ fun ComponentCatalog(modifier: Modifier = Modifier) {
         TypeScale()
         ChartsSection()
         ControlsSection()
+        WheelsAndCalendarSection()
         ButtonsSection()
         GrainSection()
         ListSection()
         ListsSection()
+        SelectionSection()
+        ReorderSection()
         NavigationSection()
         SheetsSection()
+        SheetWheelsSection()
         SnackbarSection()
         DisplaySection()
         DialogsSection()
         GuideSection()
+        CardsSection()
+        FiguresSection()
+        ReceiptSection()
+        DetailsFormSection()
+        StatesSection()
+        FormsSection()
+        if (hasDots()) OnlyNothingSection()
     }
 }
 
@@ -126,7 +144,7 @@ private fun ColorSwatches(modifier: Modifier = Modifier) {
         "container" to scheme.surfaceContainer,
         "primary" to scheme.primary,
         "mint" to scheme.primaryContainer,
-        "onMint" to finance.onMint,
+        "onMint" to MaterialTheme.onAccent,
         "onSurface" to scheme.onSurface,
         "variant" to scheme.onSurfaceVariant,
         "outline" to scheme.outlineVariant,
@@ -256,16 +274,12 @@ private fun ControlsSection(modifier: Modifier = Modifier) {
     var segment by remember { mutableStateOf(0) }
     var filter by remember { mutableStateOf(true) }
     var query by remember { mutableStateOf("") }
-    var wheelHour by remember { mutableStateOf(9) }
-    var wheelMinute by remember { mutableStateOf(5) }
-    var wheelIndex by remember { mutableStateOf(3) }
-    var calendarSingle by remember { mutableStateOf<CalendarMode>(CalendarMode.Single(CatalogToday.minusDays(3))) }
-    var calendarRange by remember { mutableStateOf<CalendarMode>(CalendarMode.Range(CatalogToday.minusDays(10), CatalogToday.minusDays(4))) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Controls", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
         SegmentedPill(listOf("Expense", "Income", "Transfer"), segment, { segment = it })
         SegmentedPill(listOf("Expense", "Income", "Transfer"), 1, {}, enabled = false)
         SegmentedPill(listOf("Week", "Month", "Year"), -1, {})
+        SegmentedPill(listOf("First", "Second"), 1, {}, notes = listOf(null, SegmentNote("by somebody") { BetaBadge("beta") }))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             FilterPill("Account", active = false, onClick = { filter = true })
             FilterPill("Groceries", active = filter, onClick = {}, onClear = { filter = false })
@@ -292,15 +306,15 @@ private fun ControlsSection(modifier: Modifier = Modifier) {
         InlineTextField(query, { query = it }, "Hint")
         PrimaryButton("Save", onClick = {})
         PrimaryButton("Disabled", onClick = {}, enabled = false)
-        PrimaryButton("Replace data", onClick = {}, destructive = true)
-        PrimaryButton("Replace data", onClick = {}, destructive = true, enabled = false)
+        PrimaryButton("Replace data", onClick = {}, tone = ButtonTone.Destructive)
+        PrimaryButton("Replace data", onClick = {}, tone = ButtonTone.Destructive, enabled = false)
         Box(
             Modifier
                 .fillMaxWidth()
                 .background(scheme.primaryContainer, RoundedCornerShape(16.dp))
                 .padding(16.dp),
         ) {
-            PrimaryButton("Add account", onClick = {}, fillWidth = false, inverted = true)
+            PrimaryButton("Add account", onClick = {}, fillWidth = false, tone = ButtonTone.OnAccent)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RoundIconButton(AppIcons.Search, "Search", {})
@@ -309,6 +323,18 @@ private fun ControlsSection(modifier: Modifier = Modifier) {
         }
         AmountText("1 234,56", MaterialTheme.typography.displayLarge, scheme.onSurface)
         AmountText("-48.20", MaterialTheme.typography.titleLarge, MaterialTheme.finance.negative)
+    }
+}
+
+@Composable
+internal fun WheelsAndCalendarSection(modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    var wheelHour by remember { mutableStateOf(9) }
+    var wheelMinute by remember { mutableStateOf(5) }
+    var wheelIndex by remember { mutableStateOf(3) }
+    var calendarSingle by remember { mutableStateOf<CalendarMode>(CalendarMode.Single(CatalogToday.minusDays(3))) }
+    var calendarRange by remember { mutableStateOf<CalendarMode>(CalendarMode.Range(CatalogToday.minusDays(10), CatalogToday.minusDays(4))) }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Time wheel", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
         TimeWheel(wheelHour, wheelMinute, { h, m -> wheelHour = h; wheelMinute = m })
         Text("Wheel", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
@@ -411,12 +437,6 @@ private fun ListSection(modifier: Modifier = Modifier) {
 
 @Composable
 private fun NavigationSection(modifier: Modifier = Modifier) {
-    val items = listOf(
-        NavBarItem("Home", "Dashboard", AppIcons.NavDashboard, AppIcons.NavDashboardSelected),
-        NavBarItem("History", "Transactions", AppIcons.NavTransactions, AppIcons.NavTransactionsSelected),
-        NavBarItem("Accounts", "Accounts", AppIcons.NavAccounts, AppIcons.NavAccountsSelected),
-        NavBarItem("Stats", "Statistics", AppIcons.NavStatistics, AppIcons.NavStatisticsSelected),
-    )
     val dial = listOf(
         SpeedDialItem("Transfer", AppIcons.Transfer, {}),
         SpeedDialItem("Income", AppIcons.Add, {}),
@@ -425,7 +445,7 @@ private fun NavigationSection(modifier: Modifier = Modifier) {
     var selected by remember { mutableStateOf(1) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Navigation", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-        FinoraNavBar(items, selected, { selected = it }, Modifier.padding(horizontal = 0.dp))
+        FinoraNavBar(catalogTabs(), selected, { selected = it }, Modifier.padding(horizontal = 0.dp))
         Box(Modifier
             .fillMaxWidth()
             .height(80.dp)) {
@@ -470,10 +490,187 @@ private fun SnackbarSection(modifier: Modifier = Modifier) {
     }
 }
 
-@Preview(name = "Catalog light", showBackground = true, heightDp = 10400)
+/*
+ * Android Studio makes a preview without a height as tall as what is in it, up to about 2000dp. So the catalog is shown in
+ * parts, each in every look, and a new component never falls off the end. A part that grows past that is divided.
+ */
+
+@Preview(name = "Colours and text")
+@Composable
+internal fun CatalogColorsAndText() = EveryLook {
+    ColorSwatches()
+    TypeScale()
+}
+
+@Preview(name = "Charts")
+@Composable
+internal fun CatalogCharts() = EveryLook {
+    ChartsSection()
+}
+
+@Preview(name = "Controls")
+@Composable
+internal fun CatalogControls() = EveryLook {
+    ControlsSection()
+}
+
+@Preview(name = "Wheels and calendar")
+@Composable
+internal fun CatalogWheels() = EveryLook {
+    WheelsAndCalendarSection()
+}
+
+@Preview(name = "Buttons and grain")
+@Composable
+internal fun CatalogButtons() = EveryLook {
+    ButtonsSection()
+    GrainSection()
+}
+
+@Preview(name = "Rows")
+@Composable
+internal fun CatalogRows() = EveryLook {
+    ListSection()
+}
+
+@Preview(name = "Lists")
+@Composable
+internal fun CatalogLists() = EveryLook {
+    ListsSection()
+}
+
+@Preview(name = "Selection")
+@Composable
+internal fun CatalogSelection() = EveryLook {
+    SelectionSection()
+}
+
+@Preview(name = "Reorder")
+@Composable
+internal fun CatalogReorder() = EveryLook {
+    ReorderSection()
+}
+
+@Preview(name = "Navigation")
+@Composable
+internal fun CatalogNavigation() = EveryLook {
+    NavigationSection()
+}
+
+@Preview(name = "Sheets")
+@Composable
+internal fun CatalogSheets() = EveryLook {
+    SheetsSection()
+}
+
+@Preview(name = "Sheets with wheels")
+@Composable
+internal fun CatalogSheetWheels() = EveryLook {
+    SheetWheelsSection()
+}
+
+@Preview(name = "Snackbar and popup")
+@Composable
+internal fun CatalogSnackbar() = EveryLook {
+    SnackbarSection()
+}
+
+@Preview(name = "Display")
+@Composable
+internal fun CatalogDisplay() = EveryLook {
+    DisplaySection()
+}
+
+@Preview(name = "Dialogs")
+@Composable
+internal fun CatalogDialogs() = EveryLook {
+    DialogsSection()
+}
+
+@Preview(name = "Guide")
+@Composable
+internal fun CatalogGuide() = EveryLook {
+    GuideSection()
+}
+
+@Preview(name = "Cards")
+@Composable
+internal fun CatalogCards() = EveryLook {
+    CardsSection()
+}
+
+@Preview(name = "Figures")
+@Composable
+internal fun CatalogFigures() = EveryLook {
+    FiguresSection()
+}
+
+@Preview(name = "Receipt")
+@Composable
+internal fun CatalogReceipt() = EveryLook {
+    ReceiptSection()
+}
+
+@Preview(name = "Fields of the details")
+@Composable
+internal fun CatalogDetailsForm() = EveryLook {
+    DetailsFormSection()
+}
+
+@Preview(name = "States")
+@Composable
+internal fun CatalogStates() = EveryLook {
+    StatesSection()
+}
+
+@Preview(name = "Forms")
+@Composable
+internal fun CatalogForms() = EveryLook {
+    FormsSection()
+}
+
+@Preview(name = "Only in Nothing: the menu")
+@Composable
+internal fun CatalogNothingMenu() = EveryLook(OnlyNothing) { CatalogCapsule() }
+
+@Preview(name = "Only in Nothing: dots")
+@Composable
+internal fun CatalogNothingDots() = EveryLook(OnlyNothing) { DotsSection() }
+
+@Preview(name = "Only in Nothing: widgets")
+@Composable
+internal fun CatalogNothingWidgets() = EveryLook(OnlyNothing) { WidgetsSection() }
+
+private val OnlyNothing = listOf(StyleId.NOTHING)
+
+/** [content] on a page in light and dark of each of the [styles], next to each other. */
+@Composable
+private fun EveryLook(styles: List<StyleId> = listOf(StyleId.FINORA, StyleId.NOTHING), content: @Composable () -> Unit) {
+    Row {
+        styles.forEach { style ->
+            listOf(false, true).forEach { dark ->
+                PreviewTheme(dark, style) {
+                    Column(Modifier.width(411.dp).pageBackground().padding(18.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) { content() }
+                }
+            }
+        }
+    }
+}
+
+// The whole catalog in one look, for `scripts/preview-shots.ps1`: it finds these by name and scrolls through them.
+
+@Suppress("unused")
 @Composable
 private fun ComponentCatalogLightPreview() = PreviewTheme(dark = false) { ComponentCatalog() }
 
-@Preview(name = "Catalog dark", showBackground = true, heightDp = 10400)
+@Suppress("unused")
 @Composable
 private fun ComponentCatalogDarkPreview() = PreviewTheme(dark = true) { ComponentCatalog() }
+
+@Suppress("unused")
+@Composable
+private fun ComponentCatalogNothingLightPreview() = PreviewTheme(dark = false, StyleId.NOTHING) { ComponentCatalog() }
+
+@Suppress("unused")
+@Composable
+private fun ComponentCatalogNothingDarkPreview() = PreviewTheme(dark = true, StyleId.NOTHING) { ComponentCatalog() }

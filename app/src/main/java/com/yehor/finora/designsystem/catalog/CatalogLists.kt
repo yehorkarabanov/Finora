@@ -1,8 +1,7 @@
 package com.yehor.finora.designsystem.catalog
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,12 +15,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.button.SecondaryButton
 import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.layout.EqualColumns
+import com.yehor.finora.designsystem.component.layout.StickyBar
+import com.yehor.finora.designsystem.component.list.AccentCard
 import com.yehor.finora.designsystem.component.list.ActionTile
 import com.yehor.finora.designsystem.component.list.ChipsRow
 import com.yehor.finora.designsystem.component.list.ExpandRow
@@ -31,8 +32,10 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
+import com.yehor.finora.designsystem.component.list.ListSlice
 import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.component.list.NumberedStep
+import com.yehor.finora.designsystem.component.list.PartingCard
 import com.yehor.finora.designsystem.component.list.ReorderDragArea
 import com.yehor.finora.designsystem.component.list.ReorderHandle
 import com.yehor.finora.designsystem.component.list.ReorderableColumn
@@ -40,14 +43,14 @@ import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.RowChip
 import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SelectableRow
+import com.yehor.finora.designsystem.component.list.SheetCard
 import com.yehor.finora.designsystem.component.list.SwitchRow
 import com.yehor.finora.designsystem.component.list.moved
-import com.yehor.finora.designsystem.component.list.sliceShape
+import com.yehor.finora.designsystem.component.list.tintedCardSurface
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
-import com.yehor.finora.designsystem.theme.hairline
 
 /** List furniture: the hairline dividers between rows and between figures, and the reorder list. */
 @Composable
@@ -134,6 +137,13 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
             FinoraDivider(end = ListRowInset)
             SwitchRow("Add another after saving", another, { another = it })
         }
+    }
+}
+
+@Composable
+internal fun SelectionSection(modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Selectable rows", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
         var food by remember { mutableStateOf(true) }
         var rent by remember { mutableStateOf(false) }
@@ -189,6 +199,13 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
             { archived = !archived },
             outlined = true,
         )
+    }
+}
+
+@Composable
+internal fun ReorderSection(modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Reorder", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
         var order by remember { mutableStateOf(listOf("Monobank", "Cash", "Savings")) }
         GroupedCard {
@@ -251,17 +268,15 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
                 }
             }
         }
+        Text("Parting card", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+        PartingCard(listOf("Food", "Rent", "Transport", "Home"), key = { it }, open = { it == "Rent" }) { name ->
+            ListRow({ RoundIcon(AppIcons.Category, scheme.primary) }, name, if (name == "Rent") "Open" else null, {})
+        }
         Text("Slices", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column {
+            StickyBar { Overline("Today", quiet = true) }
             listOf("Food", "Rent", "Transport").forEachIndexed { index, name ->
-                val shape = sliceShape(index, 3)
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(shape)
-                        .background(scheme.surfaceContainer, shape)
-                        .border(hairline(MaterialTheme.finance.isDark), shape),
-                ) {
+                ListSlice(index, 3, Modifier.fillMaxWidth()) {
                     ListRow(
                         icon = { RoundIcon(AppIcons.Receipt, scheme.primary) },
                         title = name,
@@ -271,6 +286,26 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
                     )
                 }
             }
+        }
+    }
+}
+
+/** Cards that are not a [GroupedCard]. */
+@Composable
+internal fun CardsSection(modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Tinted card", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+        Box(Modifier.fillMaxWidth().tintedCardSurface(scheme.primary).padding(16.dp)) {
+            Text("Account header", color = scheme.onSurface)
+        }
+        Text("Sheet card", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+        SheetCard(Modifier.fillMaxWidth()) {
+            ListRow(icon = { RoundIcon(AppIcons.Category, scheme.primary) }, title = "Uncategorized", subtitle = null, trailing = {}, onClick = {})
+        }
+        Text("Accent card", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+        AccentCard(Modifier.fillMaxWidth()) {
+            Text("Add your first account", Modifier.padding(16.dp))
         }
     }
 }

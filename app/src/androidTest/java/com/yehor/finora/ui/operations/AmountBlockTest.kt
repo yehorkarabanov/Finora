@@ -16,6 +16,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -24,6 +27,8 @@ import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.Locales
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -31,6 +36,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.then
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.intl.LocaleList
@@ -46,6 +52,7 @@ import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.model.AccountStatus
+import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.operation.TransactionDraftError
 import com.yehor.finora.domain.operation.TransactionKind
@@ -145,6 +152,51 @@ class AmountBlockTest {
         val density = amount.fetchSemanticsNode().layoutInfo.density.density
         assertTrue("$bounds", bounds.width <= 360 * density)
         assertFalse(results.single().hasVisualOverflow)
+    }
+
+    /** The caret goes where the finger is, also in a number that had to be made smaller. */
+    @Test
+    fun aTapPlacesTheCaretInTheFirstLook() = assertTapPlacesCaret(StyleId.FINORA)
+
+    @Test
+    fun aTapPlacesTheCaretInDots() = assertTapPlacesCaret(StyleId.NOTHING)
+
+    private fun assertTapPlacesCaret(style: StyleId) {
+        var amount by mutableStateOf("1234.50")
+        lateinit var caret: AmountCaret
+        rule.setContent {
+            PreviewTheme(dark = false, style = style) {
+                Box(Modifier.requiredWidth(280.dp).height(80.dp)) {
+                    caret = rememberAmountCaret(amount)
+                    EditorAmount("−", amount, "₴", symbols, isError = false, caret = caret)
+                }
+            }
+        }
+        for (typed in listOf("1234.50", "123456789012.34")) {
+            amount = typed
+            rule.waitForIdle()
+            val shown = AmountKeypad.format(typed, symbols.groupingSeparator, symbols.decimalSeparator)
+            val display = AmountKeypad.rawToDisplay(typed, 2)
+            val node = rule.onNodeWithText("$shown ₴", useUnmergedTree = true)
+            // Between the 2 and the 3: one step past each side the caret must go elsewhere.
+            val places = (1..199).map { it / 200f }.map { part ->
+                node.performTouchInput { click(Offset(width * part, centerY)) }
+                rule.runOnIdle { AmountKeypad.rawToDisplay(typed, caret.indexIn(typed)) }
+            }
+            assertTrue("$typed: $places", display in places)
+            assertEquals("$typed: the caret runs along the number", places.sorted(), places)
+            val middle = places.indices.filter { places[it] == display }.let { it[it.size / 2] + 1 } / 200f
+            node.performTouchInput { click(Offset(width * middle, centerY)) }
+            rule.waitForIdle()
+            val x = caretX(node.captureToImage().toPixelMap())
+            assertEquals("$typed: the caret is drawn there", middle, x, 0.04f)
+        }
+    }
+
+    /** The caret is the only thing with a colour of its own, as a part of the width; in a small number it is less than a pixel wide. */
+    private fun caretX(map: PixelMap): Float {
+        fun colour(x: Int) = (0 until map.height).sumOf { y -> map[x, y].let { maxOf(it.red, it.green, it.blue) - minOf(it.red, it.green, it.blue) }.toDouble() }
+        return (0 until map.width).maxBy(::colour) / map.width.toFloat()
     }
 
     @Test

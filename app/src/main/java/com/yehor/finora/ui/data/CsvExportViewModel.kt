@@ -39,6 +39,8 @@ import java.time.ZoneId
 data class CsvExportUiState(
     val filter: TransactionFilter = TransactionFilter(),
     val summary: ExportSummary = ExportSummary.EMPTY,
+    /** False until the first [summary] is there; later the old one stays until the next is known. */
+    val isCounted: Boolean = false,
     val isBusy: Boolean = false,
     val exportResult: CsvExportResult? = null,
     val errorMessage: String? = null,
@@ -133,7 +135,7 @@ class CsvExportViewModel @AssistedInject constructor(
             } catch (_: Exception) {
                 ExportSummary.EMPTY
             }
-            _state.update { if (it.filter == filter) it.copy(summary = summary) else it }
+            _state.update { if (it.filter == filter) it.copy(summary = summary, isCounted = true) else it }
         }
     }
 

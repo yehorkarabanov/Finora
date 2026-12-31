@@ -1,12 +1,13 @@
 package com.yehor.finora.ui.tags
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -15,11 +16,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -47,6 +49,7 @@ import com.yehor.finora.designsystem.component.display.EmptyState
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.FinoraTextField
 import com.yehor.finora.designsystem.component.input.SearchField
+import com.yehor.finora.designsystem.component.layout.PageScaffold
 import com.yehor.finora.designsystem.component.layout.trimTarget
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -63,6 +66,8 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.hasDots
+import com.yehor.finora.designsystem.theme.pageGap
 import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.domain.tag.TagNameError
 import com.yehor.finora.domain.tag.TagWithUsage
@@ -119,8 +124,7 @@ internal fun TagsContent(
     onDismissDelete: () -> Unit,
     onConfirmDelete: () -> Unit,
 ) {
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+    PageScaffold(
         topBar = {
             Column {
                 TopBar(stringResource(R.string.tags_title), onBack) {
@@ -281,9 +285,18 @@ private fun TagEditSheet(
     var name by rememberSaveable(state.tagId, state.isEdit) { mutableStateOf(state.name) }
     var color by rememberSaveable(state.tagId, state.isEdit) { mutableStateOf(state.color) }
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(state.tagId, state.isEdit) { focusRequester.requestFocus() }
+    // Where the tag has a face, an existing one is looked at first.
+    val dots = hasDots()
+    LaunchedEffect(state.tagId, state.isEdit) { if (!dots || !state.isEdit) focusRequester.requestFocus() }
 
     FinoraSheet(onDismiss = onDismiss) {
+        if (dots) {
+            val keyboard = WindowInsets.ime
+            val density = LocalDensity.current
+            val typing by remember(keyboard, density) { derivedStateOf { keyboard.getBottom(density) > 0 } }
+            TagFace(state, name, color, { name = it }, { color = it }, { onSave(name, color) }, Modifier.imePadding(), focusRequester, typing)
+            return@FinoraSheet
+        }
         TagEditSheetContent(
             state = state,
             name = name,
@@ -321,7 +334,7 @@ internal fun TagEditSheetContent(
             Modifier
                 .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(pageGap),
         ) {
             GroupedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
@@ -347,12 +360,7 @@ internal fun TagEditSheetContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .let { if (nameFocusRequester != null) it.focusRequester(nameFocusRequester) else it },
-                        error = when {
-                            state.isDuplicate -> stringResource(R.string.tag_form_error_duplicate)
-                            state.error == TagNameError.EMPTY -> stringResource(R.string.tag_form_error_empty)
-                            state.error == TagNameError.TOO_LONG -> stringResource(R.string.tag_form_error_too_long)
-                            else -> null
-                        },
+                        error = tagNameError(state),
                         reserveErrorLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         onImeAction = { if (enabled) onSave() },
@@ -375,20 +383,32 @@ internal fun TagEditSheetContent(
         }
 
         PrimaryButton(
-            text = stringResource(
-                when (action) {
-                    TagFormAction.CREATE -> R.string.tag_form_create
-                    TagFormAction.SAVE -> R.string.action_save
-                    TagFormAction.ENTER_NAME -> R.string.tag_form_error_empty
-                    TagFormAction.NAME_TOO_LONG -> R.string.tag_form_error_too_long
-                },
-            ),
+            text = tagCta(action),
             onClick = onSave,
             modifier = Modifier.padding(top = FinoraSpacing.lg),
             enabled = enabled,
         )
     }
 }
+
+/** What is wrong with the name of a tag, or null. */
+@Composable
+internal fun tagNameError(state: TagDialogState): String? = when {
+    state.isDuplicate -> stringResource(R.string.tag_form_error_duplicate)
+    state.error == TagNameError.EMPTY -> stringResource(R.string.tag_form_error_empty)
+    state.error == TagNameError.TOO_LONG -> stringResource(R.string.tag_form_error_too_long)
+    else -> null
+}
+
+@Composable
+internal fun tagCta(action: TagFormAction): String = stringResource(
+    when (action) {
+        TagFormAction.CREATE -> R.string.tag_form_create
+        TagFormAction.SAVE -> R.string.action_save
+        TagFormAction.ENTER_NAME -> R.string.tag_form_error_empty
+        TagFormAction.NAME_TOO_LONG -> R.string.tag_form_error_too_long
+    },
+)
 
 @Composable
 private fun NoColorPill(selected: Boolean, onClick: () -> Unit) {
@@ -439,7 +459,7 @@ private fun PreviewList(dark: Boolean, state: TagsUiState) {
 
 @Preview(name = "Tags light", showBackground = true)
 @Composable
-private fun TagsListLightPreview() = PreviewList(false, TagsUiState(tags = sampleTags()))
+internal fun TagsListLightPreview() = PreviewList(false, TagsUiState(tags = sampleTags()))
 
 @Preview(name = "Tags dark", showBackground = true, backgroundColor = 0xFF0F1412)
 @Composable
@@ -447,7 +467,7 @@ private fun TagsListDarkPreview() = PreviewList(true, TagsUiState(tags = sampleT
 
 @Preview(name = "Tags empty light", showBackground = true)
 @Composable
-private fun TagsEmptyLightPreview() = PreviewList(false, TagsUiState())
+internal fun TagsEmptyLightPreview() = PreviewList(false, TagsUiState())
 
 @Preview(name = "Tags empty dark", showBackground = true, backgroundColor = 0xFF0F1412)
 @Composable
@@ -472,7 +492,7 @@ private fun PreviewSheet(dark: Boolean) {
 
 @Preview(name = "Tag sheet light", showBackground = true)
 @Composable
-private fun TagSheetLightPreview() = PreviewSheet(false)
+internal fun TagSheetLightPreview() = PreviewSheet(false)
 
 @Preview(name = "Tag sheet dark", showBackground = true, backgroundColor = 0xFF0F1412)
 @Composable

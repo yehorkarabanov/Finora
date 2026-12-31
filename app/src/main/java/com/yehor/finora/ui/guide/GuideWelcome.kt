@@ -7,7 +7,6 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -43,30 +42,24 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.SecondaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.component.display.MarkedWordmark
+import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.guide.NoraPortrait
 import com.yehor.finora.designsystem.component.guide.NoraPose
 import com.yehor.finora.designsystem.component.guide.NoraVoice
 import com.yehor.finora.designsystem.component.guide.SpokenText
+import com.yehor.finora.designsystem.component.layout.pageBackground
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.guide.NoraPersonality
 import com.yehor.finora.ui.guide.scenes.WelcomeChapter
-
-/** The pages keep a phone's width on a tablet. */
-private val PageMaxWidth = 480.dp
-
-/** Nora's portrait on the first and the last page, at its largest. */
-private val PortraitMaxHeight = 380.dp
-
-/** Below this there is more hair than face: then the words have the page to themselves. */
-private val PortraitMinHeight = 96.dp
 
 /** Where the first-launch welcome is. */
 private enum class WelcomePage { HELLO, WHO, STORY, START }
@@ -75,7 +68,7 @@ private enum class WelcomePage { HELLO, WHO, STORY, START }
 internal enum class WelcomeEnd { LOOK_AROUND, ADD_ACCOUNT, RESTORE }
 
 /**
- * The welcome over the whole app on the first launch of an empty one: Nora says hello, asks who she should be, shows the
+ * The welcome over the whole app on the first launch of an empty one: Nora says hello, asks who she should be and how the app should look, shows the
  * four things to know and leads to the first account. It can be left at any moment and never comes back.
  */
 @Composable
@@ -84,6 +77,8 @@ internal fun GuideWelcome(
     onEnd: (WelcomeEnd) -> Unit,
     onChoosePersonality: (NoraPersonality) -> Unit,
     modifier: Modifier = Modifier,
+    /** Chooses how the app looks, under who Nora is. */
+    styles: @Composable () -> Unit = {},
 ) {
     val reduceMotion = rememberReduceMotion()
     AnimatedVisibility(
@@ -96,17 +91,17 @@ internal fun GuideWelcome(
         Box(
             Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
+                .pageBackground()
                 // Nothing below takes touches while the welcome is up.
                 .pointerInput(Unit) {},
         ) {
-            if (state != WelcomeState.UNDECIDED) WelcomePages(onEnd, onChoosePersonality)
+            if (state != WelcomeState.UNDECIDED) WelcomePages(onEnd, onChoosePersonality, styles)
         }
     }
 }
 
 @Composable
-private fun WelcomePages(onEnd: (WelcomeEnd) -> Unit, onChoosePersonality: (NoraPersonality) -> Unit) {
+private fun WelcomePages(onEnd: (WelcomeEnd) -> Unit, onChoosePersonality: (NoraPersonality) -> Unit, styles: @Composable () -> Unit) {
     var page by rememberSaveable { mutableStateOf(WelcomePage.HELLO) }
     var step by rememberSaveable { mutableIntStateOf(0) }
     // The story was closed before its end: she has a word to say about that.
@@ -131,6 +126,7 @@ private fun WelcomePages(onEnd: (WelcomeEnd) -> Unit, onChoosePersonality: (Nora
                 title = stringResource(R.string.guide_welcome_hello_title),
                 text = stringResource(R.string.guide_welcome_hello_text),
                 pose = NoraPose.HELLO,
+                above = { MarkedWordmark(Modifier.padding(bottom = FinoraSpacing.sm)) },
             ) {
                 PrimaryButton(stringResource(R.string.guide_welcome_show), { page = WelcomePage.WHO })
                 TextAction(stringResource(R.string.guide_welcome_skip), skip, Modifier.align(Alignment.CenterHorizontally))
@@ -139,7 +135,11 @@ private fun WelcomePages(onEnd: (WelcomeEnd) -> Unit, onChoosePersonality: (Nora
                 title = stringResource(R.string.nora_title),
                 text = personalityIntro(),
                 pose = NoraPose.HELLO,
-                extra = { PersonalityPills(onChoosePersonality) },
+                extra = {
+                    PersonalityPills(onChoosePersonality)
+                    Overline(stringResource(R.string.settings_style), Modifier.padding(top = FinoraSpacing.md))
+                    styles()
+                },
             ) {
                 PrimaryButton(stringResource(R.string.guide_next), { page = WelcomePage.STORY })
                 Text(
@@ -190,21 +190,22 @@ private fun PortraitPage(
     title: String,
     text: String,
     pose: NoraPose,
+    above: @Composable () -> Unit = {},
     extra: @Composable () -> Unit = {},
     buttons: @Composable ColumnScope.() -> Unit,
 ) {
     val voice = remember { NoraVoice() }
-    val portrait = @Composable { NoraPortrait(pose, Modifier.heightIn(max = PortraitMaxHeight), voice) }
+    val portrait = @Composable { NoraPortrait(pose, Modifier.heightIn(max = Dimens.Guide.PortraitMaxHeight), voice) }
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), Alignment.Center) {
         val wide = maxWidth > maxHeight
         Row(Modifier.fillMaxHeight().padding(FinoraSpacing.xl), verticalAlignment = Alignment.CenterVertically) {
             if (wide) Box(Modifier.weight(1f).fillMaxHeight(), Alignment.Center) { portrait() }
             Column(
-                if (wide) Modifier.weight(1f) else Modifier.widthIn(max = PageMaxWidth).fillMaxWidth(),
+                if (wide) Modifier.weight(1f) else Modifier.widthIn(max = Dimens.Guide.PageMaxWidth).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xl),
             ) {
                 PortraitAndWords(if (wide) null else portrait, Modifier.weight(1f)) {
-                    Words(title, text, voice, extra)
+                    Words(title, text, voice, above, extra)
                 }
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm), content = buttons)
             }
@@ -213,12 +214,13 @@ private fun PortraitPage(
 }
 
 @Composable
-private fun Words(title: String, text: String, voice: NoraVoice, extra: @Composable () -> Unit) {
+private fun Words(title: String, text: String, voice: NoraVoice, above: @Composable () -> Unit, extra: @Composable () -> Unit) {
     Column(
         Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
     ) {
+        above()
         Text(
             title.tidied(),
             style = MaterialTheme.typography.headlineLarge.forTitle(),
@@ -250,7 +252,7 @@ private fun PortraitAndWords(portrait: (@Composable () -> Unit)?, modifier: Modi
             val gap = FinoraSpacing.xl.roundToPx()
             val left = room - saidHeight - gap
             val her = portraits.firstOrNull()
-                ?.takeIf { left >= PortraitMinHeight.roundToPx() }
+                ?.takeIf { left >= Dimens.Guide.PortraitMinHeight.roundToPx() }
                 ?.measure(Constraints(maxWidth = constraints.maxWidth, maxHeight = left))
             val height = saidHeight + if (her != null) her.height + gap else 0
             layout(constraints.maxWidth, maxOf(room, height)) {
@@ -267,8 +269,8 @@ private fun PortraitAndWords(portrait: (@Composable () -> Unit)?, modifier: Modi
 
 @Preview(name = "Welcome light", showBackground = true, heightDp = 860)
 @Composable
-private fun WelcomeLightPreview() = PreviewTheme(dark = false) { GuideWelcome(WelcomeState.SHOWN, {}, {}) }
+internal fun WelcomeLightPreview() = PreviewTheme(dark = false) { GuideWelcome(WelcomeState.SHOWN, {}, {}, styles = {}) }
 
 @Preview(name = "Welcome dark", showBackground = true, heightDp = 860)
 @Composable
-private fun WelcomeDarkPreview() = PreviewTheme(dark = true) { GuideWelcome(WelcomeState.SHOWN, {}, {}) }
+private fun WelcomeDarkPreview() = PreviewTheme(dark = true) { GuideWelcome(WelcomeState.SHOWN, {}, {}, styles = {}) }

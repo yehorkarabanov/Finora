@@ -13,18 +13,22 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.display.newMark
+import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.theme.AmountStyle
 
 /** Amounts at the end of a row, one line each, with an optional [note] under them. */
 @Composable
-private fun ColumnScope.RowMoney(amounts: List<String>, style: TextStyle, color: Color, note: String?, noteColor: Color) {
+private fun ColumnScope.RowMoney(amounts: List<String>, style: TextStyle, color: Color, note: String?, noteColor: Color, noteMark: Boolean = false) {
     amounts.forEach { AmountText(it, style, color.takeOrElse { MaterialTheme.colorScheme.onSurface }, animate = false) }
     if (note != null) {
+        val noteStyle = MaterialTheme.typography.bodySmall
         Text(
             note,
-            style = MaterialTheme.typography.bodySmall,
+            if (noteMark) Modifier.newMark(noteStyle) else Modifier,
+            style = noteStyle,
             color = noteColor.takeOrElse { MaterialTheme.colorScheme.onSurfaceVariant },
         )
     }
@@ -33,7 +37,8 @@ private fun ColumnScope.RowMoney(amounts: List<String>, style: TextStyle, color:
 /**
  * A [ListRow] that ends with money: [amounts], one per currency, and a [note] under them ("2 not split"). From a large
  * text on they stand under the title instead, so neither the name nor a digit is lost. [details] take lines of their own
- * under all of it: how the amount came about.
+ * under all of it: how the amount came about. A [noteMark] stands before a note that waits for the user. [titleContent] is
+ * drawn instead of [title] and says the same.
  */
 @Composable
 fun MoneyRow(
@@ -50,8 +55,10 @@ fun MoneyRow(
     onClick: (() -> Unit)? = null,
     onClickLabel: String? = null,
     details: String? = null,
+    noteMark: Boolean = false,
+    titleContent: (@Composable () -> Unit)? = null,
 ) {
-    val money: @Composable ColumnScope.() -> Unit = { RowMoney(amounts, amountStyle, amountColor, note, noteColor) }
+    val money: @Composable ColumnScope.() -> Unit = { RowMoney(amounts, amountStyle, amountColor, note, noteColor, noteMark) }
     val large = isLargeText()
     ListRow(
         icon = icon,
@@ -71,13 +78,14 @@ fun MoneyRow(
         } else {
             null
         },
+        titleContent = titleContent,
     )
 }
 
 /** A [MoneyRow] with a check box. */
 @Composable
 fun SelectableMoneyRow(
-    icon: @Composable () -> Unit,
+    icon: (@Composable () -> Unit)?,
     title: String,
     subtitle: String?,
     amount: String,

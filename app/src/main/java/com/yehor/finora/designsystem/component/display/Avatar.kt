@@ -65,7 +65,7 @@ fun Avatar(
         contentAlignment = Alignment.Center,
     ) {
         if (person.icon != null) Icon(person.icon, contentDescription = null, tint = ink, modifier = Modifier.size(size * ICON_SHARE))
-        else Initial(initialOf(person.name).uppercase(LocalConfiguration.current.locales[0]), ink)
+        else Initial(initialOf(person.name).uppercase(LocalConfiguration.current.locales[0]), ink, large = size > FinoraSize.badgeLg)
     }
 }
 
@@ -111,6 +111,6 @@ private const val ICON_SHARE = 0.56f
 
 /** One or a few characters in a circle: scaled down at a large font scale, the circle keeps its size. */
 @Composable
-private fun Initial(text: String, color: Color) {
-    Text(text, Modifier.shrinkToFit(), style = MaterialTheme.typography.labelLarge, color = color, maxLines = 1)
+private fun Initial(text: String, color: Color, large: Boolean = false) {
+    Text(text, Modifier.shrinkToFit(), style = MaterialTheme.typography.run { if (large) titleMedium else labelLarge }, color = color, maxLines = 1)
 }

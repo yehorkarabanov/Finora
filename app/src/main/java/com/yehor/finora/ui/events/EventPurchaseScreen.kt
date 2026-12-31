@@ -33,17 +33,20 @@ import com.yehor.finora.designsystem.component.sheet.CurrencyPickerSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.pageGap
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.event.EventParty
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.money.amountSymbols
 import com.yehor.finora.domain.operation.TransactionDraftError
 import com.yehor.finora.ui.common.CategoryPickerSheet
 import com.yehor.finora.ui.common.DateTimePickerFlow
 import com.yehor.finora.ui.common.DiscardChangesAlert
 import com.yehor.finora.ui.common.FormCtaBar
 import com.yehor.finora.ui.common.FormScreen
+import com.yehor.finora.ui.common.avatar
 import com.yehor.finora.ui.common.rememberCloseGuard
 import com.yehor.finora.ui.operations.AccountSelectorPill
 import com.yehor.finora.ui.operations.AddAnotherRow
@@ -53,7 +56,6 @@ import com.yehor.finora.ui.operations.FormAmountSection
 import com.yehor.finora.ui.operations.NoteShelfRow
 import com.yehor.finora.ui.operations.amountErrorText
 import com.yehor.finora.ui.operations.rememberAmountCalculator
-import java.text.DecimalFormatSymbols
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -180,7 +182,7 @@ private fun PurchasePickers(state: EventPurchaseUiState, picker: PurchasePicker?
 internal fun EventPurchaseContent(state: EventPurchaseUiState, actions: EventPurchaseActions) {
     val input = state.input
     val calculator = rememberAmountCalculator()
-    val symbols = remember { DecimalFormatSymbols.getInstance() }
+    val symbols = remember { amountSymbols() }
     val blocker = when {
         TransactionDraftError.AMOUNT_EMPTY in state.errors -> R.string.transaction_form_error_amount_empty
         state.payer == null -> R.string.event_cta_who_paid
@@ -243,7 +245,7 @@ internal fun EventPurchaseContent(state: EventPurchaseUiState, actions: EventPur
 @Composable
 internal fun PurchaseFields(state: EventPurchaseUiState, actions: EventPurchaseActions, modifier: Modifier = Modifier) {
     val input = state.input
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(pageGap)) {
         GroupedCard(Modifier.fillMaxWidth()) {
             NoteShelfRow(
                 label = stringResource(R.string.event_purchase_what),
@@ -281,7 +283,7 @@ internal fun PurchaseFields(state: EventPurchaseUiState, actions: EventPurchaseA
 private fun FormParties(state: EventPurchaseUiState, actions: EventPurchaseActions) = PartiesCard {
     val me = PartyPill(myAvatar(), state.takesPart(EventParty.ME), onClick = { actions.onToggleParty(EventParty.ME) })
     PartyPills(
-        listOf(me) + state.people.map { person -> PartyPill(avatarOf(person.account), state.takesPart(person.id), onClick = { actions.onToggleParty(person.id) }) },
+        listOf(me) + state.people.map { person -> PartyPill(person.account.avatar(), state.takesPart(person.id), onClick = { actions.onToggleParty(person.id) }) },
         note = partiesNote(state),
     )
 }
@@ -319,7 +321,7 @@ private fun EventPurchasePreview(dark: Boolean) = PreviewTheme(dark) {
 
 @Preview(name = "Someone else's purchase · light", heightDp = 1100)
 @Composable
-private fun EventPurchaseLightPreview() = EventPurchasePreview(false)
+internal fun EventPurchaseLightPreview() = EventPurchasePreview(false)
 
 @Preview(name = "Someone else's purchase · dark", heightDp = 1100)
 @Composable

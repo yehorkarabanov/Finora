@@ -1,84 +1,81 @@
 package com.yehor.finora.ui.operations
 
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.component.input.FieldHead
 import com.yehor.finora.designsystem.component.input.FilterPill
+import com.yehor.finora.designsystem.component.input.FormTextRow
+import com.yehor.finora.designsystem.component.input.Shortcut
+import com.yehor.finora.designsystem.component.input.ShortcutRow
 import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.layout.PillFlow
-import com.yehor.finora.designsystem.component.layout.countTargetAs
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
+import com.yehor.finora.designsystem.component.list.OnReceipt
 import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.list.RowOutcome
+import com.yehor.finora.designsystem.component.list.ShelfAside
+import com.yehor.finora.designsystem.component.list.ShelfContentInset
+import com.yehor.finora.designsystem.component.list.ShelfIcon
+import com.yehor.finora.designsystem.component.list.ShelfRow
+import com.yehor.finora.designsystem.component.list.ShelfSign
+import com.yehor.finora.designsystem.component.list.ShelfValue
 import com.yehor.finora.designsystem.component.list.SwitchRow
+import com.yehor.finora.designsystem.component.list.controlSurface
 import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.component.menu.MoreMenuButton
+import com.yehor.finora.designsystem.component.receipt.DetailsField
+import com.yehor.finora.designsystem.component.receipt.DetailsKind
+import com.yehor.finora.designsystem.component.receipt.FieldButton
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.icon.IconSize
-import com.yehor.finora.designsystem.motion.PressScale
-import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.icon.IconCatalog
+import com.yehor.finora.designsystem.motion.pressable
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
-import com.yehor.finora.designsystem.theme.FinoraShape
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.finance
-import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.isUnsaved
+import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.category.CategoryTree
+import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionDraftValidator
 import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.ui.common.ColorPalette
-import com.yehor.finora.ui.common.FormTextRow
 import com.yehor.finora.ui.common.IconBadge
 import com.yehor.finora.ui.common.NewAccountBadge
 import com.yehor.finora.ui.common.PendingTagChip
 import com.yehor.finora.ui.common.TagChip
 import com.yehor.finora.ui.common.TagPicker
+import com.yehor.finora.ui.common.categoryTint
 import com.yehor.finora.ui.common.rememberTimeFormatter
 import java.text.DecimalFormatSymbols
 import java.time.LocalDate
@@ -147,12 +144,6 @@ internal fun EditorMoreMenu(onDuplicate: (() -> Unit)?, onDelete: () -> Unit) {
     )
 }
 
-/** A longer account name is cut, so the balance beside it always fits. */
-private val PillNameMaxWidth = 180.dp
-
-/** Column of one recent category: its badge and a one-line name. */
-private val RecentCategoryWidth = 68.dp
-
 /** The account pill under the amount: icon, name, balance and ⇅; tapping it opens the account picker or the payment sheet. */
 @Composable
 internal fun AccountSelectorPill(
@@ -168,23 +159,12 @@ internal fun AccountSelectorPill(
     onClickLabel: String = stringResource(R.string.transaction_form_change_account),
 ) {
     val name = several ?: account?.name ?: placeholder
-    val interaction = remember { MutableInteractionSource() }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
         modifier = modifier
             .heightIn(min = FinoraSize.touch)
-            .pressScale(interaction)
-            .clip(PillShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow, PillShape)
-            .border(hairline(MaterialTheme.finance.isDark), PillShape)
-            .clickable(
-                interactionSource = interaction,
-                indication = LocalIndication.current,
-                role = Role.Button,
-                onClickLabel = onClickLabel,
-                onClick = onClick,
-            )
+            .pressable(onClick, PillShape, surface = Modifier.controlSurface(color = MaterialTheme.colorScheme.surfaceContainerLow), onClickLabel = onClickLabel)
             .padding(start = FinoraSpacing.sm, end = FinoraSpacing.md, top = FinoraSpacing.sm, bottom = FinoraSpacing.sm),
     ) {
         if (several != null) {
@@ -200,7 +180,7 @@ internal fun AccountSelectorPill(
                     color = if (account == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = PillNameMaxWidth),
+                    modifier = Modifier.widthIn(max = Dimens.Editor.PillNameMaxWidth),
                 )
             },
             balance = {
@@ -277,104 +257,18 @@ internal fun QuickAmountRow(
 // ---------------------------------------------------------------------------
 
 /**
- * One row of the details card: round icon, muted [label], [trailing] value at the end; [supporting] is a
- * second line (red when [supportingIsError]); [below] holds extra controls under the row. A control in a 48dp target
- * at the end does not make the row taller.
+ * An account row: name and balance at the end, and under them the [error], that the account is archived, or what it has
+ * once the operation is saved ([balanceAfter]).
  */
-@Composable
-internal fun ShelfRow(
-    icon: @Composable () -> Unit,
-    label: String,
-    onClick: (() -> Unit)?,
-    supporting: String? = null,
-    supportingIsError: Boolean = false,
-    trailing: @Composable RowScope.() -> Unit = {},
-    below: (@Composable () -> Unit)? = null,
-) {
-    val interaction = remember { MutableInteractionSource() }
-    val clickModifier = if (onClick != null) {
-        Modifier
-            .pressScale(interaction, PressScale.ROW)
-            .clickable(
-                interactionSource = interaction,
-                indication = LocalIndication.current,
-                role = Role.Button,
-                onClick = onClick
-            )
-    } else {
-        Modifier
-    }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .then(clickModifier)
-            .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.md),
-    ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = FinoraSize.badge),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
-        ) {
-            icon()
-            Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-            Row(
-                Modifier.weight(1f).countTargetAs(FinoraSize.badge),
-                horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm, Alignment.End),
-                verticalAlignment = Alignment.CenterVertically,
-                content = trailing,
-            )
-        }
-        if (supporting != null) {
-            Text(
-                supporting,
-                style = MaterialTheme.typography.bodySmall,
-                color = if (supportingIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = ShelfContentInset, top = FinoraSpacing.xs),
-            )
-        }
-        below?.invoke()
-    }
-}
-
-/** The bold value at the end of a [ShelfRow]. */
-@Composable
-internal fun RowScope.ShelfValue(text: String, muted: Boolean = false, color: Color? = null) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleSmall,
-        color = color ?: if (muted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        textAlign = TextAlign.End,
-        modifier = Modifier.weight(1f, fill = false),
-    )
-}
-
-/** Start inset of content under a field row's label: the shelf icon plus the icon ↔ label gap. */
-internal val ShelfContentInset = FinoraSize.badge + FinoraSpacing.md
-
-/** Neutral round icon for the field rows. */
-@Composable
-internal fun ShelfIcon(icon: ImageVector) {
-    RoundIcon(
-        icon,
-        MaterialTheme.colorScheme.onSurfaceVariant,
-        container = MaterialTheme.colorScheme.surfaceContainerHigh,
-    )
-}
-
-/** An account row: name and balance at the end; [supporting] carries the "after saving" line or an error. */
 @Composable
 internal fun AccountShelfRow(
     label: String,
     account: Account?,
     balance: Money?,
     symbols: DecimalFormatSymbols,
-    supporting: String?,
-    supportingIsError: Boolean,
+    balanceAfter: Money?,
     onClick: () -> Unit,
+    error: String? = null,
     extraTrailing: (@Composable () -> Unit)? = null,
     below: (@Composable () -> Unit)? = null,
 ) {
@@ -382,22 +276,18 @@ internal fun AccountShelfRow(
         icon = { IconBadge(account?.icon, account?.color, ColorPalette.ACCOUNT_DEFAULT) },
         label = label,
         onClick = onClick,
-        supporting = supporting,
-        supportingIsError = supportingIsError,
+        supporting = error ?: if (account?.status == AccountStatus.ARCHIVED) stringResource(R.string.account_detail_archived_banner) else null,
+        supportingIsError = error != null,
+        outcome = accountOutcome(account, balance, balanceAfter, symbols),
         trailing = {
             if (account == null) {
-                Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                ShelfSign()
             } else {
                 ShelfValue(account.name)
                 if (account.isUnsaved) {
                     NewAccountBadge()
                 } else if (balance != null) {
-                    Text(
-                        "· " + formatMoney(balance, symbols),
-                        style = AmountSmallStyle,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
+                    ShelfAside(formatMoney(balance, symbols))
                 }
             }
             extraTrailing?.invoke()
@@ -406,16 +296,21 @@ internal fun AccountShelfRow(
     )
 }
 
-/** "Balance → after saving" or the archived note for an account row, with the red flag for a negative result. */
+/** What saving does to an [account], when it is known. A debt is no store of money: it has no strip of what is left. */
 @Composable
-internal fun accountSupporting(archived: Boolean, balance: Money?, balanceAfter: Money?, symbols: DecimalFormatSymbols): Pair<String?, Boolean> = when {
-    archived -> stringResource(R.string.account_detail_archived_banner) to false
-    balance != null && balanceAfter != null -> stringResource(
-        R.string.transaction_form_balance_after,
-        formatMoney(balance, symbols),
-        formatMoney(balanceAfter, symbols),
-    ) to (balanceAfter.amountMinor < 0)
-    else -> null to false
+private fun accountOutcome(account: Account?, balance: Money?, after: Money?, symbols: DecimalFormatSymbols): RowOutcome? {
+    if (account == null || balance == null || after == null) return null
+    val change = after.amountMinor - balance.amountMinor
+    val value = formatMoney(after, symbols)
+    return RowOutcome(
+        line = stringResource(R.string.transaction_form_balance_after, formatMoney(balance, symbols), value),
+        label = stringResource(if (change > 0) R.string.details_becomes else R.string.details_left),
+        value = value,
+        belowZero = after.amountMinor < 0,
+        before = balance.amountMinor,
+        change = change,
+        strip = account.type != AccountType.DEBT,
+    )
 }
 
 @Composable
@@ -447,18 +342,19 @@ internal fun CategoryShelfRow(
         onClick = onClick,
         supporting = if (showError) errorText else parentText,
         supportingIsError = showError,
+        tint = category?.let { categoryTint(it, categoryType) },
         trailing = {
             if (categoryName != null) {
                 ShelfValue(categoryName)
             } else {
-                Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                ShelfSign()
             }
         },
     )
 }
 
 /**
- * Recent-category shortcuts as round icons under the card, plus "Create category" when the kind has none yet.
+ * Recent categories as shortcuts under the card, plus "Create category" when the kind has none yet.
  * Renders nothing when there is nothing to offer.
  */
 @Composable
@@ -475,64 +371,42 @@ internal fun RecentCategoriesRow(
     val recents = recentCategoryIds.mapNotNull { tree.category(it) }.take(6)
     val offerCreate = !hasCategoriesOfKind && onCreateCategory != null
     if (recents.isEmpty() && !offerCreate) return
-    Column(modifier.fillMaxWidth()) {
-        if (recents.isNotEmpty()) {
-            Text(
-                stringResource(R.string.transaction_form_recent),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = FinoraSpacing.xs, bottom = FinoraSpacing.sm),
+    ShortcutRow(
+        title = stringResource(R.string.transaction_form_recent),
+        shortcuts = recents.map { recent ->
+            Shortcut(
+                label = recent.name,
+                glyph = IconCatalog.get(recent.icon),
+                tint = categoryTint(recent, categoryType),
+                selected = recent.id == selectedCategoryId,
+                onClick = { onSelectRecent(recent.id) },
             )
-        }
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            recents.forEach { recent ->
-                val selected = recent.id == selectedCategoryId
-                val interaction = remember { MutableInteractionSource() }
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .width(RecentCategoryWidth)
-                        .pressScale(interaction)
-                        .clip(FinoraShape.lg)
-                        .clickable(
-                            interactionSource = interaction,
-                            indication = LocalIndication.current,
-                            role = Role.Button
-                        ) { onSelectRecent(recent.id) }
-                        .padding(vertical = FinoraSpacing.sm)
-                        .semantics(mergeDescendants = true) { this.selected = selected },
-                ) {
-                    val ring = if (selected) Modifier.border(FinoraSize.ring, MaterialTheme.colorScheme.primary, CircleShape) else Modifier
-                    Box(ring.padding(FinoraSpacing.xs)) {
-                        IconBadge(recent.icon, recent.color, ColorPalette.defaultFor(categoryType))
-                    }
-                    Text(
-                        recent.name,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = FinoraSpacing.xs),
-                    )
-                }
-            }
-            if (offerCreate) {
-                FilterPill(
-                    label = stringResource(R.string.transaction_form_create_category),
-                    active = false,
-                    onClick = onCreateCategory,
-                )
-            }
-        }
-    }
+        },
+        modifier = modifier,
+        more = if (offerCreate) {
+            { FilterPill(label = stringResource(R.string.transaction_form_create_category), active = false, onClick = onCreateCategory) }
+        } else {
+            null
+        },
+    )
 }
 
+/** The picture of what an entry is for, at the head of its receipt. */
+@Composable
+internal fun CategoryBadge(category: Category?, type: CategoryType) {
+    if (category == null) ShelfIcon(AppIcons.Category) else IconBadge(category.icon, category.color, ColorPalette.defaultFor(type))
+}
+
+/** What the note of an entry is the head of: its category and when it happened. */
+@Composable
+internal fun entryHead(category: Category?, type: CategoryType, date: LocalDate, time: LocalTime) =
+    FieldHead(dateTimeLabel(date, time)) { CategoryBadge(category, type) }
+
+/** "Today, 9:41 AM". */
+@Composable
+private fun dateTimeLabel(date: LocalDate, time: LocalTime): String = shortDateLabel(date, LocalDate.now()) + ", " + time.format(rememberTimeFormatter())
+
+/** When it happened. A receipt says it in its head ([entryHead]) and has a pill for another day here. */
 @Composable
 internal fun DateShelfRow(
     date: LocalDate,
@@ -543,13 +417,14 @@ internal fun DateShelfRow(
     onTimeChange: (LocalTime) -> Unit,
 ) {
     val today = LocalDate.now()
-    val value = shortDateLabel(date, today) + ", " + time.format(rememberTimeFormatter())
+    val value = dateTimeLabel(date, time)
     ShelfRow(
         icon = { ShelfIcon(AppIcons.Calendar) },
         label = stringResource(R.string.transaction_form_date),
         onClick = onOpenPicker,
         supporting = if (isFuture) stringResource(R.string.transaction_form_error_future_date) else null,
         supportingIsError = isFuture,
+        headed = true,
         trailing = { ShelfValue(value, color = if (isFuture) MaterialTheme.colorScheme.error else null) },
         below = {
             PillFlow(Modifier.padding(start = ShelfContentInset, top = FinoraSpacing.sm)) {
@@ -569,12 +444,13 @@ internal fun DateShelfRow(
                         },
                     )
                 }
+                OnReceipt { FilterPill(stringResource(R.string.transactions_day_other), active = date < today.minusDays(1) || date > today, onClick = onOpenPicker) }
             }
         },
     )
 }
 
-/** The note/description row: an inline text field with its validation lines. */
+/** The note/description row: an inline text field with its validation lines, and the [head] of a receipt. */
 @Composable
 internal fun NoteShelfRow(
     label: String,
@@ -582,8 +458,10 @@ internal fun NoteShelfRow(
     description: String,
     isTooLong: Boolean,
     onChange: (String) -> Unit,
+    head: FieldHead? = null,
 ) {
     FormTextRow(
+        head = head,
         icon = { ShelfIcon(AppIcons.Edit) },
         label = label,
         value = description,
@@ -611,49 +489,65 @@ internal fun NoteShelfRow(
     )
 }
 
+/** The tags of an entry in a form: [all] there are, the [selected] ones, and the names in [pending] that become tags on saving. */
+internal class FormTags(
+    val all: List<Tag>,
+    val selected: Set<Long>,
+    val pending: List<String> = emptyList(),
+    val onToggle: (Long) -> Unit = {},
+    val onAddPending: (String) -> Unit = {},
+    val onRemovePending: (String) -> Unit = {},
+) {
+    val isEmpty: Boolean get() = selected.isEmpty() && pending.isEmpty()
+}
+
+/** The tags of an entry as a field of the form: a receipt has a button until there is a tag or one is being chosen. */
+@Composable
+internal fun tagsField(tags: FormTags, editing: Boolean, onEditingChange: (Boolean) -> Unit) = DetailsField(
+    DetailsKind.EXTRA,
+    button = FieldButton(stringResource(R.string.transaction_form_tags), AppIcons.Tag) { onEditingChange(true) }.takeIf { tags.isEmpty && !editing },
+) { TagsShelfRow(tags, editing, onEditingChange) }
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TagsShelfRow(
-    allTags: List<Tag>,
-    selectedTagIds: Set<Long>,
-    pendingTagNames: List<String>,
-    onToggleTag: (Long) -> Unit,
-    onAddPendingTag: (String) -> Unit,
-    onRemovePendingTag: (String) -> Unit,
+    tags: FormTags,
+    /** Whether the tags are being chosen, right in the row. */
+    editing: Boolean,
+    onEditingChange: (Boolean) -> Unit,
 ) {
-    var editing by rememberSaveable { mutableStateOf(false) }
-    val selected = allTags.filter { it.id in selectedTagIds }
+    val selected = tags.all.filter { it.id in tags.selected }
     ShelfRow(
         icon = { ShelfIcon(AppIcons.Tag) },
         label = stringResource(R.string.transaction_form_tags),
-        onClick = if (editing) null else ({ editing = true }),
+        onClick = if (editing) null else ({ onEditingChange(true) }),
         trailing = {
             if (editing) {
-                TextAction(stringResource(R.string.transaction_form_tags_done), onClick = { editing = false })
-            } else if (selected.isEmpty() && pendingTagNames.isEmpty()) {
+                TextAction(stringResource(R.string.transaction_form_tags_done), onClick = { onEditingChange(false) })
+            } else if (selected.isEmpty() && tags.pending.isEmpty()) {
                 ShelfValue(stringResource(R.string.transaction_form_add_tag), color = MaterialTheme.colorScheme.primary)
             } else {
-                Icon(AppIcons.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(IconSize.Small))
+                ShelfSign(AppIcons.Add, MaterialTheme.colorScheme.primary, IconSize.Small)
             }
         },
         below = {
             if (editing) {
                 TagPicker(
-                    allTags = allTags,
-                    selectedTagIds = selectedTagIds,
-                    pendingTagNames = pendingTagNames,
-                    onToggleTag = onToggleTag,
-                    onAddPendingTag = onAddPendingTag,
-                    onRemovePendingTag = onRemovePendingTag,
+                    allTags = tags.all,
+                    selectedTagIds = tags.selected,
+                    pendingTagNames = tags.pending,
+                    onToggleTag = tags.onToggle,
+                    onAddPendingTag = tags.onAddPending,
+                    onRemovePendingTag = tags.onRemovePending,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = FinoraSpacing.sm),
                 )
-            } else if (selected.isNotEmpty() || pendingTagNames.isNotEmpty()) {
+            } else if (selected.isNotEmpty() || tags.pending.isNotEmpty()) {
                 PillFlow(Modifier.padding(start = ShelfContentInset, top = FinoraSpacing.sm)) {
-                    selected.forEach { tag -> TagChip(tag = tag, onRemove = { onToggleTag(tag.id) }) }
-                    pendingTagNames.forEach { name ->
-                        PendingTagChip(name) { onRemovePendingTag(name) }
+                    selected.forEach { tag -> TagChip(tag = tag, onRemove = { tags.onToggle(tag.id) }) }
+                    tags.pending.forEach { name ->
+                        PendingTagChip(name) { tags.onRemovePending(name) }
                     }
                 }
             }

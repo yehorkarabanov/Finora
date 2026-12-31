@@ -23,6 +23,7 @@ import com.yehor.finora.data.capture.PaymentInbox
 import com.yehor.finora.data.capture.PaymentNotifier
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.FinoraPopup
+import com.yehor.finora.designsystem.component.display.newTitle
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -95,16 +96,16 @@ internal fun PaymentPopup(
         snapshotFlow { snackbarHostState.currentSnackbarData == null }.first { it }
         settled = true
     }
-    if (route == PaymentSuggestions) LaunchedEffect(fresh) { viewModel.onSeen(fresh) }
 
     val visible = allowed && settled && fresh.isNotEmpty()
     // What was shown is seen, whichever way it went: closed, ignored, or left behind on another screen.
     var shown by remember { mutableStateOf(emptyList<PaymentSuggestion>()) }
-    LaunchedEffect(visible, fresh) {
+    LaunchedEffect(visible, fresh, route) {
         if (visible) {
             shown = fresh
             viewModel.onShown(fresh)
-        } else {
+        } else if (route != PaymentSuggestions) {
+            // The list marks what is new in it and says itself when it was seen.
             viewModel.onSeen(shown)
         }
     }
@@ -117,10 +118,7 @@ internal fun PaymentPopup(
                 viewModel.onSeen(fresh)
                 onOpen(payment)
             },
-            onOpenAll = {
-                viewModel.onSeen(fresh)
-                onOpenAll()
-            },
+            onOpenAll = onOpenAll,
             onClose = { viewModel.onSeen(fresh) },
         )
     }
@@ -144,23 +142,26 @@ internal fun PaymentPopupContent(
             subtitleColor = MaterialTheme.colorScheme.primary,
             onOpen = { onOpen(payment) },
             recorded = recorded[payment.id],
+            new = true,
             action = close,
         )
     } else if (payments.isNotEmpty()) {
+        val waiting = pluralStringResource(R.plurals.payments_waiting, payments.size, payments.size)
         ListRow(
             icon = { RoundIcon(AppIcons.Merchant, MaterialTheme.colorScheme.primary) },
-            title = pluralStringResource(R.plurals.payments_waiting, payments.size, payments.size),
+            title = waiting,
             subtitle = stringResource(R.string.payments_popup_show),
             subtitleColor = MaterialTheme.colorScheme.primary,
             trailing = close,
             onClick = onOpenAll,
+            titleContent = newTitle(waiting, new = true),
         )
     }
 }
 
 @Preview(showBackground = true, widthDp = 360)
 @Composable
-private fun PaymentPopupLightPreview() {
+internal fun PaymentPopupLightPreview() {
     PreviewTheme(dark = false) { FinoraPopup(true, null, {}) { PaymentPopupContent(samplePayments().take(1), {}, {}, {}) } }
 }
 

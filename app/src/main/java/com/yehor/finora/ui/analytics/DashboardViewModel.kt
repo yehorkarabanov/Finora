@@ -1,13 +1,10 @@
 package com.yehor.finora.ui.analytics
 
-import com.yehor.finora.data.repo.EventRepository
-import com.yehor.finora.domain.analytics.PeriodState
-import com.yehor.finora.domain.event.Event
-import kotlinx.coroutines.flow.flowOf
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yehor.finora.data.repo.AnalyticsRepository
+import com.yehor.finora.data.repo.EventRepository
 import com.yehor.finora.data.repo.RecurringRepository
 import com.yehor.finora.data.repo.TransactionRepository
 import com.yehor.finora.domain.account.Account
@@ -15,6 +12,8 @@ import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.analytics.Bucket
 import com.yehor.finora.domain.analytics.BucketUnit
 import com.yehor.finora.domain.analytics.Measure
+import com.yehor.finora.domain.analytics.PeriodCalculator
+import com.yehor.finora.domain.analytics.PeriodState
 import com.yehor.finora.domain.analytics.Reports
 import com.yehor.finora.domain.analytics.ScopeConverter
 import com.yehor.finora.domain.analytics.UpcomingItem
@@ -22,6 +21,7 @@ import com.yehor.finora.domain.analytics.UpcomingOccurrences
 import com.yehor.finora.domain.analytics.netCashFlow
 import com.yehor.finora.domain.analytics.orZero
 import com.yehor.finora.domain.analytics.sumCells
+import com.yehor.finora.domain.event.Event
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.operation.TransactionFilter
@@ -32,6 +32,10 @@ import com.yehor.finora.ui.navigation.ResettableTab
 import com.yehor.finora.ui.navigation.TabSharing
 import com.yehor.finora.ui.navigation.TabSnapshot
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -44,12 +48,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
-import java.time.LocalDate
-import java.time.YearMonth
-import javax.inject.Inject
 
 private const val RECENT_LIMIT = 5
 private const val KEY_HOME_PERIOD = "home_period"
@@ -154,6 +156,18 @@ class DashboardViewModel @Inject constructor(
     private val currentChart: Flow<Pair<HomePeriod, HomeChart>> =
         _homePeriod.flatMapLatest { period -> chart(period).map { period to it } }
 
+    /**
+     * What stands around the chart; null until it is there, and the last ones while those of another period load. Apart
+     * from [state], because only the widgets show them: without a collector their reports are not read.
+     */
+    val figures: StateFlow<HomeFigures?> = combine(
+        _homePeriod,
+        env.map { it.today to it.zone }.distinctUntilChanged(),
+        accountFilterIds,
+        ::Triple,
+    ).flatMapLatest { (period, day, accountIds) -> observeFigures(period, day.first, day.second, accountIds) }
+        .stateIn(viewModelScope, TabSharing, null)
+
     val state: StateFlow<DashboardUiState> = combine(
         combine(env, transactions.observeFirstDate(), ::Pair),
         _excludedAccountIds,
@@ -222,13 +236,8 @@ class DashboardViewModel @Inject constructor(
     ): HomeChart {
         val scope = resolveScope(accountIds, env.allAccounts, env.display)
         val converter = ScopeConverter(scope, env.table, env.now)
-        fun cells(rows: Rows) = if (rows is Rows.Overflow) {
-            buckets.map { ReportBuilder.OVERFLOW }
-        } else {
-            Reports.trend(buckets, rows.list(), converter).map { it.cell }
-        }
-        val incomeCells = cells(income)
-        val expenseCells = cells(expense)
+        val incomeCells = bucketCells(buckets, income, converter)
+        val expenseCells = bucketCells(buckets, expense, converter)
         val currency = scope.currency()
         val incomeTotal = incomeCells.sumCells().orZero(currency)
         val expenseTotal = expenseCells.sumCells().orZero(currency)
@@ -243,6 +252,31 @@ class DashboardViewModel @Inject constructor(
             currencyApprox = conversion.converted,
             conversion = conversion,
         )
+    }
+
+    private fun observeFigures(period: HomePeriod, today: LocalDate, zone: ZoneId, accountIds: Set<Long>): Flow<HomeFigures> {
+        val buckets = period.countedBuckets(zone, today).second
+        val filter = TransactionFilter(from = buckets.first().from, toExclusive = buckets.last().toExclusive, accountIds = accountIds)
+        val (first, last) = period.comparedRange(today)
+        val before = filter.copy(from = PeriodCalculator.startOfDay(first, zone), toExclusive = PeriodCalculator.startOfDay(last.plusDays(1), zone))
+        return combine(
+            env,
+            analytics.observeByBucket(filter, Measure.EXPENSE, buckets).asRows(),
+            analytics.observeByCategory(filter, Measure.EXPENSE).asRows(),
+            analytics.observeByCategory(before, Measure.EXPENSE).asRows(),
+        ) { env, spent, byCategory, spentBefore ->
+            val scope = resolveScope(accountIds, env.allAccounts, env.display)
+            val converter = ScopeConverter(scope, env.table, env.now)
+            homeFigures(
+                period = period,
+                today = today,
+                zone = zone,
+                currency = scope.currency(),
+                spent = bucketCells(buckets, spent, converter),
+                before = if (spentBefore is Rows.Overflow) ReportBuilder.OVERFLOW else Reports.total(Reports.cells(spentBefore.list(), converter)),
+                categories = ReportBuilder.category(env, scope, Measure.EXPENSE, byCategory, previous = null, path = emptyList()),
+            )
+        }
     }
 
     private fun accountIds(env: AnalyticsEnv): List<Long> = env.allAccounts.map { it.id }

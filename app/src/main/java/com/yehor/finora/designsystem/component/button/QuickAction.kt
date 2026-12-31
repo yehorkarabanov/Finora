@@ -1,11 +1,9 @@
 package com.yehor.finora.designsystem.component.button
 
 import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -18,23 +16,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.list.controlSurface
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
+import com.yehor.finora.designsystem.theme.onAccent
 
 /**
  * A row-of-actions item: a 56dp circle (mint when [primary], else surfaceContainer with a hairline)
  * over a two-line `labelMedium` label. Used on the Dashboard and the account screen; give each item
- * `Modifier.weight(1f)` in a Row.
+ * `Modifier.weight(1f)` in a Row. One of several on a card is [onCard]: smaller, and only the [primary] one has a circle.
  */
 @Composable
 fun QuickAction(
@@ -44,6 +45,7 @@ fun QuickAction(
     modifier: Modifier = Modifier,
     primary: Boolean = false,
     enabled: Boolean = true,
+    onCard: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
@@ -59,20 +61,18 @@ fun QuickAction(
                 onClick = onClick,
             )
             .alpha(if (enabled) 1f else FinoraAlpha.DISABLED)
-            .padding(vertical = FinoraSpacing.xs),
+            // With the 4dp of the card it makes 16 above and below, about what the centred labels leave at the sides.
+            .padding(vertical = if (onCard) FinoraSpacing.md else FinoraSpacing.xs),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
+        verticalArrangement = Arrangement.spacedBy(if (onCard) FinoraSpacing.xs else FinoraSpacing.sm),
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            RoundIcon(
-                icon,
-                if (primary) MaterialTheme.finance.onMint else scheme.onSurface,
-                size = QuickCircle,
-                container = if (primary) scheme.primaryContainer else scheme.surfaceContainer,
-            )
-            // Hairline drawn over the fill.
-            if (!primary) Box(Modifier.size(QuickCircle).border(hairline(MaterialTheme.finance.isDark), CircleShape))
-        }
+        RoundIcon(
+            icon,
+            if (primary) MaterialTheme.onAccent else scheme.onSurface,
+            if (primary || onCard) Modifier else Modifier.controlSurface(CircleShape),
+            size = if (onCard) FinoraSize.badge else Dimens.Button.QuickAction,
+            container = if (primary) scheme.primaryContainer else Color.Transparent,
+        )
         Text(
             label,
             style = MaterialTheme.typography.labelMedium,
@@ -83,6 +83,3 @@ fun QuickAction(
         )
     }
 }
-
-/** Circle of a quick action: bigger than a row icon, it is the target itself. */
-private val QuickCircle = 56.dp

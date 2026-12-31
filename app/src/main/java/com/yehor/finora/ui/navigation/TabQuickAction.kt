@@ -1,5 +1,9 @@
 package com.yehor.finora.ui.navigation
 
+import kotlinx.coroutines.launch
+import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,16 +22,27 @@ import kotlinx.coroutines.channels.ReceiveChannel
  * holds the event until it is.
  */
 @Composable
-fun QuickActionEffect(events: ReceiveChannel<Unit>?, onAction: () -> Unit) {
+fun <T> QuickActionEffect(events: ReceiveChannel<T>?, onAction: (T) -> Unit) {
     if (events == null) return
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val latestOnAction by rememberUpdatedState(onAction)
     LaunchedEffect(events, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
-                events.receive()
-                latestOnAction()
+                latestOnAction(events.receive())
             }
         }
+    }
+}
+
+/** A month asked for from the bar: [onMonth] shows it, and the page goes to its top, where the period says which it is. */
+@Composable
+fun MonthRequestEffect(months: ReceiveChannel<Int>?, list: LazyListState, onMonth: (Int) -> Unit) {
+    val scope = rememberCoroutineScope()
+    val reduceMotion = rememberReduceMotion()
+    QuickActionEffect(months) { monthsBack ->
+        onMonth(monthsBack)
+        // A touch cancels the scroll, not the taking of events.
+        scope.launch { if (reduceMotion) list.scrollToItem(0) else list.animateScrollToItem(0) }
     }
 }

@@ -29,6 +29,11 @@
     <string name="navigate_back">Back</string>
 
     <string name="settings_title">Settings</string>
+    <string name="settings_style">Style</string>
+    <string name="settings_style_first" translatable="false">Finora</string>
+    <string name="settings_style_second" translatable="false">Nothing</string>
+    <string name="settings_style_credit" translatable="false">by LilConsul</string>
+    <string name="settings_style_beta" translatable="false">beta</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_light">Light</string>
@@ -65,6 +70,20 @@
     <string name="settings_update_action">Open release page</string>
     <string name="settings_update_auto_check">Automatically check for updates</string>
     <string name="settings_update_auto_check_help">Once a day, with a reminder</string>
+    <string name="settings_theme_auto">Auto</string>
+    <string name="settings_language_own">only in Finora</string>
+    <string name="settings_language_as_phone">as on the phone</string>
+    <string name="settings_currency_short">Totals in</string>
+    <string name="settings_currency_automatic">automatic</string>
+    <string name="settings_feedback_short">Feedback</string>
+    <string name="settings_update_checking">Checking for updates…</string>
+    <string name="settings_update_latest">Latest version</string>
+    <string name="settings_update_failed">Couldn’t check for updates</string>
+    <string name="settings_update_unchecked">Not checked for updates</string>
+    <string name="settings_update_dev">Latest release: %1$s</string>
+    <string name="settings_update_available">%1$s is available</string>
+    <string name="settings_update_open">Open</string>
+    <string name="settings_update_daily">Check once a day</string>
     <string name="update_prompt_title">Finora %1$s is out</string>
     <string name="update_prompt_body">You have %1$s. Get the new version on GitHub.</string>
     <string name="update_prompt_later">Later</string>
@@ -76,6 +95,9 @@
     <string name="settings_section_security">Security</string>
     <string name="app_lock_title">App lock</string>
     <string name="app_lock_help">Fingerprint, face or phone PIN</string>
+    <string name="app_lock_short">App lock</string>
+    <string name="app_lock_note">Fingerprint, face or PIN</string>
+    <string name="app_lock_no_lock_note">The phone has no screen lock</string>
     <string name="app_lock_no_screen_lock">Set a screen lock on the phone first</string>
     <string name="app_lock_turn_on_title">Turn on app lock</string>
     <string name="app_lock_turn_off_title">Turn off app lock</string>
@@ -87,6 +109,7 @@
     <string name="payments_section">Google Pay</string>
     <string name="payments_switch">Suggest payments</string>
     <string name="payments_switch_help">Offers to add a payment right after it</string>
+    <string name="payments_switch_note">Google Pay, right after</string>
     <string name="payments_setup_title">Suggest payments</string>
     <string name="payments_setup_text">After you pay by phone, Finora reads the Google Wallet notification and offers to add the payment. It reads only Google Wallet, only on this phone, and saves nothing without you.</string>
     <string name="payments_setup_access">Notification access</string>
@@ -104,6 +127,14 @@
     <string name="payments_hidden">New payment to add</string>
     <string name="payments_add">Add</string>
     <string name="payments_skip">Don’t add</string>
+    <string name="payments_pass">Skip</string>
+    <string name="payments_pass_named">Skip: %1$s</string>
+    <string name="payments_add_named">Add: %1$s</string>
+    <string name="payments_count">%1$d of %2$d</string>
+    <string name="payments_card">Card</string>
+    <string name="payments_looks_recorded">Looks already added</string>
+    <string name="payments_all_sorted">All sorted</string>
+    <string name="payments_bring_forward">Show this payment</string>
     <string name="payments_title">Payments to add</string>
     <string name="payments_skipped">Payment removed</string>
     <string name="payments_empty_title">Nothing to add</string>
@@ -276,6 +307,8 @@
     <string name="account_picker_add">Add “%1$s”</string>
     <string name="account_picker_new_debt">New debt</string>
     <string name="account_picker_search">Search or new name</string>
+    <string name="account_picker_people">People</string>
+    <string name="account_picker_new_person">New</string>
     <!-- Badge of a person who is created when the transaction is saved. -->
     <string name="account_new_badge">new</string>
     <string name="picker_archived_badge">Archived</string>
@@ -284,6 +317,7 @@
     <!-- Accounts -->
     <string name="accounts_title">Accounts</string>
     <string name="accounts_total">Total · %1$s</string>
+    <string name="accounts_total_bar">Total | %1$s</string>
     <plurals name="accounts_count">
         <item quantity="one">%1$d account</item>
         <item quantity="other">%1$d accounts</item>
@@ -341,6 +375,10 @@
 
     <string name="account_detail_title">Account</string>
     <string name="account_detail_balance">Current balance</string>
+    <!-- "Bank | USD" -->
+    <string name="account_detail_kind">%1$s | %2$s</string>
+    <string name="account_detail_month">This month</string>
+    <string name="account_detail_start">Initial balance</string>
     <string name="account_detail_initial_balance">Initial balance as of %1$s: %2$s</string>
     <string name="account_detail_no_initial_balance">No initial balance</string>
     <string name="account_detail_archived_banner">Archived. Existing transactions can be edited, new ones cannot be added.</string>
@@ -399,6 +437,8 @@
     <string name="categories_reorder">Reorder categories</string>
     <string name="categories_empty">No categories of this type yet.</string>
     <string name="category_add_subcategory">Add subcategory</string>
+    <string name="category_add_subcategory_to">Add subcategory to %1$s</string>
+    <string name="category_subcategory">Subcategory</string>
     <string name="category_form_new_title">New category</string>
     <string name="category_form_edit_title">Edit category</string>
     <string name="category_form_name">Name</string>
@@ -424,6 +464,7 @@
     <string name="category_delete_target_chosen">Category: %1$s</string>
     <string name="category_empty_hint">Add a category to organize your transactions.</string>
     <string name="category_form_parent_title">Parent category</string>
+    <string name="category_form_in_parent">in %1$s</string>
     <string name="category_form_name_counter">%1$d/%2$d</string>
     <string name="category_cta_create">Create category</string>
     <string name="category_cta_name_missing">Enter a name</string>
@@ -443,6 +484,8 @@
     <string name="tag_form_new_title">New tag</string>
     <string name="tag_form_edit_title">Edit tag</string>
     <string name="tag_form_name">Name</string>
+    <string name="tag_face_name">Tag name</string>
+    <string name="tag_face_create">Create</string>
     <string name="tag_form_no_color">No color</string>
     <string name="tag_form_error_empty">Enter a name</string>
     <string name="tag_form_error_too_long">Name is too long (30 characters at most)</string>
@@ -483,6 +526,7 @@
     <string name="transactions_summary_expense">−%1$s</string>
     <string name="transactions_day_today">Today</string>
     <string name="transactions_day_yesterday">Yesterday</string>
+    <string name="transactions_day_other">Other</string>
 
     <!-- Transaction Form -->
     <string name="transaction_kind_expense">Expense</string>
@@ -607,6 +651,13 @@
     <string name="filter_categories_choose">Choose categories</string>
     <string name="filter_type_all">All</string>
     <string name="filter_clear">Clear</string>
+    <string name="filter_category_own">No subcategory</string>
+    <string name="filter_and_more">%1$s and %2$d more</string>
+    <string name="filter_tag_any">Any</string>
+    <string name="filter_tag_all_at_once">All at once</string>
+    <string name="filter_amount_from">from</string>
+    <string name="filter_amount_to">to</string>
+    <string name="filter_amount_any">any</string>
     <string name="search_clear">Clear search</string>
     <string name="filter_categories_search">Search categories</string>
     <string name="filter_tags_search">Search tags</string>
@@ -632,6 +683,8 @@
     <string name="filter_amount_short">Amount</string>
     <string name="filter_more">%1$s +%2$d</string>
     <string name="transactions_search_hint">Search descriptions</string>
+    <string name="transactions_search_hide">Hide search</string>
+    <string name="transactions_filter_total">Filter total</string>
     <string name="transactions_summary_income_label">Income</string>
     <string name="transactions_summary_expense_label">Expenses</string>
 
@@ -682,6 +735,9 @@
     <string name="recurring_freq_monthly">Monthly</string>
     <string name="recurring_freq_yearly">Yearly</string>
     <string name="recurring_freq_custom">Custom</string>
+    <!-- Where day, week, month, year and custom share a row; the full words are read out. -->
+    <string name="recurring_freq_day_short">Day</string>
+    <string name="recurring_freq_custom_short">Custom</string>
     <string name="recurring_every_day">Every day</string>
     <string name="recurring_every_week">Every week</string>
     <string name="recurring_every_month">Every month</string>
@@ -733,9 +789,11 @@
     <string name="recurring_history_deleted">Transaction deleted</string>
     <string name="recurring_history_skipped">Skipped</string>
     <string name="recurring_action_pause">Pause</string>
+    <string name="recurring_action_pause_short">Pause</string>
     <string name="recurring_action_resume">Resume</string>
     <string name="recurring_action_skip_next">Skip next</string>
     <string name="recurring_action_skip">Skip</string>
+    <string name="recurring_action_skip_short">Skip</string>
     <string name="recurring_skip_title">Skip this occurrence?</string>
     <string name="recurring_skip_body">%1$s will be skipped. No transaction is created and the schedule continues.</string>
     <string name="recurring_resume_title">Resume schedule</string>
@@ -792,6 +850,10 @@
     <string name="recurring_form_cta_choose_category">Choose a category</string>
     <string name="recurring_form_cta_fix_errors">Fix the highlighted fields</string>
     <string name="recurring_form_cta_loading">Loading…</string>
+    <plurals name="recurring_form_due_now">
+        <item quantity="one">%1$d will be created now</item>
+        <item quantity="other">%1$d will be created now</item>
+    </plurals>
     <plurals name="recurring_form_preview_due">
         <item quantity="one">%1$d transaction dated %2$s will be created now.</item>
         <item quantity="other">%1$d transactions dated %2$s will be created now.</item>
@@ -819,6 +881,10 @@
     <string name="period_week">Week</string>
     <string name="period_month">Month</string>
     <string name="period_year">Year</string>
+    <!-- Where week, month and year share a row with the period itself; the full words are read out. -->
+    <string name="period_week_short">Wk</string>
+    <string name="period_month_short">Mo</string>
+    <string name="period_year_short">Yr</string>
     <string name="period_custom">Custom</string>
     <string name="period_sheet_title">Period</string>
     <string name="period_this_week">This week</string>
@@ -827,6 +893,10 @@
     <string name="period_custom_range">Custom range…</string>
     <string name="date_range_apply">Apply · %1$s</string>
     <string name="date_time_now">Now</string>
+    <string name="date_when">When</string>
+    <string name="date_calendar">Calendar</string>
+    <string name="date_to_time">To time</string>
+    <string name="wheel_day">Day</string>
     <string name="date_time_set">Set · %1$s</string>
     <string name="date_time_future">Time is in the future</string>
     <plurals name="date_range_days">
@@ -865,6 +935,24 @@
     <string name="home_days">Days</string>
     <string name="home_months">Months</string>
     <string name="home_today">Today</string>
+    <string name="home_total">Total</string>
+    <string name="home_on_day">On %1$s</string>
+    <string name="home_spending_by_day">Spending by day</string>
+    <string name="home_spending_by_month">Spending by month</string>
+    <string name="home_most_spent">Most was spent: %1$s, %2$s</string>
+    <string name="home_average_day">Average per day</string>
+    <string name="home_average_month">Average per month</string>
+    <string name="home_no_spending">No spending yet</string>
+    <string name="home_vs_month">vs last month</string>
+    <string name="home_vs_period">vs last period</string>
+    <string name="home_quiet_days">Days without spending</string>
+    <string name="home_quiet_months">Months without spending</string>
+    <!-- For screen readers: "Spending vs last month, 12% more" -->
+    <string name="home_change_spoken">Spending %1$s, %2$s</string>
+    <string name="home_change_more">%1$d%% more</string>
+    <string name="home_change_less">%1$d%% less</string>
+    <string name="home_change_same">the same</string>
+    <string name="home_change_unknown">nothing to compare</string>
     <string name="quick_recurring">Recurring</string>
     <string name="dashboard_first_account_title">Add your first account to see your finances here</string>
     <string name="dashboard_net">Net</string>
@@ -916,6 +1004,7 @@
     <string name="stats_drill_share_income">%1$s of income · %2$s</string>
     <string name="stats_no_subcategory">No subcategory</string>
     <string name="stats_direct_subtitle">%1$s · directly in %2$s</string>
+    <string name="stats_show_part">Show on the line: %1$s</string>
     <plurals name="stats_more_empty">
         <item quantity="one">%1$d more with no spending</item>
         <item quantity="other">%1$d more with no spending</item>
@@ -928,6 +1017,12 @@
     <string name="stats_all_direct_income">This period, all income is recorded directly in %1$s, without subcategories</string>
     <string name="stats_all_direct_children">" (%1$s)."</string>
     <string name="stats_categories">Categories</string>
+    <string name="stats_peak_day">Most expensive day</string>
+    <string name="stats_peak_month">Most expensive month</string>
+    <string name="stats_peak_day_income">Best day</string>
+    <string name="stats_peak_month_income">Best month</string>
+    <string name="stats_went_to">Where it went</string>
+    <string name="stats_came_from">Where it came from</string>
     <plurals name="stats_subcategories">
         <item quantity="one">%1$d subcategory</item>
         <item quantity="other">%1$d subcategories</item>
@@ -938,6 +1033,20 @@
     <string name="stats_tags_combine">Combine %1$d</string>
     <string name="stats_tags_pick">Pick to combine</string>
     <string name="stats_tags_match">Match</string>
+    <string name="stats_moved_in">Moved in %1$s</string>
+    <string name="stats_moved_range">Moved · %1$s</string>
+    <string name="stats_tags_top">Top tag: %1$s</string>
+    <string name="stats_tags_others">Other tags</string>
+    <string name="stats_tags_choose">Choose</string>
+    <string name="stats_accounts_total">All accounts · %1$s</string>
+    <string name="stats_accounts_flows">Income %1$s · expenses %2$s</string>
+    <string name="stats_account_still">No activity</string>
+    <string name="stats_account_only_moved">Only transfers</string>
+    <string name="stats_account_in_archive">Archived</string>
+    <plurals name="stats_with_tags">
+        <item quantity="one">With this tag</item>
+        <item quantity="other">With these tags</item>
+    </plurals>
     <string name="stats_tags_filter_hint">Types, accounts, categories, dates</string>
     <string name="stats_measure_spent">Spent</string>
     <string name="stats_measure_earned">Earned</string>
@@ -966,6 +1075,14 @@
     <string name="stats_account_sheet_title">%1$s · %2$s</string>
     <string name="stats_account_show_categories">Show categories</string>
     <string name="stats_account_chart_summary">Balance from %1$s to %2$s</string>
+    <string name="stats_account_net_change">%1$s for the period · was %2$s</string>
+    <string name="stats_account_was">Was %1$s</string>
+    <string name="stats_account_unchanged">No change · was %1$s</string>
+    <string name="stats_account_moved_in">Into this account</string>
+    <string name="stats_account_moved_out">Out of this account</string>
+    <string name="stats_account_paid_for">Paid</string>
+    <string name="stats_account_for_others">For others</string>
+    <string name="stats_account_for_it">For this account</string>
     <string name="action_statistics">Statistics</string>
     <string name="action_analyze">Analyze</string>
 
@@ -985,7 +1102,21 @@
     <string name="data_database_size">Database size</string>
     <string name="data_schema_version">Schema version</string>
     <string name="data_app_version">App version</string>
+    <string name="data_details">Details</string>
+    <string name="data_details_hint_size">%1$s, versions, period</string>
+    <string name="data_details_hint">Versions, period</string>
+    <string name="data_details_recorded">Records kept for</string>
+    <string name="data_details_database">Database</string>
+    <string name="data_details_schedules">Schedules</string>
+    <string name="data_details_schema">Schema</string>
+    <string name="data_details_version">Version</string>
+    <!-- Beside the number of days, which is drawn apart. -->
+    <plurals name="data_details_days">
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
+    </plurals>
     <string name="data_backup_title">Create backup</string>
+    <string name="data_backup_plain">Unencrypted file</string>
     <string name="data_backup_button">Back up now</string>
     <string name="data_backup_exporting">Creating backup…</string>
     <string name="data_backup_done_title">Backup created</string>
@@ -993,6 +1124,8 @@
     <string name="data_backup_failed">Backup failed: %1$s</string>
     <string name="data_restore_title">Restore from backup</string>
     <string name="data_restore_button">Choose file</string>
+    <string name="data_to_file">To a file</string>
+    <string name="data_bring_back">Restore</string>
     <string name="data_restore_validating">Checking backup…</string>
     <string name="data_restore_step_copying">Copying file</string>
     <string name="data_restore_step_checking_structure">Checking structure</string>
@@ -1018,6 +1151,9 @@
     <string name="cloud_backup_switch">Back up to Google account</string>
     <string name="cloud_backup_off">Off</string>
     <string name="cloud_backup_none_yet">No copy from this phone yet</string>
+    <string name="cloud_backup_not_made">Not made yet</string>
+    <string name="cloud_backup_no_lock_short">No screen lock</string>
+    <string name="cloud_backup_no_lock_set">Turn on</string>
     <string name="cloud_backup_last">Last copy: %1$s · %2$s</string>
     <string name="cloud_backup_help">Your data comes back when you install Finora on a new phone. Android makes the copy about once a day, while the phone charges on Wi-Fi, and encrypts it with your screen lock. Backup must also be on in the phone’s Google settings.</string>
     <string name="cloud_backup_too_large_help">There is too much data for Google backup, so an older copy is kept. Save a backup file below.</string>
@@ -1045,6 +1181,10 @@
     <string name="data_restore_reject_close">Close</string>
     <string name="data_restore_reject_choose_another">Choose another file</string>
     <string name="data_restore_outcome_success">Backup restored: %1$s, %2$s.</string>
+    <plurals name="data_months_a11y">
+        <item quantity="one">from %1$d to %2$d transaction a month, %3$d this month</item>
+        <item quantity="other">from %1$d to %2$d transactions a month, %3$d this month</item>
+    </plurals>
     <plurals name="data_restore_outcome_accounts">
         <item quantity="one">%d account</item>
         <item quantity="other">%d accounts</item>
@@ -1074,6 +1214,7 @@
     <!-- CSV Export -->
     <string name="data_export_csv_title">Export transactions (CSV)</string>
     <string name="data_export_csv_button">Export as CSV</string>
+    <string name="data_export_csv_hint">For Excel and other programs</string>
     <string name="csv_export_title">Export as CSV</string>
     <string name="csv_export_count_zero">No transactions match the selected filter</string>
     <string name="csv_export_button">Export CSV</string>
@@ -1094,6 +1235,14 @@
     <string name="csv_export_details_currencies">Currencies</string>
     <string name="csv_export_details_initial">Starting balances</string>
     <string name="csv_export_details_initial_value">Starting balances of accounts aren\'t in the file</string>
+    <string name="csv_export_action">Export</string>
+    <string name="csv_export_any_tags">Any</string>
+    <string name="csv_export_tags_at_once">all at once</string>
+    <!-- After a large number that is drawn apart -->
+    <plurals name="csv_export_unit">
+        <item quantity="one">transaction</item>
+        <item quantity="other">transactions</item>
+    </plurals>
     <plurals name="csv_export_rows">
         <item quantity="one">%d transaction</item>
         <item quantity="other">%d transactions</item>
@@ -1109,6 +1258,8 @@
     <string name="transactions_export_csv">Export as CSV</string>
     <!-- Obsidian shared components -->
     <string name="fab_add">Add</string>
+    <string name="bar_repeat_last">Repeat last</string>
+    <string name="bar_choose_period">Choose period</string>
     <string name="fab_repeat_last">Repeat last transaction</string>
     <string name="range_title">Choose range</string>
     <string name="range_from">From</string>
@@ -1133,6 +1284,10 @@
     <string name="editor_save_expense">Save expense</string>
     <string name="editor_save_income">Save income</string>
     <string name="editor_save_transfer">Save transfer</string>
+    <string name="details_left">Left</string>
+    <string name="details_becomes">Becomes</string>
+    <string name="details_paid_from">Paid from</string>
+    <string name="details_shared">Split</string>
     <string name="editor_they_receive">They receive</string>
     <string name="editor_different_amount">Different amount</string>
     <!-- Default category names, keyed by DefaultCategory.key (default_category_<key>). -->
@@ -1201,6 +1356,10 @@
     <string name="calendar_prev_year">Previous year</string>
     <string name="calendar_next_year">Next year</string>
     <string name="calendar_choose_month">Choose month</string>
+    <string name="calendar_day_spending">%1$s, spending</string>
+    <string name="mark_new">New: %1$s</string>
+    <string name="widget_next_page">Next page</string>
+    <string name="widget_previous_page">Previous page</string>
     <string name="editor_discard_title">Leave without saving?</string>
     <string name="editor_discard_confirm">Don\'t save</string>
     <string name="editor_discard_keep">Keep editing</string>
@@ -1412,6 +1571,13 @@
     <string name="event_for_everybody">Everybody, including anyone who joins later</string>
     <string name="event_each">%1$s each</string>
     <string name="event_exact_shares">Exact shares</string>
+    <string name="event_own_shares">Own shares</string>
+    <string name="event_result_to_get">You get back</string>
+    <string name="event_result_to_pay">You owe</string>
+    <!-- The sum of the debts that are not mine, on a row that opens them. -->
+    <string name="event_between_others">Between others %1$s</string>
+    <!-- Under a plus, the last of the people of an event. -->
+    <string name="event_people_add">More</string>
     <string name="event_planned_count">for %1$d of %2$d</string>
     <string name="event_split_this">Split this purchase</string>
     <string name="event_balances_title">Who paid and who had what</string>

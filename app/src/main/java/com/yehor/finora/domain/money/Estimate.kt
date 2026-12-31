@@ -35,8 +35,11 @@ data class Estimate(
 
     fun toPlainString(): String = BigDecimal.valueOf(amountMinor, currency.scale).toPlainString()
 
-    /** "3912.60 zł": the plain amount with its symbol. */
-    fun format(): String = "${toPlainString()} ${currency.symbol}"
+    /** [toPlainString] with a space between the thousands, to be shown and never parsed. */
+    fun toShownString(): String = shownAmount(amountMinor, currency, symbol = false)
+
+    /** "3 912.60 zł": the amount with its symbol. */
+    fun format(): String = shownAmount(amountMinor, currency)
 
     companion object {
         fun zero(currency: Currency): Estimate = Estimate(0L, currency, EstimateBasis.NATIVE)

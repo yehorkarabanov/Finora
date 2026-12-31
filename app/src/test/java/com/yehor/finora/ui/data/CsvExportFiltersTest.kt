@@ -3,6 +3,7 @@ package com.yehor.finora.ui.data
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.operation.ExportSummary
 import com.yehor.finora.domain.operation.TransactionFilter
+import com.yehor.finora.domain.operation.exportedEntry
 import com.yehor.finora.domain.tag.TagMatchMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -119,6 +120,15 @@ class CsvExportFiltersTest {
         val filter = TransactionFilter(from = 10L, toExclusive = 20L).clearPeriod()
         assertEquals(null, filter.from)
         assertEquals(null, filter.toExclusive)
+    }
+
+    @Test
+    fun whatTheAmountOfAnOperationIsInTheFile() {
+        fun entry(type: OperationType, vararg minor: Long) = minor.toList().exportedEntry(type) { it }
+        assertEquals("what left the account, not what came", -500L, entry(OperationType.TRANSFER, 12L, -500L))
+        assertEquals("what was paid, not a share of it", -900L, entry(OperationType.EXPENSE, 300L, -900L, 300L))
+        assertEquals(700L, entry(OperationType.INCOME, 700L))
+        assertEquals(null, entry(OperationType.EXPENSE))
     }
 
     private val zone = ZoneId.of("Europe/Kyiv")

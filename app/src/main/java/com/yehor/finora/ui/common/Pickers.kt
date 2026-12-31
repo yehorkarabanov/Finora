@@ -1,6 +1,6 @@
 package com.yehor.finora.ui.common
 
-
+import android.content.res.Resources
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -38,7 +37,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -47,9 +49,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.display.AvatarPerson
 import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -60,20 +63,26 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.icon.IconGroup
 import com.yehor.finora.designsystem.icon.IconKeys
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.motion.pressable
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.category.Category
+import com.yehor.finora.domain.model.CategoryType
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /** The stored color of an account or category as its icon is drawn. */
 @Composable
-private fun storedTint(color: Long?, fallbackColor: Long): Color = MaterialTheme.finance.accent(ColorPalette.resolve(color, fallbackColor))
+internal fun storedTint(color: Long?, fallbackColor: Long): Color = MaterialTheme.finance.accent(ColorPalette.resolve(color, fallbackColor))
 
 /** The icon of an account in its color, alone: for a line of small text, where an [IconBadge] is too much. */
 @Composable
@@ -84,15 +93,23 @@ fun AccountGlyph(account: Account, modifier: Modifier = Modifier) = Icon(
     tint = storedTint(account.color, ColorPalette.ACCOUNT_DEFAULT),
 )
 
+/** An account that is somebody, as their first letter. */
+@Composable
+internal fun Account.avatar(): AvatarPerson = AvatarPerson(name, storedTint(color, ColorPalette.ACCOUNT_DEFAULT))
+
+/** The colour a [category] is drawn in; [type] is for one that has none of its own. */
+@Composable
+internal fun categoryTint(category: Category, type: CategoryType): Color = storedTint(category.color, ColorPalette.defaultFor(type))
+
 /** A round colored badge with an icon, used for accounts and categories. */
 @Composable
 fun IconBadge(icon: String?, color: Long?, fallbackColor: Long, modifier: Modifier = Modifier, size: Dp = FinoraSize.badge) {
     val tint = storedTint(color, fallbackColor)
-    RoundIcon(IconCatalog.get(icon), tint, modifier, size, container = tint.copy(alpha = FinoraAlpha.TINT))
+    RoundIcon(IconCatalog.get(icon), tint, modifier, size)
 }
 
 @StringRes
-private fun groupLabel(id: String): Int = when (id) {
+internal fun groupLabel(id: String): Int = when (id) {
     "food" -> R.string.icon_group_food
     "transport" -> R.string.icon_group_transport
     "home" -> R.string.icon_group_home
@@ -125,18 +142,27 @@ fun IconPicker(
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     IconPickerRow(selected, color, fallbackColor, onClick = { open = true }, modifier = modifier)
-    if (open) {
-        FinoraSheet(onDismiss = { open = false }) {
-            IconPickerSheetContent(
-                groups = groups,
-                selected = selected,
-                color = color,
-                fallbackColor = fallbackColor,
-                onSelect = { onSelect(it); open = false },
-                modifier = Modifier.fillMaxHeight(0.9f),
-            )
-        }
-    }
+    if (open) IconPickerSheet(groups, selected, color, fallbackColor, onSelect, onDismiss = { open = false })
+}
+
+/** All icons of [groups] to choose from. */
+@Composable
+private fun IconPickerSheet(
+    groups: List<IconGroup>,
+    selected: String?,
+    color: Long?,
+    fallbackColor: Long,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit,
+) = FinoraSheet(onDismiss = onDismiss) {
+    IconPickerSheetContent(
+        groups = groups,
+        selected = selected,
+        color = color,
+        fallbackColor = fallbackColor,
+        onSelect = { onSelect(it); onDismiss() },
+        modifier = Modifier.fillMaxHeight(0.9f),
+    )
 }
 
 /** The form row: badge in the selected color, the "Icon" label with the icon's name, a chevron. */
@@ -149,18 +175,10 @@ internal fun IconPickerRow(
     modifier: Modifier = Modifier,
 ) {
     val clickLabel = stringResource(R.string.picker_icon_choose)
-    val interaction = remember { MutableInteractionSource() }
     Row(
         modifier
             .fillMaxWidth()
-            .pressScale(interaction, PressScale.ROW)
-            .clickable(
-                interactionSource = interaction,
-                indication = LocalIndication.current,
-                role = Role.Button,
-                onClickLabel = clickLabel,
-                onClick = onClick
-            )
+            .pressable(onClick, scale = PressScale.ROW, onClickLabel = clickLabel)
             .heightIn(min = FinoraSize.touch)
             .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
@@ -179,8 +197,16 @@ internal fun IconPickerRow(
     }
 }
 
-/** Column width of the icon grid: a touch target and some air. */
-private val IconCell = 56.dp
+/** The name of every icon of [groups] in the language of the app. */
+internal fun iconLabels(groups: List<IconGroup>, resources: Resources): Map<String, String> =
+    groups.flatMap { it.keys }.associateWith { resources.getString(IconCatalog.label(it)) }
+
+/** What is left of [groups] for [needle], found in the name of an icon or in its key. Groups without a match are gone. */
+internal fun matchingIcons(groups: List<IconGroup>, labels: Map<String, String>, needle: String): List<IconGroup> =
+    if (needle.isEmpty()) groups else groups.mapNotNull { group ->
+        val keys = group.keys.filter { it.replace('_', ' ').contains(needle, ignoreCase = true) || labels.getValue(it).contains(needle, ignoreCase = true) }
+        if (keys.isEmpty()) null else group.copy(keys = keys)
+    }
 
 /** Search field plus a grouped grid of 48dp circles. Selecting an icon calls [onSelect]. */
 @Composable
@@ -194,24 +220,10 @@ internal fun IconPickerSheetContent(
 ) {
     val tint = MaterialTheme.finance.accent(ColorPalette.resolve(color, fallbackColor))
     val resources = LocalResources.current
-    val labels = remember(groups, resources) {
-        groups.flatMap { it.keys }.associateWith { resources.getString(IconCatalog.label(it)) }
-    }
+    val labels = remember(groups, resources) { iconLabels(groups, resources) }
     var query by rememberSaveable { mutableStateOf("") }
     val needle = query.trim()
-    val visible = remember(groups, labels, needle) {
-        if (needle.isEmpty()) {
-            groups
-        } else {
-            groups.mapNotNull { group ->
-                val keys = group.keys.filter { key ->
-                    key.replace('_', ' ').contains(needle, ignoreCase = true) ||
-                        labels.getValue(key).contains(needle, ignoreCase = true)
-                }
-                if (keys.isEmpty()) null else group.copy(keys = keys)
-            }
-        }
-    }
+    val visible = remember(groups, labels, needle) { matchingIcons(groups, labels, needle) }
     Column(modifier.fillMaxWidth()) {
         SearchField(
             query = query,
@@ -222,7 +234,7 @@ internal fun IconPickerSheetContent(
             EmptyCard(stringResource(R.string.picker_no_results), Modifier.padding(vertical = FinoraSpacing.sm), icon = AppIcons.SearchEmpty)
         }
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(IconCell),
+            columns = GridCells.Adaptive(Dimens.Common.IconCell),
             modifier = Modifier.weight(1f, fill = false),
             horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
             // Every icon brings the 8dp to the next line, so a title keeps the gaps it has over a card.
@@ -245,31 +257,37 @@ internal fun IconPickerSheetContent(
 
 @Composable
 private fun IconOption(key: String, label: String, isSelected: Boolean, tint: Color, onSelect: (String) -> Unit) {
+    Box(Modifier.fillMaxWidth().padding(bottom = FinoraSpacing.sm), contentAlignment = Alignment.Center) {
+        IconCircle(key, label, isSelected, tint, onSelect)
+    }
+}
+
+/** One icon to choose, on a circle of 48dp. */
+@Composable
+private fun IconCircle(key: String, label: String, isSelected: Boolean, tint: Color, onSelect: (String) -> Unit) {
     val description = stringResource(R.string.picker_icon_item, label)
     val interaction = remember { MutableInteractionSource() }
-    Box(Modifier.fillMaxWidth().padding(bottom = FinoraSpacing.sm), contentAlignment = Alignment.Center) {
-        Surface(
-            shape = CircleShape,
-            color = if (isSelected) tint.copy(alpha = FinoraAlpha.TINT) else MaterialTheme.colorScheme.surfaceContainerHigh,
-            border = if (isSelected) BorderStroke(FinoraSize.ring, tint) else hairline(MaterialTheme.finance.isDark),
-            modifier = Modifier
-                .size(FinoraSize.touch)
-                .pressScale(interaction)
-                .clip(CircleShape)
-                .semantics { contentDescription = description; this.selected = isSelected }
-                .clickable(
-                    interactionSource = interaction,
-                    indication = LocalIndication.current,
-                    role = Role.RadioButton
-                ) { onSelect(key) },
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    IconCatalog.get(key),
-                    contentDescription = null,
-                    tint = if (isSelected) tint else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+    Surface(
+        shape = CircleShape,
+        color = if (isSelected) tint.copy(alpha = FinoraAlpha.TINT) else MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = if (isSelected) BorderStroke(FinoraSize.ring, tint) else hairline(),
+        modifier = Modifier
+            .size(FinoraSize.touch)
+            .pressScale(interaction)
+            .clip(CircleShape)
+            .semantics { contentDescription = description; this.selected = isSelected }
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                role = Role.RadioButton
+            ) { onSelect(key) },
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                IconCatalog.get(key),
+                contentDescription = null,
+                tint = if (isSelected) tint else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -282,43 +300,74 @@ fun ColorPicker(
     onSelect: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(0.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-        ColorPalette.colors.forEachIndexed { index, argb ->
-            val isSelected = argb == selected
-            val description = stringResource(R.string.picker_color_item, index + 1)
-            Box(
-                // 48dp hit area around the 40dp swatch.
-                Modifier
-                    .size(FinoraSize.touch)
-                    .clip(CircleShape)
-                    .semantics { contentDescription = description; this.selected = isSelected }
-                    .clickable(role = Role.RadioButton) { onSelect(argb) }
-                    .padding(FinoraSpacing.xs)
-                    .clip(CircleShape)
-                    .background(Color(argb))
-                    .then(
-                        if (isSelected) Modifier.border(
-                            FinoraSize.ring,
-                            MaterialTheme.colorScheme.onSurface,
-                            CircleShape
-                        ) else Modifier
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (isSelected) Icon(
-                    AppIcons.Check,
-                    contentDescription = null,
-                    tint = MaterialTheme.finance.inkOn(Color(argb)),
-                    modifier = Modifier.padding(FinoraSpacing.xs)
-                )
-            }
+    // As many in a row as fit, spread from one edge to the other; the last row keeps to the same columns.
+    Layout({ ColorPalette.colors.forEach { ColorSwatch(it, it == selected, onSelect) } }, modifier) { swatches, constraints ->
+        val placed = swatches.map { it.measure(Constraints()) }
+        val size = placed.maxOf { it.width }
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else size * placed.size
+        val columns = (width / size).coerceIn(1, placed.size)
+        val step = if (columns == 1) 0f else (width - size) / (columns - 1f)
+        layout(width, placed.chunked(columns).size * size) {
+            placed.forEachIndexed { index, swatch -> swatch.placeRelative((index % columns * step).roundToInt(), index / columns * size) }
         }
     }
 }
 
+/** One colour of the palette, in the tone that it has in this look: 40dp in a target of 48dp, or [small] and without a ring for a grid of its own. The chosen one has a check. */
+@Composable
+internal fun ColorSwatch(argb: Long, isSelected: Boolean, onSelect: (Long) -> Unit, small: Boolean = false) {
+    val description = stringResource(R.string.picker_color_item, ColorPalette.colors.indexOf(argb) + 1)
+    val color = MaterialTheme.finance.swatch(argb)
+    Box(
+        Modifier
+            .size(FinoraSize.touch)
+            .clip(CircleShape)
+            .semantics { contentDescription = description; this.selected = isSelected }
+            .clickable(role = Role.RadioButton) { onSelect(argb) },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier
+                .size(if (small) FinoraSize.badge else FinoraSize.touch - FinoraSpacing.xs * 2)
+                .clip(CircleShape)
+                .background(color)
+                .then(if (isSelected && !small) Modifier.border(FinoraSize.ring, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (isSelected) Icon(
+                AppIcons.Check,
+                contentDescription = null,
+                tint = MaterialTheme.finance.inkOn(color),
+                modifier = Modifier.padding(FinoraSpacing.xs)
+            )
+        }
+    }
+}
+
+/** No colour, among [ColorSwatch]es: an empty circle that is crossed out. */
+@Composable
+internal fun NoColorSwatch(name: String, isSelected: Boolean, onSelect: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val ink = if (isSelected) scheme.onSurface else scheme.onSurfaceVariant
+    Box(
+        Modifier
+            .size(FinoraSize.touch)
+            .clip(CircleShape)
+            .semantics { contentDescription = name; this.selected = isSelected }
+            .clickable(role = Role.RadioButton, onClick = onSelect)
+            .padding(FinoraSpacing.xs)
+            .border(if (isSelected) FinoraSize.ring else FinoraSize.hairline, ink, CircleShape)
+            .drawBehind {
+                // From edge to edge of the circle, at 45 degrees.
+                val reach = size.minDimension / 2 * sqrt(0.5f)
+                drawLine(ink, center + Offset(-reach, reach), center + Offset(reach, -reach), FinoraSize.hairline.toPx())
+            },
+    )
+}
+
 @Preview(showBackground = true, name = "Icon row light")
 @Composable
-private fun IconRowPreviewLight() = IconRowPreview(dark = false)
+internal fun IconRowPreviewLight() = IconRowPreview(dark = false)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, name = "Icon row dark")
 @Composable
@@ -341,7 +390,7 @@ private fun IconRowPreview(dark: Boolean) {
 
 @Preview(showBackground = true, heightDp = 640, name = "Icon sheet light")
 @Composable
-private fun IconSheetPreviewLight() = IconSheetPreview(dark = false)
+internal fun IconSheetPreviewLight() = IconSheetPreview(dark = false)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 640, name = "Icon sheet dark")
 @Composable

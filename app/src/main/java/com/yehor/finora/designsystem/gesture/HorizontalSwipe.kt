@@ -16,7 +16,6 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import androidx.compose.ui.geometry.Offset
@@ -25,6 +24,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Velocity
+import com.yehor.finora.designsystem.theme.Dimens
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -35,15 +35,6 @@ enum class SwipeDirection { PREVIOUS, NEXT }
 
 /** A horizontal drag must cover this fraction of the container width to count as a swipe. */
 internal const val SWIPE_DISTANCE_FRACTION = 0.25f
-
-/** A fling must also cover at least this horizontal distance, so a quick twitch is not a swipe. */
-internal val SWIPE_MIN_FLING_DISTANCE = 24.dp
-
-/**
- * A fling must be at least this fast (per second) to swipe short of [SWIPE_DISTANCE_FRACTION]. The platform's
- * minimum fling (~50dp/s) let almost any slow release switch; this matches a pager's snap threshold.
- */
-internal val SWIPE_MIN_FLING_VELOCITY = 400.dp
 
 /**
  * Whether a drag of ([dx], [dy]) px is clearly horizontal: more than twice [touchSlop] sideways and at least twice
@@ -138,7 +129,7 @@ class HorizontalSwipeState internal constructor(private val scope: CoroutineScop
             when (style) {
                 // The lean shrinks on the very spring the caller's slide runs on, so the two screens stay edge to
                 // edge and both keep moving the finger's way (no lean springing back against the slide).
-                SwipeCommit.SLIDE -> offset.animateTo(0f, FinoraMotion.tabSlide())
+                SwipeCommit.SLIDE -> offset.animateTo(0f, FinoraMotion.tabSlide(onePixel = 1f))
                 // The new content takes the mirror of the lean, so it arrives from the side the finger pulled toward.
                 SwipeCommit.MIRROR -> {
                     offset.snapTo(-offset.value)
@@ -200,8 +191,8 @@ fun Modifier.horizontalSwipe(
     state: HorizontalSwipeState? = null,
     commit: SwipeCommit = SwipeCommit.SLIDE,
 ): Modifier = composed {
-    val minFling = with(LocalDensity.current) { SWIPE_MIN_FLING_VELOCITY.toPx() }
-    val minFlingDistance = with(LocalDensity.current) { SWIPE_MIN_FLING_DISTANCE.toPx() }
+    val minFling = with(LocalDensity.current) { Dimens.Gesture.SwipeFlingVelocity.toPx() }
+    val minFlingDistance = with(LocalDensity.current) { Dimens.Gesture.SwipeFlingDistance.toPx() }
     val reduceMotion = rememberReduceMotion()
     val follow = state ?: rememberHorizontalSwipeState()
     val currentOnPrevious by rememberUpdatedState(onPrevious)

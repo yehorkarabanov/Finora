@@ -11,10 +11,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.input.SegmentedPill
-import com.yehor.finora.designsystem.component.list.FinoraDivider
-import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.PartingCard
 import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.analytics.Measure
@@ -30,8 +30,11 @@ import com.yehor.finora.ui.analytics.StatsTab
 import com.yehor.finora.ui.analytics.TagChips
 import com.yehor.finora.ui.analytics.TagFigures
 import com.yehor.finora.ui.analytics.TagRankingContent
+import com.yehor.finora.ui.analytics.TagTiles
 import com.yehor.finora.ui.analytics.periodShortName
 import com.yehor.finora.ui.analytics.rankTags
+import com.yehor.finora.ui.analytics.statsInWidgets
+import com.yehor.finora.ui.categories.AddSubcategoryRow
 import com.yehor.finora.ui.categories.CategoryListRow
 import com.yehor.finora.ui.categories.labelRes
 import com.yehor.finora.ui.common.PickerRow
@@ -63,7 +66,7 @@ internal val CategoriesAndTagsChapter = GuideChapter(
     topic = GuideTopic.CATEGORIES_AND_TAGS,
     title = R.string.guide_tags_title,
     summary = R.string.guide_tags_summary,
-    icon = AppIcons.Category,
+    icon = { AppIcons.Category },
     steps = listOf(
         GuideStep(
             R.string.guide_tags_1_title,
@@ -142,31 +145,32 @@ private fun GuideScene.CategoryTreeScreen() {
             onSelect = {},
         )
         Box {
-            GroupedCard {
-                Box {
-                    CategoryRow(sampleCategory("food"), inside = 2, open = true)
-                    StandIn(FOOD_MENU, Modifier.align(Alignment.CenterEnd).padding(end = FinoraSpacing.md).size(FinoraSize.touch))
-                }
-                CategoryRow(sampleCategory("groceries"), level = 1)
-                CategoryRow(sampleCategory("restaurants_cafes"), level = 1)
-                listOf("housing" to 2, "transport" to 4, "shopping" to 3).forEach { (key, inside) ->
-                    FinoraDivider()
-                    CategoryRow(sampleCategory(key), inside)
+            val categories = listOf("food" to 2, "housing" to 2, "transport" to 4, "shopping" to 3)
+            PartingCard(categories, key = { it.first }, open = { it.first == "food" }, divider = 0.dp) { (key, inside) ->
+                val category = sampleCategory(key)
+                if (key != "food") {
+                    CategoryRow(category, inside)
+                } else {
+                    Box {
+                        CategoryRow(category, inside, open = true)
+                        StandIn(FOOD_MENU, Modifier.align(Alignment.CenterEnd).padding(end = FinoraSpacing.md).size(FinoraSize.touch))
+                    }
+                    CategoryRow(sampleCategory("groceries"), threads = listOf(true))
+                    CategoryRow(sampleCategory("restaurants_cafes"), threads = listOf(false))
+                    AddSubcategoryRow(category.name, onClick = {})
                 }
             }
-            Box(Modifier.align(Alignment.TopEnd).padding(top = MenuTop, end = FinoraSpacing.md)) {
+            Box(Modifier.align(Alignment.TopEnd).padding(top = Dimens.Guide.MenuTop, end = FinoraSpacing.md)) {
                 Appear(reached(STEP_INSIDE, 3)) { FoodMenu() }
             }
         }
     }
 }
 
-/** Where the menu of the first category opens: at its button. */
-private val MenuTop = 60.dp
-
 @Composable
-private fun CategoryRow(category: Category, inside: Int = 0, open: Boolean = false, level: Int = 0) = CategoryListRow(
-    PickerRow(category, level, hasChildren = inside > 0, expanded = open, selectable = true, path = category.name),
+private fun CategoryRow(category: Category, inside: Int = 0, open: Boolean = false, threads: List<Boolean> = emptyList()) = CategoryListRow(
+    PickerRow(category, threads.size, hasChildren = inside > 0, expanded = open, selectable = true, path = category.name),
+    threads = threads,
     subcategories = inside,
     onToggle = {},
     onAddChild = {},
@@ -292,13 +296,19 @@ private fun GuideScene.TagReport(picked: Set<Long>, lines: List<Spent>) {
     val today = remember { LocalDate.now() }
     val total = lines.total()
     TagChips(listOf(holidayTag(), newYearTag()), picked, TagMatchMode.ANY, {}, {})
+    val state = PeriodState.preset(PeriodKind.MONTH)
+    val month = remember(today) { state.resolve(today, ZoneId.systemDefault(), DayOfWeek.MONDAY) }
+    val figures = Figures(income = sampleCell(0, 0), expense = total, net = sampleCell(-total.minor), transferred = null)
     TagFigures(
-        Figures(income = sampleCell(0, 0), expense = total, net = sampleCell(-total.minor), transferred = null),
+        figures,
         Measure.EXPENSE,
         delta = null,
+        state = state,
+        period = month,
         previous = null,
         today = today,
         onOpen = {},
     )
+    if (statsInWidgets) TagTiles(figures, Measure.EXPENSE, picked.size) {}
     SpentCard(lines)
 }

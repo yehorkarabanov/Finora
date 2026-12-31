@@ -6,10 +6,13 @@
 -->
 <resources>
     <string name="guide_title">Гид</string>
+    <string name="guide_topic_next">Следующая тема</string>
     <string name="guide_more_subtitle">Что умеет Finora и где это найти</string>
     <string name="guide_home_empty">Как пользоваться Finora</string>
     <string name="guide_greeting">Я Нора. Выбирай, что показать: каждая тема занимает меньше минуты.</string>
     <string name="guide_greeting_finished">Это было всё. Теперь ты ориентируешься в Finora не хуже меня.</string>
+    <string name="guide_seen">Показано тем</string>
+    <string name="guide_seen_spoken">Показано тем: %1$d из %2$d</string>
     <string name="guide_topic_open">Показать</string>
     <string name="guide_topic_again">Показать ещё раз</string>
 
@@ -157,7 +160,7 @@
     <string name="guide_payments_2_title">Останется сохранить</string>
     <string name="guide_payments_2_text">Сумма, магазин и время уже вписаны, а счёт и категорию она запомнит с прошлого раза. Без тебя ничего не запишется.</string>
     <string name="guide_payments_3_title">Включить</string>
-    <string name="guide_payments_3_text">В настройках, раздел «%1$s». Уведомления читаются на телефоне и никуда не уходят.</string>
+    <string name="guide_payments_3_text">В настройках, строка «%1$s». Уведомления читаются на телефоне и никуда не уходят.</string>
 
     <!-- Долги -->
     <string name="guide_debts_title">Чем долг отличается от счёта</string>
@@ -250,6 +253,7 @@
     <string name="guide_gestures_summary">Удержать, смахнуть, повторить</string>
     <string name="guide_gestures_1_title">Удержи вкладку</string>
     <string name="guide_gestures_1_text">«Обзор» откроет новый расход, «Операции» поиск, «Счета» новый счёт, «Отчёты» выбор периода.</string>
+    <string name="guide_gestures_1_text_actions">Откроется меню, веди палец вверх. «Обзор»: запись. «Операции»: поиск, повтор. «Счета»: счёт, перевод, событие. «Отчёты»: месяц, период.</string>
     <string name="guide_gestures_2_title">Листай вбок</string>
     <string name="guide_gestures_2_text">Вкладки переключаются свайпом. В новой записи так же меняются расход, доход и перевод.</string>
     <string name="guide_gestures_3_title">Повторить последнюю</string>
@@ -287,7 +291,7 @@
     <string name="guide_lock_title">Вход по отпечатку</string>
     <string name="guide_lock_summary">Чтобы в записи никто не заглянул</string>
     <string name="guide_lock_1_title">Включить</string>
-    <string name="guide_lock_1_text">В настройках, раздел «%1$s». Finora будет спрашивать отпечаток, лицо или PIN телефона.</string>
+    <string name="guide_lock_1_text">В настройках, строка «%1$s». Finora будет спрашивать отпечаток, лицо или PIN телефона.</string>
     <string name="guide_lock_2_title">Когда спросит</string>
     <string name="guide_lock_2_text">При запуске и если тебя не было больше минуты. Открытая форма никуда не денется.</string>
 

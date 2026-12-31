@@ -2,16 +2,14 @@ package com.yehor.finora.ui.analytics
 
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateDecay
 import androidx.compose.animation.core.FloatExponentialDecaySpec
-import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.animateDecay
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,9 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
@@ -43,34 +38,36 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.chart.ChartValues
+import com.yehor.finora.designsystem.chart.CompareLegend
 import com.yehor.finora.designsystem.chart.WaveChart
 import com.yehor.finora.designsystem.chart.WaveGestures
+import com.yehor.finora.designsystem.chart.chartHeight
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.gesture.rubberBand
+import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
-import com.yehor.finora.designsystem.theme.FinoraSize
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.analytics.Bucket
 import com.yehor.finora.domain.analytics.BucketUnit
 import com.yehor.finora.domain.analytics.Measure
 import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.domain.money.EstimateBasis
+import com.yehor.finora.domain.money.shownAmount
 import com.yehor.finora.ui.common.dateRange
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancel
-import kotlin.math.abs
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.util.Locale
+import kotlin.math.abs
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** After the last pan/pinch ends, the visible window becomes the selected period this much later. */
 private const val COMMIT_DELAY_MS = 300L
@@ -117,6 +114,8 @@ internal fun StatsTrendCard(
     onCommit: (ChartWindow) -> Unit,
     onOpenBucket: (StatsTrend, Bucket) -> Unit,
     modifier: Modifier = Modifier,
+    /** Off where a tile beside the card says it. */
+    showAverage: Boolean = true,
 ) {
     var window by remember { mutableStateOf(committed) }
     var active by remember { mutableStateOf(false) }
@@ -235,7 +234,7 @@ internal fun StatsTrendCard(
     val data = shown
     GroupedCard(modifier.fillMaxWidth()) {
         Column(Modifier.padding(top = FinoraSpacing.md, bottom = FinoraSpacing.md)) {
-            TrendHeader(data, Modifier.padding(horizontal = FinoraSpacing.lg))
+            TrendHeader(data, Modifier.padding(horizontal = FinoraSpacing.lg), showAverage)
             val reduceMotion = rememberReduceMotion()
             // A bucket-unit switch fades the one chart back in (no second instance, no lost gesture).
             val unitAlpha = remember { Animatable(1f) }
@@ -273,7 +272,7 @@ internal fun StatsTrendCard(
                     }
                     .padding(horizontal = FinoraSpacing.lg)
                     .padding(top = FinoraSpacing.sm)
-                    .height(WaveChartHeight)
+                    .height(chartHeight(Dimens.Analytics.WaveChartHeight, Dimens.Analytics.DottedChartHeight))
                     .graphicsLayer { alpha = unitAlpha.value },
             ) {
                 val t = data
@@ -292,6 +291,7 @@ internal fun StatsTrendCard(
                         slide = { -slideDays() / (window.days - 1).coerceAtLeast(1) - edgeGive.value },
                         live = live,
                         movedAt = { movedAt[0] },
+                        kind = if (t.measure == Measure.INCOME) ChartValues.Income else ChartValues.Spending,
                     )
                 }
             }
@@ -315,7 +315,7 @@ internal fun StatsTrendCard(
                 )
             }
             if (data?.compare != null && previousName != null) {
-                TrendLegend(currentName, previousName, Modifier
+                CompareLegend(currentName, previousName, Modifier
                     .padding(horizontal = FinoraSpacing.lg)
                     .padding(top = FinoraSpacing.sm))
             }
@@ -337,7 +337,7 @@ internal fun rememberScreenLive(): Boolean {
 /** "Daily spending" and "Avg 47.00 zł / day". */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun TrendHeader(trend: StatsTrend?, modifier: Modifier = Modifier) {
+internal fun TrendHeader(trend: StatsTrend?, modifier: Modifier = Modifier, showAverage: Boolean = true) {
     val scheme = MaterialTheme.colorScheme
     val monthly = trend?.unit == BucketUnit.MONTH
     val income = trend?.measure == Measure.INCOME
@@ -363,9 +363,9 @@ internal fun TrendHeader(trend: StatsTrend?, modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(end = FinoraSpacing.sm),
         )
-        val average = trend?.average
+        val average = trend?.average?.takeIf { showAverage }
         if (average != null) {
-            val amount = (if (average.basis.usesConversion) "≈ " else "") + average.format()
+            val amount = shownAmount(average.amountMinor, average.currency, converted = average.basis.usesConversion)
             val line = stringResource(if (monthly) R.string.stats_avg_month else R.string.stats_avg_day, amount)
             val at = line.indexOf(amount)
             Text(
@@ -390,14 +390,17 @@ internal fun TrendHeader(trend: StatsTrend?, modifier: Modifier = Modifier) {
 
 /** First, middle and last bucket dates under the wave. */
 @Composable
-internal fun TrendAxis(trend: StatsTrend, today: LocalDate, modifier: Modifier = Modifier) {
+internal fun TrendAxis(trend: StatsTrend, today: LocalDate, modifier: Modifier = Modifier) = BucketAxis(trend.buckets, trend.unit, today, modifier)
+
+/** The first, the middle and the last of [buckets] under a chart of them. */
+@Composable
+internal fun BucketAxis(buckets: List<Bucket>, unit: BucketUnit, today: LocalDate, modifier: Modifier = Modifier) {
     val locale = LocalConfiguration.current.locales[0]
-    val buckets = trend.buckets
     val picks = listOf(0, buckets.lastIndex / 2, buckets.lastIndex).distinct()
     Row(modifier.fillMaxWidth(), horizontalArrangement = if (picks.size == 1) Arrangement.Center else Arrangement.SpaceBetween) {
         picks.forEach { i ->
             Text(
-                axisName(buckets[i], trend.unit, buckets, today, locale),
+                axisName(buckets[i], unit, buckets, today, locale),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -405,47 +408,8 @@ internal fun TrendAxis(trend: StatsTrend, today: LocalDate, modifier: Modifier =
     }
 }
 
-/** Solid mint "This period" next to dashed grey "previous". */
-@Composable
-internal fun TrendLegend(current: String, previous: String, modifier: Modifier = Modifier) {
-    val variant = MaterialTheme.colorScheme.onSurfaceVariant
-    val line = MaterialTheme.finance.income
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        LegendSwatch(line, dashed = false)
-        Text(current, style = MaterialTheme.typography.labelSmall, color = variant, modifier = Modifier.padding(start = FinoraSpacing.xs))
-        Spacer(Modifier.width(FinoraSpacing.md))
-        LegendSwatch(variant, dashed = true)
-        Text(previous, style = MaterialTheme.typography.labelSmall, color = variant, modifier = Modifier.padding(start = FinoraSpacing.xs))
-    }
-}
-
-/** Length of the line sample in the legend. */
-private val LegendLineWidth = 14.dp
-
-/** Room for the line sample's stroke. */
-private val LegendLineHeight = 4.dp
-
-/** Dash of the "previous" sample; two and a half dashes fit its length. */
-private val LegendDash = 3.dp
-
-/** Gap between the dashes. */
-private val LegendGap = 2.dp
-
-@Composable
-private fun LegendSwatch(color: Color, dashed: Boolean) {
-    Canvas(Modifier.size(LegendLineWidth, LegendLineHeight)) {
-        drawLine(
-            color,
-            Offset(0f, size.height / 2),
-            Offset(size.width, size.height / 2),
-            strokeWidth = FinoraSize.ring.toPx(),
-            pathEffect = if (dashed) PathEffect.dashPathEffect(floatArrayOf(LegendDash.toPx(), LegendGap.toPx())) else null,
-        )
-    }
-}
-
 /** "Nov 18" for a day, "November 2026" for a month (clipped months show their date range). */
-private fun bucketName(bucket: Bucket, unit: BucketUnit, today: LocalDate, locale: Locale): String = when (unit) {
+internal fun bucketName(bucket: Bucket, unit: BucketUnit, today: LocalDate, locale: Locale): String = when (unit) {
     BucketUnit.DAY -> shortDate(bucket.fromDate, today, locale)
     else -> {
         val wholeMonth = bucket.fromDate.dayOfMonth == 1 && bucket.toDateInclusive == bucket.fromDate.withDayOfMonth(bucket.fromDate.lengthOfMonth())

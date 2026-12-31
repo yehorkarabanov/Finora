@@ -10,7 +10,7 @@ import com.yehor.finora.designsystem.theme.FinoraAlpha.SOFT
 
 /**
  * Small tinted action (restore, resume): a 36dp pill of `primary` at the soft tint inside a 48dp touch
- * target, with an optional leading [icon]. Press scale and ripple are drawn on the visible pill.
+ * target, with an optional leading [icon]; a [wide] one fills its room. Press scale and ripple are drawn on the visible pill.
  */
 @Composable
 fun SoftButton(
@@ -18,7 +18,9 @@ fun SoftButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
+    enabled: Boolean = true,
+    wide: Boolean = false,
 ) {
     val primary = MaterialTheme.colorScheme.primary
-    LabelPill(label, primary, onClick, modifier, container = primary.copy(alpha = FinoraAlpha.SOFT), icon = icon)
+    LabelPill(label, primary, onClick, modifier, container = primary.copy(alpha = FinoraAlpha.SOFT), enabled = enabled, icon = icon, wide = wide)
 }

@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -43,13 +44,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.KeypadNumStyle
+import com.yehor.finora.designsystem.theme.hasDots
+import com.yehor.finora.designsystem.theme.mark
 import java.math.BigDecimal
 
 /**
@@ -251,12 +255,10 @@ internal fun rememberAmountCaret(amountText: String, vararg inputs: Any?): Amoun
     return caret
 }
 
-/** Key height on a tall screen. */
-internal val DefaultKeyHeight = 58.dp
-
 /**
  * The borderless 3×4 amount keypad ([AmountKeypad.PAD_KEYS]): 7 8 9 on top, then 0, the decimal key and backspace.
- * A press shows a circular wash and a slight springy shrink; long-pressing backspace clears the amount.
+ * The keys stand straight on the page: neither a key nor all of them have a card. In a look with dots what is no digit is
+ * quieter than the digits, and AC has the colour of a mark. A press shows a circular wash and a slight springy shrink; long-pressing backspace clears the amount.
  * With [calculator] it becomes the 5-row calculator pad ([AmountExpression.PAD_KEYS], 4 keys a row), where the
  * decimal key is always enabled and `=` follows [equalsEnabled].
  */
@@ -268,7 +270,7 @@ internal fun NumberPad(
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
     /** Row height; short screens pass less, never below the 48dp touch target. */
-    keyHeight: Dp = DefaultKeyHeight,
+    keyHeight: Dp = Dimens.Editor.DefaultKeyHeight,
     calculator: Boolean = false,
     equalsEnabled: Boolean = true,
 ) {
@@ -302,19 +304,23 @@ internal fun NumberPad(
  */
 private data class OperatorKey(val glyph: String, @StringRes val description: Int, val lift: Dp = 0.dp)
 
-/** Brings the brackets up to the optical middle of the key. */
-private val BracketLift = 2.dp
-
 private val OperatorKeys = mapOf(
     AmountExpression.PLUS to OperatorKey("+", R.string.calculator_key_plus),
     AmountExpression.MINUS to OperatorKey("−", R.string.calculator_key_minus),
     AmountExpression.TIMES to OperatorKey("×", R.string.calculator_key_times),
     AmountExpression.DIVIDE to OperatorKey("÷", R.string.calculator_key_divide),
     AmountExpression.CLEAR to OperatorKey("AC", R.string.calculator_key_clear),
-    AmountExpression.PARENS to OperatorKey("( )", R.string.calculator_key_parens, lift = BracketLift),
+    AmountExpression.PARENS to OperatorKey("( )", R.string.calculator_key_parens, lift = Dimens.Editor.BracketLift),
     AmountExpression.PERCENT to OperatorKey("%", R.string.calculator_key_percent),
     AmountExpression.EQUALS to OperatorKey("=", R.string.calculator_key_equals),
 )
+
+@Composable
+private fun operatorColor(key: String): Color = when {
+    !hasDots() -> MaterialTheme.colorScheme.primary
+    key == AmountExpression.CLEAR -> MaterialTheme.mark
+    else -> MaterialTheme.colorScheme.onSurfaceVariant
+}
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -397,7 +403,7 @@ private fun KeypadKey(
                 operator != null -> Text(
                     operator.glyph,
                     style = KeypadNumStyle,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = if (enabled) 1f else FinoraAlpha.DISABLED),
+                    color = operatorColor(key).copy(alpha = if (enabled) 1f else FinoraAlpha.DISABLED),
                     modifier = Modifier.offset(y = -operator.lift),
                 )
                 else -> Text(

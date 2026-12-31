@@ -18,10 +18,15 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.input.SmallPill
+import com.yehor.finora.designsystem.component.layout.pageBackground
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
+import com.yehor.finora.designsystem.component.list.ShelfContentInset
+import com.yehor.finora.designsystem.component.list.ShelfIcon
+import com.yehor.finora.designsystem.component.list.ShelfRow
+import com.yehor.finora.designsystem.component.list.ShelfValue
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -37,10 +42,6 @@ import com.yehor.finora.ui.operations.EditorAmount
 import com.yehor.finora.ui.operations.EditorMode
 import com.yehor.finora.ui.operations.EditorTopBar
 import com.yehor.finora.ui.operations.FORM_MINUS
-import com.yehor.finora.ui.operations.ShelfContentInset
-import com.yehor.finora.ui.operations.ShelfIcon
-import com.yehor.finora.ui.operations.ShelfRow
-import com.yehor.finora.ui.operations.ShelfValue
 
 /** Anchors of [TransferDetailsStage]. */
 internal const val TRANSFER_FROM_ANCHOR = "transfer:from"
@@ -67,7 +68,7 @@ internal fun GuideScene.TransferDetailsStage(
     differentAmount: Boolean = false,
 ) {
     val symbols = sampleSymbols()
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Column(Modifier.fillMaxSize().pageBackground()) {
         Column(
             Modifier.fillMaxWidth().weight(1f).padding(horizontal = FinoraSpacing.lg).padding(top = FinoraSpacing.sm),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -92,7 +93,7 @@ internal fun GuideScene.TransferDetailsStage(
             )
             GroupedCard(Modifier.fillMaxWidth()) {
                 Box(Modifier.anchor(TRANSFER_FROM_ANCHOR)) {
-                    AccountShelfRow(stringResource(R.string.transfer_form_from), from, null, symbols, null, false, {})
+                    AccountShelfRow(stringResource(R.string.transfer_form_from), from, null, symbols, null, {})
                 }
                 FinoraDivider(start = ListRowIconInset, end = ListRowInset)
                 Box(Modifier.anchor(TRANSFER_TO_ANCHOR)) {
@@ -102,7 +103,6 @@ internal fun GuideScene.TransferDetailsStage(
                         null,
                         symbols,
                         null,
-                        false,
                         {},
                         extraTrailing = {
                             if (toIsNew && to != null) NewAccountBadge()

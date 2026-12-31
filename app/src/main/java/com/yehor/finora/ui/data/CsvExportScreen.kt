@@ -11,8 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -29,6 +30,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.Density
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.data.dataio.CsvExportResult
@@ -36,6 +39,7 @@ import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.display.BannerTone
 import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.input.FilterPill
+import com.yehor.finora.designsystem.component.layout.PageScaffold
 import com.yehor.finora.designsystem.component.layout.PillFlow
 import com.yehor.finora.designsystem.component.list.ChipsRow
 import com.yehor.finora.designsystem.component.list.DetailRow
@@ -54,6 +58,8 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.pageGap
+import com.yehor.finora.designsystem.theme.widgets
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.category.Category
@@ -62,6 +68,8 @@ import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.CurrencyRegistry
+import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.operation.ExportLine
 import com.yehor.finora.domain.operation.ExportSummary
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.tag.Tag
@@ -85,31 +93,44 @@ fun CsvExportScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val zone = remember { ZoneId.systemDefault() }
 
+    // The name on the screen is the one that is proposed; it has the date of today, also after a night in the background.
+    var fileName by remember { mutableStateOf(BackupFileNames.csv(System.currentTimeMillis(), zone)) }
+    LifecycleResumeEffect(zone) {
+        fileName = BackupFileNames.csv(System.currentTimeMillis(), zone)
+        onPauseOrDispose {}
+    }
     val launcher = rememberFileLauncher(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
-        viewModel.exportCsv(uri, BackupFileNames.csv(System.currentTimeMillis(), zone), zone)
+        viewModel.exportCsv(uri, fileName, zone)
     }
 
     CsvExportContent(
         state = state,
         zone = zone,
+        fileName = fileName,
         onBack = onBack,
         onFilterChange = viewModel::onFilterChange,
-        onExport = { launcher.launch(BackupFileNames.csv(System.currentTimeMillis(), zone)) },
+        onExport = { launcher.launch(fileName) },
     )
 }
 
+/** For the guide, which presses these rows. */
+internal class CsvExportPlaces(val accounts: Modifier = Modifier, val period: Modifier = Modifier)
+
 /**
  * Spec §6 (A2): type pills, one card of labelled filter rows with removable chips, the "In the file" summary
- * and a pinned Export button. Rows open the same sheets as the Transactions filter bar.
+ * and a pinned Export button. Rows open the same sheets as the Transactions filter bar. In a look with widgets the page is
+ * the file on a paper over its conditions ([FileAndConditions]).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CsvExportContent(
     state: CsvExportUiState,
     zone: ZoneId,
+    fileName: String,
     onBack: () -> Unit,
     onFilterChange: (TransactionFilter) -> Unit,
     onExport: () -> Unit,
+    places: CsvExportPlaces = CsvExportPlaces(),
 ) {
     var dateSheetOpen by rememberSaveable { mutableStateOf(false) }
     var accountsSheetOpen by rememberSaveable { mutableStateOf(false) }
@@ -120,15 +141,19 @@ internal fun CsvExportContent(
     val filter = state.filter
     val busy = state.isBusy
     val count = state.summary.count
-    val scheme = MaterialTheme.colorScheme
+    val onPaper = MaterialTheme.widgets
 
-    Scaffold(
-        containerColor = scheme.background,
-        topBar = { TopBar(stringResource(R.string.csv_export_title), onBack) },
+    PageScaffold(
+        topBar = {
+            TopBar(stringResource(R.string.csv_export_title), onBack) {
+                if (onPaper && filter.isActive) ResetConditions { if (!busy) onFilterChange(TransactionFilter()) }
+            }
+        },
         bottomBar = {
             PrimaryButton(
                 text = when {
                     busy -> stringResource(R.string.csv_export_exporting)
+                    onPaper -> stringResource(R.string.csv_export_action)
                     count == 0 -> stringResource(R.string.csv_export_button)
                     else -> pluralStringResource(R.plurals.csv_export_button_count, count, count)
                 },
@@ -153,64 +178,52 @@ internal fun CsvExportContent(
                     top = FinoraSpacing.sm,
                     bottom = FinoraSpacing.lg
                 ),
-            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(pageGap),
         ) {
-            TitledSection(
-                stringResource(R.string.csv_export_type),
-                actionLabel = if (filter.isActive) stringResource(R.string.filter_clear_all) else null,
-                onAction = if (filter.isActive) ({ if (!busy) onFilterChange(TransactionFilter()) }) else null,
-            ) {
-                val lockedText = stringResource(R.string.csv_export_type_locked)
-                PillFlow {
-                    ExportTypes.forEach { type ->
-                        val active = isTypeOn(filter.types, type)
-                        val locked = filter.types == setOf(type)
-                        FilterPill(
-                            label = stringResource(type.exportLabelRes()),
-                            active = active,
-                            leadingIcon = if (active) AppIcons.Check else null,
-                            onClick = { if (!busy) onFilterChange(filter.copy(types = toggleType(filter.types, type))) },
-                            modifier = if (locked) Modifier.semantics { stateDescription = lockedText } else Modifier,
-                        )
+            if (onPaper) {
+                val opens = CsvExportOpens(
+                    details = { detailsSheetOpen = true },
+                    period = { dateSheetOpen = true },
+                    accounts = { accountsSheetOpen = true },
+                    categories = { categorySheetOpen = true },
+                    tags = { tagSheetOpen = true },
+                )
+                FileAndConditions(state, zone, fileName, onFilterChange, opens, places)
+            } else {
+                TitledSection(
+                    stringResource(R.string.csv_export_type),
+                    actionLabel = if (filter.isActive) stringResource(R.string.filter_clear_all) else null,
+                    onAction = if (filter.isActive) ({ if (!busy) onFilterChange(TransactionFilter()) }) else null,
+                ) {
+                    val lockedText = stringResource(R.string.csv_export_type_locked)
+                    PillFlow {
+                        ExportTypes.forEach { type ->
+                            val active = isTypeOn(filter.types, type)
+                            val locked = filter.types == setOf(type)
+                            FilterPill(
+                                label = stringResource(type.exportLabelRes()),
+                                active = active,
+                                leadingIcon = if (active) AppIcons.Check else null,
+                                onClick = { if (!busy) onFilterChange(filter.copy(types = toggleType(filter.types, type))) },
+                                modifier = if (locked) Modifier.semantics { stateDescription = lockedText } else Modifier,
+                            )
+                        }
                     }
                 }
-            }
 
-            GroupedCard(Modifier.fillMaxWidth()) {
-                FilterRows(
-                    state = state,
-                    onFilterChange = onFilterChange,
-                    onOpenDate = { if (!busy) dateSheetOpen = true },
-                    onOpenAccounts = { if (!busy) accountsSheetOpen = true },
-                    onOpenCategories = { if (!busy) categorySheetOpen = true },
-                    onOpenTags = { if (!busy) tagSheetOpen = true },
-                )
-            }
-
-            TitledSection(stringResource(R.string.csv_export_in_file)) {
-                val noInitial = stringResource(R.string.csv_export_no_initial)
                 GroupedCard(Modifier.fillMaxWidth()) {
-                    ListRow(
-                        icon = {
-                            RoundIcon(
-                                AppIcons.Export,
-                                tint = scheme.onSurfaceVariant,
-                                container = scheme.surfaceContainerHighest,
-                            )
-                        },
-                        title = if (count > 0) {
-                            pluralStringResource(R.plurals.csv_export_rows, count, count)
-                        } else {
-                            stringResource(R.string.csv_export_count_zero)
-                        },
-                        subtitle = summarySubtitle(state.summary, zone, LocalLocale.current.platformLocale, noInitial),
-                        trailing = {},
-                        // The subtitle is cut to one line; the sheet spells every part out.
-                        onClick = if (count > 0) ({ detailsSheetOpen = true }) else null,
-                        onClickLabel = stringResource(R.string.csv_export_details_open),
-                        role = Role.Button,
+                    FilterRows(
+                        state = state,
+                        onFilterChange = onFilterChange,
+                        onOpenDate = { if (!busy) dateSheetOpen = true },
+                        onOpenAccounts = { if (!busy) accountsSheetOpen = true },
+                        onOpenCategories = { if (!busy) categorySheetOpen = true },
+                        onOpenTags = { if (!busy) tagSheetOpen = true },
+                        places = places,
                     )
                 }
+
+                FileRow(state.summary, zone, onOpen = { detailsSheetOpen = true }.takeIf { count > 0 })
             }
 
             state.exportResult?.let { result ->
@@ -273,6 +286,33 @@ internal fun CsvExportContent(
     }
 }
 
+/** What the file will have in it, on one line. The sheet that [onOpen] shows spells every part out. */
+@Composable
+private fun FileRow(summary: ExportSummary, zone: ZoneId, onOpen: (() -> Unit)?) = TitledSection(stringResource(R.string.csv_export_in_file)) {
+    val scheme = MaterialTheme.colorScheme
+    GroupedCard(Modifier.fillMaxWidth()) {
+        ListRow(
+            icon = {
+                RoundIcon(
+                    AppIcons.Export,
+                    tint = scheme.onSurfaceVariant,
+                    container = scheme.surfaceContainerHighest,
+                )
+            },
+            title = if (summary.count > 0) {
+                pluralStringResource(R.plurals.csv_export_rows, summary.count, summary.count)
+            } else {
+                stringResource(R.string.csv_export_count_zero)
+            },
+            subtitle = summarySubtitle(summary, zone, LocalLocale.current.platformLocale, stringResource(R.string.csv_export_no_initial)),
+            trailing = {},
+            onClick = onOpen,
+            onClickLabel = stringResource(R.string.csv_export_details_open),
+            role = Role.Button,
+        )
+    }
+}
+
 /** Spec §6.4: Period, Accounts, Categories and Tags rows; each chip drops one value. */
 @Composable
 private fun FilterRows(
@@ -282,6 +322,7 @@ private fun FilterRows(
     onOpenAccounts: () -> Unit,
     onOpenCategories: () -> Unit,
     onOpenTags: () -> Unit,
+    places: CsvExportPlaces,
 ) {
     val filter = state.filter
     val enabled = !state.isBusy
@@ -301,6 +342,7 @@ private fun FilterRows(
         emptyText = stringResource(R.string.csv_export_all_time),
         chips = listOfNotNull(period?.let { chip(it, { onFilterChange(filter.clearPeriod()) }) }),
         onClick = onOpenDate,
+        modifier = places.period,
         enabled = enabled,
     )
     FinoraDivider(start = ListRowIconInset, end = ListRowInset)
@@ -322,6 +364,7 @@ private fun FilterRows(
             }
         },
         onClick = onOpenAccounts,
+        modifier = places.accounts,
         enabled = enabled,
     )
     FinoraDivider(start = ListRowIconInset, end = ListRowInset)
@@ -422,7 +465,7 @@ private fun ExportDetailsCard(summary: ExportSummary, zone: ZoneId) {
     }
 }
 
-private fun OperationType.exportLabelRes(): Int = when (this) {
+internal fun OperationType.exportLabelRes(): Int = when (this) {
     OperationType.INCOME -> R.string.filter_type_income
     OperationType.TRANSFER -> R.string.filter_type_transfers
     else -> R.string.filter_type_expenses
@@ -459,7 +502,15 @@ private val previewSummary = ExportSummary(
     previewMillis(2026, 1, 3),
     previewMillis(2026, 11, 26),
     listOf("UAH", "USD"),
+    listOf(
+        previewLine(OperationType.EXPENSE, 3, "Groceries", -31_840, "UAH"),
+        previewLine(OperationType.INCOME, 4, "Salary", 4_200_000, "UAH"),
+        previewLine(OperationType.TRANSFER, 5, null, -125_000, "USD"),
+    ),
 )
+
+private fun previewLine(type: OperationType, day: Int, category: String?, minor: Long, currency: String) =
+    ExportLine(type, previewMillis(2026, 1, day), category, Money(minor, CurrencyRegistry.get(currency)))
 
 private val previewFullFilter = TransactionFilter(
     types = setOf(OperationType.EXPENSE, OperationType.INCOME),
@@ -480,6 +531,7 @@ private fun previewState(
 ) = CsvExportUiState(
     filter = filter,
     summary = summary,
+    isCounted = true,
     isBusy = isBusy,
     exportResult = exportResult,
     errorMessage = errorMessage,
@@ -490,7 +542,7 @@ private fun previewState(
 )
 
 /** No filter, full filter, 0 matches, busy, success, error. */
-private class CsvExportPreviewStates : PreviewParameterProvider<CsvExportUiState> {
+internal class CsvExportPreviewStates : PreviewParameterProvider<CsvExportUiState> {
     override val values = sequenceOf(
         previewState(),
         previewState(summary = previewLongSummary),
@@ -508,6 +560,7 @@ private fun CsvPreviewBody(state: CsvExportUiState, dark: Boolean) {
         CsvExportContent(
             state = state,
             zone = previewZone,
+            fileName = "Finora-transactions-2026-12-31.csv",
             onBack = {},
             onFilterChange = {},
             onExport = {},
@@ -521,6 +574,10 @@ private val previewLongSummary = ExportSummary(
     previewMillis(2023, 7, 31),
     previewMillis(2026, 11, 21),
     listOf("EUR", "PLN", "UAH", "USD"),
+    listOf(
+        ExportLine(OperationType.EXPENSE, previewMillis(2023, 7, 31), "Groceries and household", Money(-123_456_750, CurrencyRegistry.get("UAH"))),
+        ExportLine(OperationType.EXPENSE, previewMillis(2023, 8, 1), null, Money(-1_250, CurrencyRegistry.get("PLN"))),
+    ),
 )
 
 @Composable
@@ -535,7 +592,7 @@ private fun ExportDetailsPreviewBody(dark: Boolean) {
 
 @Preview(name = "Export details sheet light", showBackground = true, widthDp = 360)
 @Composable
-private fun ExportDetailsLightPreview() = ExportDetailsPreviewBody(dark = false)
+internal fun ExportDetailsLightPreview() = ExportDetailsPreviewBody(dark = false)
 
 @Preview(
     name = "Export details sheet dark",
@@ -548,10 +605,58 @@ private fun ExportDetailsDarkPreview() = ExportDetailsPreviewBody(dark = true)
 
 @Preview(name = "CSV export light", showBackground = true, heightDp = 900)
 @Composable
-private fun CsvExportLightPreview(@PreviewParameter(CsvExportPreviewStates::class) state: CsvExportUiState) =
+internal fun CsvExportLightPreview(@PreviewParameter(CsvExportPreviewStates::class) state: CsvExportUiState) =
     CsvPreviewBody(state, dark = false)
 
 @Preview(name = "CSV export dark", showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 900)
 @Composable
 private fun CsvExportDarkPreview(@PreviewParameter(CsvExportPreviewStates::class) state: CsvExportUiState) =
     CsvPreviewBody(state, dark = true)
+
+/** A whole year where the picture is taken: the label of a period reads its days there. Not this year, which has a name. */
+private val previewYearFilter = ZoneId.systemDefault().let { here ->
+    fun start(year: Int) = LocalDate.of(year, 1, 1).atStartOfDay(here).toInstant().toEpochMilli()
+    previewFullFilter.copy(from = start(2024), toExclusive = start(2025))
+}
+
+/** Texts twice as large, on a phone of the usual width; what the conditions cannot show in one line. */
+@Composable
+private fun CsvExportLargeText(dark: Boolean) = CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+    val filter = previewYearFilter.copy(categoryIds = setOf(10L, 11L, 12L), tagIds = setOf(20L, 21L))
+    CsvPreviewBody(previewState(filter).run { copy(categories = categories + Category(12, "Cafes", null, null, CategoryType.EXPENSE, null, 0)) }, dark)
+}
+
+@Preview(name = "CSV export, large text, light", showBackground = true, widthDp = 360, heightDp = 1600)
+@Composable
+private fun CsvExportLargeTextLightPreview() = CsvExportLargeText(dark = false)
+
+@Preview(name = "CSV export, large text, dark", showBackground = true, backgroundColor = 0xFF0F1412, widthDp = 360, heightDp = 1600)
+@Composable
+private fun CsvExportLargeTextDarkPreview() = CsvExportLargeText(dark = true)
+
+/** On a phone of the usual width: without conditions, with them, nothing found, before the count and the lists are there. */
+internal class CsvExportWideStates : PreviewParameterProvider<CsvExportUiState> {
+    override val values = sequenceOf(
+        previewState(),
+        previewState(previewYearFilter),
+        previewState(
+            previewYearFilter.copy(
+                toExclusive = previewFullFilter.toExclusive,
+                types = setOf(OperationType.EXPENSE),
+                categoryIds = setOf(10L),
+                includeUncategorized = true,
+                tagIds = setOf(20L, 21L),
+            ),
+        ),
+        previewState(previewYearFilter, ExportSummary.EMPTY),
+        CsvExportUiState(filter = previewYearFilter),
+    )
+}
+
+@Preview(name = "CSV export wide light", showBackground = true, widthDp = 360, heightDp = 780)
+@Composable
+private fun CsvExportWideLightPreview(@PreviewParameter(CsvExportWideStates::class) state: CsvExportUiState) = CsvPreviewBody(state, dark = false)
+
+@Preview(name = "CSV export wide dark", showBackground = true, backgroundColor = 0xFF0F1412, widthDp = 360, heightDp = 780)
+@Composable
+private fun CsvExportWideDarkPreview(@PreviewParameter(CsvExportWideStates::class) state: CsvExportUiState) = CsvPreviewBody(state, dark = true)

@@ -1,9 +1,6 @@
 package com.yehor.finora.designsystem.component.sheet
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -32,7 +29,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
@@ -47,14 +43,22 @@ import com.yehor.finora.designsystem.component.input.WheelGroup
 import com.yehor.finora.designsystem.component.layout.trimTarget
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.hasDots
 import java.time.LocalDate
 import java.time.Month
 import java.time.YearMonth
 import java.time.format.TextStyle
+
+/**
+ * One tap for a [range] that is often wanted. [onPick] applies it as what it is, a week or a month, not as its days.
+ * [chosen] when the sheet opens on it.
+ */
+data class QuickRange(val label: String, val range: DateRangeResult, val chosen: Boolean = false, val onPick: () -> Unit)
 
 /**
  * Range picker in a bottom sheet: FROM and TO month wheels, a count chip, quick options and a
@@ -66,7 +70,7 @@ fun RangeWheelsSheet(
     initial: DateRangeResult,
     today: LocalDate,
     earliest: LocalDate?,
-    quickOptions: List<Pair<String, () -> Unit>>,
+    quickOptions: List<QuickRange>,
     onConfirm: (DateRangeResult) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
@@ -85,11 +89,15 @@ internal fun RangeWheelsContent(
     initial: DateRangeResult,
     today: LocalDate,
     earliest: LocalDate?,
-    quickOptions: List<Pair<String, () -> Unit>>,
+    quickOptions: List<QuickRange>,
     onConfirm: (DateRangeResult) -> Unit,
     modifier: Modifier = Modifier,
     showExactDates: Boolean = false,
 ) {
+    if (hasDots()) {
+        PeriodWheelsContent(initial, today, earliest, quickOptions, onConfirm, modifier, showExactDates)
+        return
+    }
     val start = remember { RangeWheelsLogic.normalize(initial, today) }
     val startMonths = remember {
         when (start) {
@@ -148,15 +156,12 @@ internal fun RangeWheelsContent(
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
             ) {
-                quickOptions.forEach { (text, action) -> FilterPill(label = text, active = false, onClick = action) }
+                quickOptions.forEach { FilterPill(label = it.label, active = false, onClick = it.onPick) }
             }
         }
         AnimatedContent(
             targetState = calendar,
-            transitionSpec = {
-                val spec = if (reduceMotion) FinoraMotion.reducedFade<Float>() else FinoraMotion.fade()
-                fadeIn(spec) togetherWith fadeOut(spec)
-            },
+            transitionSpec = { FinoraMotion.fadeThrough(reduceMotion) },
             label = "rangeMode",
         ) { inCalendar ->
             Column {
@@ -252,7 +257,7 @@ private fun WheelsBody(
             .fillMaxWidth()
             .padding(top = FinoraSpacing.lg)) {
             WheelHeading(stringResource(R.string.range_from), Modifier.weight(1f))
-            Box(Modifier.width(ArrowWidth))
+            Box(Modifier.width(Dimens.Sheet.WheelsArrowWidth))
             WheelHeading(stringResource(R.string.range_to), Modifier.weight(1f))
         }
         WheelGroup(Modifier.padding(top = FinoraSpacing.sm)) {
@@ -272,7 +277,7 @@ private fun WheelsBody(
                 isDisabled = { from.withYear(years[it]).isAfter(current) },
                 modifier = Modifier.weight(1f),
             )
-            Text("→", color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(ArrowWidth))
+            Text("→", color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(Dimens.Sheet.WheelsArrowWidth))
             Wheel(
                 items = monthNames,
                 selected = to.monthValue - 1,
@@ -306,9 +311,6 @@ private fun WheelsBody(
         )
     }
 }
-
-/** Column of the arrow between the two month wheels, and of the gap above it. */
-private val ArrowWidth = 24.dp
 
 @Composable
 private fun WheelHeading(text: String, modifier: Modifier = Modifier) {

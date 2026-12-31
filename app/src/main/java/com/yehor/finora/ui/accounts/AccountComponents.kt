@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -17,16 +16,19 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.button.ButtonTone
 import com.yehor.finora.designsystem.component.button.PrimaryButton
+import com.yehor.finora.designsystem.component.display.FigureSize
+import com.yehor.finora.designsystem.component.display.MainFigure
+import com.yehor.finora.designsystem.component.list.AccentCard
 import com.yehor.finora.designsystem.component.list.RoundIcon
-import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraAlpha
-import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.onAccent
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.Balance
 import com.yehor.finora.domain.money.Currency
@@ -43,11 +45,7 @@ internal fun AccountsEmptyState(
     onAction: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = FinoraShape.xl,
-        color = MaterialTheme.colorScheme.primaryContainer,
-    ) {
+    AccentCard(modifier.fillMaxWidth()) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -57,23 +55,23 @@ internal fun AccountsEmptyState(
         ) {
             RoundIcon(
                 icon,
-                MaterialTheme.finance.onMint,
+                MaterialTheme.onAccent,
                 size = FinoraSize.badgeXl,
-                container = MaterialTheme.finance.onMint.copy(alpha = FinoraAlpha.SOFT),
+                container = MaterialTheme.onAccent.copy(alpha = FinoraAlpha.SOFT),
             )
             Text(
                 title,
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
-                color = MaterialTheme.finance.onMint,
+                color = MaterialTheme.onAccent,
             )
             Text(
                 body,
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
-                color = MaterialTheme.finance.onMint,
+                color = MaterialTheme.onAccent,
             )
-            PrimaryButton(actionLabel, onClick = onAction, fillWidth = false, inverted = true)
+            PrimaryButton(actionLabel, onClick = onAction, fillWidth = false, tone = ButtonTone.OnAccent)
         }
     }
 }
@@ -83,9 +81,18 @@ internal fun AccountsEmptyState(
 internal fun accountTint(account: Account): Color =
     MaterialTheme.finance.accent(ColorPalette.resolve(account.color, ColorPalette.ACCOUNT_DEFAULT))
 
-/** A balance with the decimals and the currency symbol small; negative in the negative color, all grey when [muted]. */
+/**
+ * A balance with the decimals and the currency symbol small; negative in the negative color, all grey when [muted]. With a
+ * [figure] it is the main number of the screen.
+ */
 @Composable
-internal fun AccountBalanceAmount(balance: Balance, style: TextStyle, modifier: Modifier = Modifier, muted: Boolean = false) {
+internal fun AccountBalanceAmount(
+    balance: Balance,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+    muted: Boolean = false,
+    figure: FigureSize? = null,
+) {
     when (balance) {
         Balance.Overflow -> Text(
             stringResource(R.string.accounts_balance_overflow),
@@ -100,7 +107,7 @@ internal fun AccountBalanceAmount(balance: Balance, style: TextStyle, modifier: 
                 money.amountMinor < 0 -> MaterialTheme.finance.negative
                 else -> MaterialTheme.colorScheme.onSurface
             }
-            AmountText(money.toPlainString(), style, color, modifier, animate = false, symbol = money.currency.symbol)
+            MainFigure(money.toShownString(), figure, style, color, modifier, money.currency.symbol)
         }
     }
 }

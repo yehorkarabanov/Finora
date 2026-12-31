@@ -20,6 +20,7 @@ import com.yehor.finora.data.repo.OperationRepository
 import com.yehor.finora.data.repo.RateRepository
 import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.data.repo.TransactionRepository
+import com.yehor.finora.domain.dataio.CsvFormat
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.model.OperationType
@@ -155,7 +156,7 @@ class TransactionRepositoryTest {
 
         val summary = transRepo.exportSummary(TransactionFilter())
 
-        assertEquals(ExportSummary(2, first, last, listOf("UAH")), summary)
+        assertEquals(ExportSummary(2, first, last, listOf("UAH")), summary.copy(lines = emptyList()))
     }
 
     @Test
@@ -224,6 +225,49 @@ class TransactionRepositoryTest {
         assertEquals(summary.count, result.count)
         assertEquals(1, rows.size)
         assertTrue(rows.single().contains("parent"))
+    }
+
+    /** The first operations of the file as the export writes them: type, day, category, amount and currency. */
+    private suspend fun fileBegins(filter: TransactionFilter): List<List<String>> {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val file = File(context.cacheDir, "begins-export.csv").apply { delete() }
+        CsvExporter(context, db, categoryRepo).export(filter, Uri.fromFile(file), file.name, ZoneOffset.UTC)
+        val rows = file.readLines(Charsets.UTF_8).drop(1).filter { it.isNotBlank() }.map { it.split(",") }
+        file.delete()
+        return rows.take(ExportSummary.SHOWN_LINES).map { row -> listOf("type", "date", "category", "amount", "currency").map { row[CsvFormat.HEADER.indexOf(it)] } }
+    }
+
+    private suspend fun paperBegins(filter: TransactionFilter): List<List<String>> = transRepo.exportSummary(filter).lines.map { line ->
+        val amount = checkNotNull(line.amount)
+        listOf(line.type.name, CsvFormat.dateParts(line.occurredAt, ZoneOffset.UTC).first, line.category.orEmpty(), CsvFormat.amount(amount), amount.currency.code)
+    }
+
+    @Test
+    fun theLinesOnThePaperAreTheFirstOfTheFile() = runBlocking {
+        val uah = insertAccount("Mono", "UAH")
+        val usd = insertAccount("Wise", "USD")
+        val food = insertCategory(CategoryType.EXPENSE)
+        val salary = insertCategory(CategoryType.INCOME)
+        // Not in the order of the dates, and two at the same moment.
+        insertExpense(uah, food, "2026-05-04")
+        transRepo.create(TransactionDraft(TransactionKind.INCOME, usd, 420_000L, salary, at("2026-05-02"), null, emptySet(), emptyList()))
+        insertExpense(usd, food, "2026-05-02")
+        OperationRepository(db).insertTransfer(TransferDraft(uah, usd, 41_000L, 1_000L, null, at("2026-05-01"), null))
+        val early = insertExpense(uah, food, "2026-04-30")
+        db.openHelper.writableDatabase.execSQL("UPDATE operation SET category_id = NULL WHERE id = $early")
+
+        val filters = listOf(
+            TransactionFilter(),
+            TransactionFilter(types = setOf(OperationType.EXPENSE)),
+            TransactionFilter(accountIds = setOf(usd)),
+            TransactionFilter(categoryIds = setOf(food)),
+            TransactionFilter(includeUncategorized = true),
+            TransactionFilter(from = at("2026-05-02"), toExclusive = at("2026-05-03")),
+            TransactionFilter(accountIds = TransactionFilter.NO_ACCOUNT),
+        )
+        for (filter in filters) assertEquals("$filter", fileBegins(filter), paperBegins(filter))
+        assertEquals(listOf("", "", "Cat INCOME"), paperBegins(TransactionFilter()).map { it[2] })
+        assertEquals(listOf("EXPENSE", "TRANSFER", "INCOME"), paperBegins(TransactionFilter()).map { it[0] })
     }
 
     private suspend fun insertExpense(accountId: Long, categoryId: Long, date: String): Long =

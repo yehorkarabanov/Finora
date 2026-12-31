@@ -11,9 +11,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,11 +24,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.offset
 import com.yehor.finora.designsystem.component.layout.countTargetAs
+import com.yehor.finora.designsystem.component.menu.InLiftableRow
+import com.yehor.finora.designsystem.component.menu.liftable
+import com.yehor.finora.designsystem.component.menu.rememberLiftableRow
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.FinoraSize
@@ -60,8 +67,14 @@ fun ListRow(
     titleColor: Color = Color.Unspecified,
     /** Unspecified is `onSurfaceVariant`; `primary` for a second line that says what the user set. */
     subtitleColor: Color = Color.Unspecified,
+    /** Of the second line itself, for a `labelDot` before it; its style is `bodySmall`. */
+    subtitleModifier: Modifier = Modifier,
     /** More lines right under the second one, inside the row's tap area, as wide as the row is after a 36dp icon. */
     below: (@Composable ColumnScope.() -> Unit)? = null,
+    /** Drawn instead of [title], in its style and color. It says the same to a screen reader. */
+    titleContent: (@Composable () -> Unit)? = null,
+    /** Null is `bodyLarge`; see [levelStyle]. */
+    titleStyle: TextStyle? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val clickable = if (onClick != null || onLongClick != null) {
@@ -78,12 +91,14 @@ fun ListRow(
     } else {
         Modifier
     }
+    val lifted = rememberLiftableRow(title, subtitle)
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .liftable(lifted)
             .then(clickable)
-            .heightIn(min = FinoraSize.row)
-            .padding(horizontal = ListRowInset, vertical = FinoraSpacing.md),
+            .heightIn(min = rowMinHeight)
+            .padding(horizontal = rowInset, vertical = rowAir),
         verticalArrangement = Arrangement.Center,
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -94,17 +109,26 @@ fun ListRow(
             ) {
                 icon()
                 Column(Modifier.weight(1f)) {
-                    Text(
-                        title,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = titleWeight,
-                        color = titleColor.takeOrElse { MaterialTheme.colorScheme.onSurface },
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    val titled = titleStyle ?: MaterialTheme.typography.bodyLarge
+                    val ink = titleColor.takeOrElse { MaterialTheme.colorScheme.onSurface }
+                    if (titleContent != null) {
+                        // The style itself, not merged with the one around the row: it is the same text either way.
+                        val style = titled.copy(fontWeight = titleWeight ?: titled.fontWeight)
+                        CompositionLocalProvider(LocalContentColor provides ink, LocalTextStyle provides style, content = titleContent)
+                    } else {
+                        Text(
+                            title,
+                            style = titled,
+                            fontWeight = titleWeight,
+                            color = ink,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                     if (subtitle != null) {
                         Text(
                             subtitle,
+                            subtitleModifier,
                             style = MaterialTheme.typography.bodySmall,
                             color = subtitleColor.takeOrElse { MaterialTheme.colorScheme.onSurfaceVariant },
                             maxLines = 1,
@@ -114,17 +138,14 @@ fun ListRow(
                 }
             }
             Row(
-                Modifier.rowEnd().countTargetAs(ListRowContent),
+                Modifier.rowEnd().countTargetAs(rowMinHeight - rowAir * 2),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
-            ) { trailing() }
+            ) { InLiftableRow(lifted, trailing) }
         }
-        if (below != null) Column(Modifier.padding(start = ListRowIconInset - ListRowInset), content = below)
+        if (below != null) Column(Modifier.padding(start = rowIcon() + FinoraSpacing.md), content = below)
     }
 }
-
-/** Room for the content of a [ListRow] that is as low as it can be. */
-private val ListRowContent = FinoraSize.row - FinoraSpacing.md * 2
 
 /** The gap before what stands at the end of a row; without anything there is no gap. The icon keeps its room beside it. */
 private fun Modifier.rowEnd(): Modifier = layout { measurable, constraints ->

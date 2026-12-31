@@ -36,6 +36,7 @@ import com.yehor.finora.ui.navigation.Tab
 import com.yehor.finora.ui.navigation.TransactionNew
 import com.yehor.finora.ui.navigation.rememberNavigate
 import com.yehor.finora.ui.operations.EditorMode
+import com.yehor.finora.ui.settings.StyleSwitcher
 
 /** The guide: its table of contents and its chapters. */
 fun EntryProviderScope<FinoraRoute>.guideEntries(navigator: FinoraNavigator) {
@@ -97,7 +98,7 @@ internal class WelcomeHost(
     val coversBelow: Modifier get() = if (state.value == WelcomeState.GONE) Modifier else Modifier.clearAndSetSemantics {}
 
     @Composable
-    fun Content() = GuideWelcome(state.value, onEnd, onChoosePersonality)
+    fun Content() = GuideWelcome(state.value, onEnd, onChoosePersonality) { StyleSwitcher() }
 }
 
 @Composable

@@ -1,6 +1,5 @@
 package com.yehor.finora.ui.recurring
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +13,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,8 +34,11 @@ import com.yehor.finora.designsystem.component.button.SoftButton
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.BannerTone
 import com.yehor.finora.designsystem.component.display.EmptyState
+import com.yehor.finora.designsystem.component.display.FigureSize
+import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.display.StatusBanner
+import com.yehor.finora.designsystem.component.layout.PageScaffold
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
@@ -46,17 +47,19 @@ import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.listItemMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.pageGap
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
+import com.yehor.finora.domain.analytics.UpcomingItem
 import com.yehor.finora.domain.analytics.UpcomingOccurrences
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.model.AccountStatus
@@ -103,8 +106,7 @@ fun RecurringContent(
     val listState = rememberLazyListState()
     if (!isEmpty) BindShellFab(listState, null, stringResource(R.string.recurring_add), onClick = onAdd)
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+    PageScaffold(
         topBar = {
             Column {
                 TopBar(stringResource(R.string.more_recurring), onBack)
@@ -123,12 +125,10 @@ fun RecurringContent(
             )
         } else {
             val blocked = RecurringListLogic.blockedCount(sections)
-            val totals = remember(sections.active, today) {
+            val inWidgets = recurringInWidgets
+            val upcoming = remember(sections.active, today) {
                 val blockedIds = sections.active.filter { it.issue != null }.map { it.schedule.id }.toSet()
-                nextThirtyDaysByCurrency(
-                    UpcomingOccurrences.build(sections.active.map { it.schedule }, blockedIds, today, limit = UPCOMING_LIMIT),
-                    today,
-                )
+                UpcomingOccurrences.build(sections.active.map { it.schedule }, blockedIds, today, limit = UPCOMING_LIMIT)
             }
             // Sections come and go as schedules change state: they fade, and the ones below slide into place.
             val reduceMotion = rememberReduceMotion()
@@ -136,13 +136,14 @@ fun RecurringContent(
                 Modifier.fillMaxSize().padding(padding),
                 state = listState,
                 contentPadding = PaddingValues(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = shellBottomPadding + FinoraSpacing.sm + ShellFabClearance),
-                verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(pageGap),
             ) {
-                if (blocked > 0) {
+                // On widgets the row of the schedule says what is wrong with it.
+                if (blocked > 0 && !inWidgets) {
                     item(key = "attention") { Box(listItemMotion(reduceMotion)) { RecurringAttentionBanner(blocked) } }
                 }
-                if (totals.isNotEmpty()) {
-                    item(key = "next30") { Box(listItemMotion(reduceMotion)) { NextThirtyDaysCard(totals) } }
+                if (upcoming.isNotEmpty()) {
+                    item(key = "next30") { Box(listItemMotion(reduceMotion)) { NextThirtyDaysCard(upcoming, today) } }
                 }
                 if (sections.active.isNotEmpty()) {
                     item(key = "upcoming") {
@@ -168,7 +169,12 @@ fun RecurringContent(
 private const val UPCOMING_LIMIT = 1000
 
 @Composable
-internal fun NextThirtyDaysCard(totals: List<ThirtyDayTotals>) {
+internal fun NextThirtyDaysCard(upcoming: List<UpcomingItem>, today: LocalDate) {
+    if (recurringInWidgets) {
+        ThirtyDaysWidget(upcoming, today)
+        return
+    }
+    val totals = remember(upcoming, today) { nextThirtyDaysByCurrency(upcoming, today) }
     val finance = MaterialTheme.finance
     GroupedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
@@ -193,7 +199,7 @@ private fun NextThirtyDaysFigure(labelRes: Int, amount: String, color: Color, mo
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        AmountText(amount, MaterialTheme.typography.titleLarge, color, animate = false)
+        MainFigure(amount, FigureSize.Pair, MaterialTheme.typography.titleLarge, color)
     }
 }
 
@@ -209,19 +215,22 @@ private fun RecurringAttentionBanner(count: Int, modifier: Modifier = Modifier) 
 
 /** A titled [GroupedCard] with one [RecurringListRow] per schedule. */
 @Composable
-private fun RecurringGroup(
+internal fun RecurringGroup(
     titleRes: Int,
     rows: List<RecurringRow>,
     today: LocalDate,
     onOpen: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    rowModifier: (RecurringRow) -> Modifier = { Modifier },
 ) {
+    val inWidgets = recurringInWidgets
     Column(modifier) {
-        SectionHeader(stringResource(titleRes))
+        // On widgets the first card needs no title: the days over it are its own.
+        if (!inWidgets || titleRes != R.string.recurring_list_upcoming) SectionHeader(stringResource(titleRes))
         GroupedCard(Modifier.fillMaxWidth()) {
             rows.forEachIndexed { index, row ->
-                if (index > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-                RecurringListRow(row, today, onOpen)
+                if (index > 0 && !inWidgets) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+                Box(rowModifier(row)) { RecurringListRow(row, today, onOpen) }
             }
         }
     }
@@ -233,6 +242,10 @@ internal fun RecurringListRow(
     today: LocalDate,
     onOpen: (Long) -> Unit,
 ) {
+    if (recurringInWidgets) {
+        ScheduleRow(row, today, onOpen)
+        return
+    }
     val schedule = row.schedule
     val line = RecurringListLogic.statusLine(row)
     val isBlocked = line is StatusLine.Blocked
@@ -249,7 +262,6 @@ internal fun RecurringListRow(
     )
     val faded = row.state != ScheduleDisplayState.ACTIVE
     val signed = RecurringListLogic.signedAmount(schedule.kind, schedule.money)
-    Row(verticalAlignment = Alignment.CenterVertically) {
     ListRow(
         icon = { Box(if (faded) Modifier.alpha(FinoraAlpha.MUTED) else Modifier) { RecurringScheduleBadge(schedule) } },
         title = schedule.name,
@@ -288,25 +300,21 @@ internal fun RecurringListRow(
                 }
             }
         },
-        modifier = Modifier
-            .weight(1f)
-            .semantics(mergeDescendants = true) {},
+        modifier = Modifier.semantics(mergeDescendants = true) {},
         onClick = { onOpen(schedule.id) },
+        // Under the name: beside it there would be no room for the name. Resuming can need a choice about the occurrences
+        // that came due, which the detail screen offers.
+        below = if (paused) {
+            { SoftButton(stringResource(R.string.recurring_action_resume), onClick = { onOpen(schedule.id) }, modifier = Modifier.padding(top = FinoraSpacing.sm)) }
+        } else {
+            null
+        },
     )
-    if (paused) {
-        // Resuming can need a choice about the occurrences that came due, which the detail screen offers.
-        SoftButton(
-            stringResource(R.string.recurring_action_resume),
-            onClick = { onOpen(schedule.id) },
-            modifier = Modifier.padding(end = FinoraSpacing.md),
-        )
-    }
-    }
 }
 
 /** "in 3 days" / "today"; a date already behind [today] (overdue, not yet generated) reads as today. */
 @Composable
-private fun dueText(date: LocalDate, today: LocalDate): String {
+internal fun dueText(date: LocalDate, today: LocalDate): String {
     val days = ChronoUnit.DAYS.between(today, date).toInt()
     return if (days <= 0) {
         stringResource(R.string.recurring_due_today)
@@ -352,7 +360,7 @@ internal fun previewSchedule(
     categoryPath = listOfNotNull(category),
     tags = emptyList(),
     rule = RecurrenceRule(RecurrenceUnit.MONTH, 1),
-    startDate = LocalDate.of(2026, 1, 1),
+    startDate = next?.minusYears(1) ?: LocalDate.of(2026, 1, 1),
     endDate = null,
     nextDate = next,
     status = status,
@@ -368,8 +376,10 @@ private fun RecurringListPreviewContent(dark: Boolean) {
                 previewSchedule(1),
                 previewSchedule(2, "Salary", TransactionKind.INCOME, category = null, next = LocalDate.of(2026, 12, 5)),
                 previewSchedule(3, "Gym", status = ScheduleStatus.PAUSED),
+                previewSchedule(4, "Insurance", next = LocalDate.of(2026, 11, 1)),
+                previewSchedule(5, "Music", next = LocalDate.of(2026, 11, 14)),
             ),
-            mapOf(1L to GenerationIssue.ACCOUNT_ARCHIVED),
+            mapOf(4L to GenerationIssue.ACCOUNT_ARCHIVED),
         )
         RecurringContent(
             state = RecurringListUiState(loading = false, sections = sections),
@@ -383,7 +393,7 @@ private fun RecurringListPreviewContent(dark: Boolean) {
 
 @Preview(showBackground = true, heightDp = 700)
 @Composable
-private fun RecurringListPreview() = RecurringListPreviewContent(dark = false)
+internal fun RecurringListPreview() = RecurringListPreviewContent(dark = false)
 
 @Preview(showBackground = true, heightDp = 700, backgroundColor = 0xFF0F1412)
 @Composable

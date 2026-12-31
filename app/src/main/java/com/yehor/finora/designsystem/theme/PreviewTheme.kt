@@ -1,25 +1,18 @@
 package com.yehor.finora.designsystem.theme
 
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.staticCompositionLocalOf
+import com.yehor.finora.domain.model.StyleId
 
-/** Light/dark theme for @Preview: exactly the app's brand schemes ([FinoraLightColorScheme] / [FinoraDarkColorScheme]) plus the finance colors. */
+/** The style of every [PreviewTheme] that names none. The pictures of the previews set it (`PreviewShotsTest`). */
+val LocalPreviewStyle: ProvidableCompositionLocal<StyleId> = staticCompositionLocalOf { StyleId.FINORA }
+
+/** Dark or light for every [PreviewTheme], whatever it names itself. The catalog of screens shows one preview in both. */
+val LocalPreviewDark: ProvidableCompositionLocal<Boolean?> = staticCompositionLocalOf { null }
+
+/** Theme for `@Preview` and tests: exactly what [FinoraTheme] draws with, without the system's part. */
 @Composable
-fun PreviewTheme(dark: Boolean, content: @Composable () -> Unit) {
-    val scheme = if (dark) FinoraDarkColorScheme else FinoraLightColorScheme
-    CompositionLocalProvider(LocalFinanceColors provides if (dark) DarkFinanceColors else LightFinanceColors) {
-        MaterialTheme(
-            colorScheme = scheme,
-            typography = FinoraTypography,
-            shapes = FinoraShapes,
-            content = {
-                CompositionLocalProvider(
-                    LocalContentColor provides scheme.onSurface,
-                    content = content
-                )
-            },
-        )
-    }
+fun PreviewTheme(dark: Boolean, style: StyleId = LocalPreviewStyle.current, content: @Composable () -> Unit) {
+    ProvideStyle(FinoraStyle.of(style, LocalPreviewDark.current ?: dark), content)
 }

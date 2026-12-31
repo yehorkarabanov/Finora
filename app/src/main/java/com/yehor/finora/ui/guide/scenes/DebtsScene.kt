@@ -36,7 +36,7 @@ internal val DebtsChapter = GuideChapter(
     topic = GuideTopic.DEBTS,
     title = R.string.guide_debts_title,
     summary = R.string.guide_debts_summary,
-    icon = AppIcons.People,
+    icon = { AppIcons.People },
     steps = listOf(
         GuideStep(R.string.guide_debts_1_title, R.string.guide_debts_1_text, spot = ACCOUNTS_DEBTS_ANCHOR),
         GuideStep(

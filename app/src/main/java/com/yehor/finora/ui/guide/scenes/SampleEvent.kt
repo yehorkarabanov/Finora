@@ -1,6 +1,5 @@
 package com.yehor.finora.ui.guide.scenes
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +22,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.SecondaryButton
@@ -32,6 +30,7 @@ import com.yehor.finora.designsystem.component.display.ScrollableText
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.FinoraTextField
 import com.yehor.finora.designsystem.component.input.SearchField
+import com.yehor.finora.designsystem.component.layout.pageBackground
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
@@ -39,15 +38,16 @@ import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.NumberedStep
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.navigation.AddFab
-import com.yehor.finora.designsystem.component.navigation.AddFabBottomOffsetDp
-import com.yehor.finora.designsystem.component.navigation.AddFabHeightDp
 import com.yehor.finora.designsystem.component.navigation.FabMode
 import com.yehor.finora.designsystem.component.navigation.SpeedDialItem
 import com.yehor.finora.designsystem.component.navigation.TopBar
+import com.yehor.finora.designsystem.component.navigation.barRoom
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.FinoraMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.pageGap
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.event.Event
 import com.yehor.finora.domain.event.EventParty
@@ -96,6 +96,7 @@ import com.yehor.finora.ui.events.PaidSection
 import com.yehor.finora.ui.events.PurchaseFields
 import com.yehor.finora.ui.events.PurchaseGroup
 import com.yehor.finora.ui.events.eventCandidates
+import com.yehor.finora.ui.events.splitAiButton
 import com.yehor.finora.ui.guide.stage.GuideScene
 import com.yehor.finora.ui.navigation.Tab
 import com.yehor.finora.ui.operations.AccountSelectorPill
@@ -221,7 +222,7 @@ private fun GuideScene.EventScreen(
     LaunchedEffect(toEnd, still) {
         if (!still) scroll.animateScrollTo(if (toEnd) scroll.maxValue else 0, FinoraMotion.guideCamera())
     }
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Column(Modifier.fillMaxSize().pageBackground()) {
         TopBar(title, {}, actions = actions)
         Column(
             Modifier
@@ -230,7 +231,7 @@ private fun GuideScene.EventScreen(
                 .verticalScroll(scroll)
                 .padding(horizontal = FinoraSpacing.xl)
                 .padding(top = FinoraSpacing.sm, bottom = bottomRoom),
-            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(pageGap),
             content = content,
         )
         bottomBar()
@@ -285,7 +286,7 @@ internal fun GuideScene.EventPage(event: Event, toEnd: Boolean, addShown: Boolea
         event.name,
         toEnd = toEnd,
         actions = { RoundActions(AppIcons.Edit, AppIcons.More) },
-        bottomRoom = BarRoom,
+        bottomRoom = MaterialTheme.barRoom.content,
     ) {
         EventHero(event, state, EventDetailActions(), {}, splitModifier = Modifier.anchor(EVENT_SPLIT_ANCHOR))
         if (event.purchases.isEmpty()) EmptyCard(stringResource(R.string.event_no_purchases), icon = AppIcons.Receipt)
@@ -320,14 +321,11 @@ private fun GuideScene.AddPurchase(open: Boolean) {
     )
     AddFab(FabMode.EXTENDED, open, {}, stringResource(R.string.event_purchase_new), dial, Modifier.underStatusBar())
     // The button itself and the middle row.
-    Box(Modifier.fillMaxSize().padding(end = FinoraSpacing.xl, bottom = AddFabBottomOffsetDp.dp), Alignment.BottomEnd) {
-        StandIn(EVENT_FAB_ANCHOR, Modifier.size(AddFabHeightDp.dp))
-        StandIn(EVENT_THEIRS_ANCHOR, Modifier.padding(bottom = MiddleDialRow).size(FinoraSize.touch))
+    Box(Modifier.fillMaxSize().padding(end = FinoraSpacing.xl, bottom = Dimens.Navigation.AddFabBottom), Alignment.BottomEnd) {
+        StandIn(EVENT_FAB_ANCHOR, Modifier.size(Dimens.Navigation.AddFabHeight))
+        StandIn(EVENT_THEIRS_ANCHOR, Modifier.padding(bottom = Dimens.Guide.MiddleDialRow).size(FinoraSize.touch))
     }
 }
-
-/** How far the middle row of the add button's choices is above the button's foot: the button, one row and two gaps. */
-private val MiddleDialRow = 122.dp
 
 /** Somebody else's purchase while it is added: a draft that Vadym paid for. */
 @Composable
@@ -375,20 +373,26 @@ internal fun GuideScene.SplitPage(event: Event, answered: Boolean, toEnd: Boolea
     val plan = EventSplitPlanner(event.people, RateTable.EMPTY).plan(purchases)
     val anna = event.people[1]
     fun isAnnasPizza(purchase: EventPurchase, person: EventPerson?) = purchase.id == PIZZA_ID && person == anna
+    val state = EventSplitUiState(
+        loading = false,
+        event = event,
+        purchases = purchases,
+        input = EventSplitInput(answerProblems = emptyList<Nothing>().takeIf { answered }),
+        plan = plan,
+        categories = purchases.mapNotNull { it.category },
+    )
     EventScreen(
         stringResource(R.string.event_split_title),
         toEnd = toEnd,
-        bottomBar = { FormCtaBar(pluralStringResource(R.plurals.event_split_cta, purchases.size, purchases.size), enabled = true, {}) },
+        bottomBar = {
+            FormCtaBar(
+                pluralStringResource(R.plurals.event_split_cta, purchases.size, purchases.size), enabled = true, {},
+                beside = splitAiButton(state, {}, Modifier.anchor(EVENT_AI_ANCHOR)),
+            )
+        },
     ) {
         EventSplitSections(
-            EventSplitUiState(
-                loading = false,
-                event = event,
-                purchases = purchases,
-                input = EventSplitInput(answerProblems = emptyList<Nothing>().takeIf { answered }),
-                plan = plan,
-                categories = purchases.mapNotNull { it.category },
-            ),
+            state,
             EventSplitActions(),
             aiModifier = Modifier.anchor(EVENT_AI_ANCHOR),
             pillModifier = { purchase, person -> if (isAnnasPizza(purchase, person)) Modifier.anchor(EVENT_ANNA_PILL_ANCHOR) else Modifier },
@@ -411,16 +415,13 @@ internal fun GuideScene.AiSteps(accounts: SampleAccounts, copied: Boolean) {
         FinoraTextField(typed(stringResource(R.string.guide_sample_ai_note), started = true), {}, label = note, Modifier.fillMaxWidth())
     }
     NumberedStep(2, stringResource(R.string.event_ai_step_send), text = stringResource(R.string.event_ai_step_send_text)) {
-        ScrollableText(aiPrompt(accounts), maxHeight = PromptHeight)
+        ScrollableText(aiPrompt(accounts), maxHeight = Dimens.Guide.PromptHeight)
         PrimaryButton(stringResource(if (copied) R.string.event_ai_copied else R.string.event_ai_copy), {}, Modifier.anchor(EVENT_COPY_ANCHOR))
     }
     NumberedStep(3, stringResource(R.string.event_ai_step_paste)) {
         SecondaryButton(stringResource(R.string.event_ai_paste), {}, Modifier.fillMaxWidth().anchor(EVENT_PASTE_ANCHOR), icon = AppIcons.Paste)
     }
 }
-
-/** What the drawn phone has room for of the text for the AI. */
-private val PromptHeight = 120.dp
 
 /** The text for the AI as it starts: the occasion and the people. */
 @Composable

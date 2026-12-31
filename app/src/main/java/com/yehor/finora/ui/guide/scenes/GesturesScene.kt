@@ -27,16 +27,17 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.zIndex
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.navigation.barRaisesActions
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.FinoraSnackbar
 import com.yehor.finora.designsystem.component.guide.NoraMood
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.list.LiftElevation
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.liftScaleOf
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.FinoraMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.lineHeight
@@ -44,6 +45,7 @@ import com.yehor.finora.domain.account.AccountWithBalance
 import com.yehor.finora.domain.guide.GuideTopic
 import com.yehor.finora.ui.accounts.AccountReorderRow
 import com.yehor.finora.ui.accounts.AccountRow
+import com.yehor.finora.ui.accounts.AccountsPicture
 import com.yehor.finora.ui.guide.stage.Beat
 import com.yehor.finora.ui.guide.stage.GuideAction
 import com.yehor.finora.ui.guide.stage.GuideChapter
@@ -96,11 +98,12 @@ internal val GesturesChapter = GuideChapter(
     topic = GuideTopic.GESTURES,
     title = R.string.guide_gestures_title,
     summary = R.string.guide_gestures_summary,
-    icon = AppIcons.Idea,
+    icon = { AppIcons.Idea },
     steps = listOf(
         GuideStep(
             R.string.guide_gestures_1_title,
             R.string.guide_gestures_1_text,
+            textWithActions = R.string.guide_gestures_1_text_actions,
             beats = listOf(hold(tabAnchor(Tab.DASHBOARD)), wait(1_200)),
         ),
         GuideStep(
@@ -159,15 +162,20 @@ private fun rowMiddle(index: Int): Float = (index + 0.5f) / ORDER_ROWS
 @Composable
 private fun GuideScene.GesturesPicture() {
     val accounts = sampleAccounts()
+    // A held tab of this bar opens its menu; the other one opens the form at once.
+    val menus = MaterialTheme.barRaisesActions
+    // The menu comes while the finger is down on the tab, and stays for the rest of the step.
+    val pressed by remember { derivedStateOf { marker.pressed.value > 0.5f } }
+    val menuOpen = menus && step == STEP_HOLD_TAB && (beat > 0 || pressed)
     val swipedAway = during(STEP_SWIPE, 1) && !reached(STEP_SWIPE, 3)
     val tab = when (step) {
-        STEP_HOLD_TAB -> if (reached(STEP_HOLD_TAB, 1)) Tab.DASHBOARD else Tab.ACCOUNTS
+        STEP_HOLD_TAB -> if (reached(STEP_HOLD_TAB, 1) && !menus) Tab.DASHBOARD else Tab.ACCOUNTS
         STEP_SWIPE -> if (swipedAway) Tab.TRANSACTIONS else Tab.DASHBOARD
         STEP_ORDER -> Tab.ACCOUNTS
         else -> Tab.TRANSACTIONS
     }
     Box(Modifier.fillMaxSize().anchor(CONTENT)) {
-        SceneTabs(tab, swiped = swipedAway) { shown ->
+        SceneTabs(tab, swiped = swipedAway, menu = Tab.DASHBOARD.takeIf { menuOpen }) { shown ->
             when (shown) {
                 Tab.ACCOUNTS -> OrderTab(accounts)
                 Tab.TRANSACTIONS -> LongHistory(accounts)
@@ -176,7 +184,7 @@ private fun GuideScene.GesturesPicture() {
         }
     }
     val formOpen = when (step) {
-        STEP_HOLD_TAB -> reached(STEP_HOLD_TAB, 1)
+        STEP_HOLD_TAB -> reached(STEP_HOLD_TAB, 1) && !menus
         STEP_SWIPE -> reached(STEP_SWIPE, 3)
         STEP_REPEAT -> reached(STEP_REPEAT, 1)
         STEP_CALCULATOR -> true
@@ -299,31 +307,40 @@ private fun GuideScene.OrderTab(accounts: SampleAccounts) {
         actions = { if (reordering) TextAction(stringResource(R.string.selector_done), {}) else AccountsActions() },
         fab = if (reordering) null else stringResource(R.string.fab_account),
     ) {
-        GroupedCard(Modifier.fillMaxWidth()) {
-            Box(Modifier.fillMaxWidth().height(FinoraSize.row * ORDER_ROWS).anchor(ROWS)) {
-                val rows = listOf(
-                    accounts.card.with(CARD_BALANCE),
-                    accounts.cash.with(CASH_BALANCE),
-                    accounts.savings.with(SAVINGS_BALANCE),
-                )
-                val lifted = reordering && !reached(STEP_ORDER, 2)
-                val rowHeight = with(LocalDensity.current) { FinoraSize.row.toPx() }
-                val pickedUpAt = remember(lifted) { marker.position.value.y }
-                val dragged = { if (lifted && !still) marker.position.value.y - pickedUpAt else 0f }
-                // The slot the held row is over now.
-                val over by remember(lifted, reached(STEP_ORDER, 2)) {
-                    derivedStateOf {
-                        if (reached(STEP_ORDER, 2)) HELD_TO else (HELD_FROM + (dragged() / rowHeight).roundToInt()).coerceIn(HELD_TO, HELD_FROM)
-                    }
+        val rows = listOf(
+            accounts.card.with(CARD_BALANCE),
+            accounts.cash.with(CASH_BALANCE),
+            accounts.savings.with(SAVINGS_BALANCE),
+        )
+        Box {
+            // The finger comes down on the third account, whatever it is drawn as, and is on its row then.
+            StandIn(ROWS, Modifier.fillMaxWidth().height(FinoraSize.row * ORDER_ROWS))
+            AccountsPicture(rows, SampleTrends::get, ordering = reordering) { OrderRows(rows, reordering) }
+        }
+    }
+}
+
+@Composable
+private fun GuideScene.OrderRows(rows: List<AccountWithBalance>, reordering: Boolean) {
+    GroupedCard(Modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth().height(FinoraSize.row * ORDER_ROWS)) {
+            val lifted = reordering && !reached(STEP_ORDER, 2)
+            val rowHeight = with(LocalDensity.current) { FinoraSize.row.toPx() }
+            val pickedUpAt = remember(lifted) { marker.position.value.y }
+            val dragged = { if (lifted && !still) marker.position.value.y - pickedUpAt else 0f }
+            // The slot the held row is over now.
+            val over by remember(lifted, reached(STEP_ORDER, 2)) {
+                derivedStateOf {
+                    if (reached(STEP_ORDER, 2)) HELD_TO else (HELD_FROM + (dragged() / rowHeight).roundToInt()).coerceIn(HELD_TO, HELD_FROM)
                 }
-                rows.forEachIndexed { index, item ->
-                    if (index == HELD_FROM) {
-                        HeldRow(item, over, lifted, reordering, rowHeight, dragged)
-                    } else {
-                        val slot = if (index in over until HELD_FROM) index + 1 else index
-                        val top by animateFloatAsState(slot * rowHeight, unlessStill(FinoraMotion.settle()), label = "rowTop")
-                        OrderRow(item, index, slot > 0, reordering, Modifier.graphicsLayer { translationY = top })
-                    }
+            }
+            rows.forEachIndexed { index, item ->
+                if (index == HELD_FROM) {
+                    HeldRow(item, over, lifted, reordering, rowHeight, dragged)
+                } else {
+                    val slot = if (index in over until HELD_FROM) index + 1 else index
+                    val top by animateFloatAsState(slot * rowHeight, unlessStill(FinoraMotion.settle()), label = "rowTop")
+                    OrderRow(item, index, slot > 0, reordering, Modifier.graphicsLayer { translationY = top })
                 }
             }
         }
@@ -349,6 +366,7 @@ private fun GuideScene.HeldRow(
     )
     val fill = MaterialTheme.colorScheme.surfaceContainerHigh
     val raised = lift > 0f
+    val corners = FinoraShape.lg
     OrderRow(
         item,
         HELD_FROM,
@@ -360,11 +378,11 @@ private fun GuideScene.HeldRow(
                 translationY = top
                 scaleX = liftScaleOf(lift)
                 scaleY = liftScaleOf(lift)
-                shadowElevation = LiftElevation.toPx() * lift
-                shape = FinoraShape.lg
+                shadowElevation = Dimens.Lists.LiftElevation.toPx() * lift
+                shape = corners
                 clip = raised
             }
-            .then(if (raised) Modifier.background(fill, FinoraShape.lg) else Modifier),
+            .then(if (raised) Modifier.background(fill, corners) else Modifier),
     )
 }
 

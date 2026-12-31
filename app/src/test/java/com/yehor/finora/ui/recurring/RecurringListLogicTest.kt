@@ -1,7 +1,9 @@
 package com.yehor.finora.ui.recurring
 
+import com.yehor.finora.designsystem.chart.StepMark
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
+import com.yehor.finora.domain.analytics.UpcomingItem
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
@@ -14,13 +16,13 @@ import com.yehor.finora.domain.recurring.RecurrenceUnit
 import com.yehor.finora.domain.recurring.RecurringSchedule
 import com.yehor.finora.domain.recurring.ScheduleDisplayState
 import com.yehor.finora.domain.recurring.ScheduleStatus
+import java.time.LocalDate
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import com.yehor.finora.domain.analytics.UpcomingItem
-import java.time.LocalDate
 
 private val USD = CurrencyRegistry.get("USD")
 
@@ -291,5 +293,46 @@ class RecurringDetailLogicTest {
         val more = RecurringDetailLogic.history((0..RecurringDetailLogic.HISTORY_LIMIT).map(::item))
         assertEquals(RecurringDetailLogic.HISTORY_LIMIT, more.rows.size)
         assertTrue(more.hasMore)
+    }
+}
+
+class ThirtyDaysTest {
+    private val today = LocalDate.of(2026, 12, 30)
+
+    @Test
+    fun `each day has the kind of money that comes or goes on it`() {
+        val rent = schedule(1, amountMinor = 100)
+        val salary = schedule(2, kind = TransactionKind.INCOME, amountMinor = 900)
+        val items = listOf(UpcomingItem(rent, today), UpcomingItem(rent, today.plusDays(4)), UpcomingItem(salary, today.plusDays(4)), UpcomingItem(salary, today.plusDays(30)))
+        val shown = thirtyDaysByCurrency(items, today).single()
+        assertEquals(31, shown.days.size)
+        assertEquals(mapOf(0 to TransactionKind.EXPENSE, 4 to TransactionKind.INCOME, 30 to TransactionKind.INCOME), shown.days.withIndex().filter { it.value != null }.associate { it.index to it.value })
+        assertEquals(200L to 1800L, shown.totals.out.amountMinor to shown.totals.income.amountMinor)
+    }
+}
+
+class ScheduleStepsTest {
+    private val history = (1..6).map { HistoryRow.Generated(LocalDate.of(2026, 12 - it, 1), it.toLong(), null) }
+
+    @Test
+    fun `the last four times stand before the next ones, oldest first`() {
+        val rows = listOf(history[0], HistoryRow.Skipped(history[1].date), HistoryRow.Deleted(history[2].date)) + history.drop(3)
+        val steps = RecurringDetailLogic.steps(schedule(1), rows, listOf(LocalDate.of(2026, 12, 1), LocalDate.of(2027, 1, 1)))
+        assertEquals(listOf(8, 9, 10, 11, 12, 1), steps.map { it.first.monthValue })
+        assertEquals(listOf(StepMark.Done, StepMark.Missed, StepMark.Missed, StepMark.Done, StepMark.Next, StepMark.Later), steps.map { it.second })
+    }
+
+    @Test
+    fun `nothing is next while it is paused`() {
+        val steps = RecurringDetailLogic.steps(schedule(1, status = ScheduleStatus.PAUSED), emptyList(), listOf(LocalDate.of(2026, 12, 1), LocalDate.of(2027, 1, 1)))
+        assertEquals(listOf(StepMark.Off, StepMark.Off), steps.map { it.second })
+    }
+
+    @Test
+    fun `a circle is named by what changes from one to the next`() {
+        val day = LocalDate.of(2027, 2, 5)
+        fun label(unit: RecurrenceUnit, interval: Int = 1, locale: Locale = Locale.ENGLISH) = stepLabel(day, RecurrenceRule(unit, interval), locale)
+        assertEquals(listOf("5", "5", "Feb", "2027", "2027"), listOf(label(RecurrenceUnit.DAY), label(RecurrenceUnit.WEEK), label(RecurrenceUnit.MONTH), label(RecurrenceUnit.MONTH, 12), label(RecurrenceUnit.YEAR)))
+        assertEquals("фев", label(RecurrenceUnit.MONTH, locale = Locale.forLanguageTag("ru")))
     }
 }

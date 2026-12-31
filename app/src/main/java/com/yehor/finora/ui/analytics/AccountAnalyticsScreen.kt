@@ -15,54 +15,53 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.WaveChart
 import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.display.Badge
 import com.yehor.finora.designsystem.component.display.EmptyCard
-import com.yehor.finora.designsystem.component.display.FinoraBadge
+import com.yehor.finora.designsystem.component.display.FigureMotion
+import com.yehor.finora.designsystem.component.display.FigureSize
+import com.yehor.finora.designsystem.component.display.MainFigure
+import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.display.StatusBanner
-import com.yehor.finora.designsystem.component.display.TintedBadge
-import com.yehor.finora.designsystem.component.list.FinoraDivider
+import com.yehor.finora.designsystem.component.display.figureAir
+import com.yehor.finora.designsystem.component.layout.ChartApart
+import com.yehor.finora.designsystem.component.layout.FigureAndChart
+import com.yehor.finora.designsystem.component.layout.FigureCard
+import com.yehor.finora.designsystem.component.layout.PageScaffold
+import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.list.ListRow
-import com.yehor.finora.designsystem.component.list.ListRowIconInset
-import com.yehor.finora.designsystem.component.list.ListRowInset
-import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.component.sheet.rememberCurrencyName
-import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.AmountHeroStyle
 import com.yehor.finora.designsystem.theme.AmountStyle
-import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.pageGap
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountDetail
 import com.yehor.finora.domain.account.AccountLayout
@@ -87,6 +86,7 @@ import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.rate.RateTable
 import com.yehor.finora.ui.accounts.AccountBalanceAmount
+import com.yehor.finora.ui.accounts.accountTint
 import com.yehor.finora.ui.accounts.formatDate
 import com.yehor.finora.ui.common.TransactionRow
 import com.yehor.finora.ui.navigation.shellBottomPadding
@@ -122,7 +122,7 @@ fun AccountAnalyticsScreen(
 }
 
 @Composable
-private fun AccountAnalyticsContent(
+internal fun AccountAnalyticsContent(
     state: AccountAnalyticsUiState,
     onBack: () -> Unit,
     onOpenTransaction: (TransactionItem) -> Unit,
@@ -136,7 +136,7 @@ private fun AccountAnalyticsContent(
     onCloseCategories: () -> Unit,
 ) {
     val loaded = state as? AccountAnalyticsUiState.Loaded
-    Scaffold(
+    PageScaffold(
         topBar = {
             TopBar(loaded?.detail?.account?.name.orEmpty(), onBack)
         },
@@ -145,17 +145,18 @@ private fun AccountAnalyticsContent(
             Box(Modifier
                 .fillMaxSize()
                 .padding(padding))
-            return@Scaffold
+            return@PageScaffold
         }
         val env = loaded.env
         val account = loaded.detail.account
+        val inWidgets = statsInWidgets
         Column(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = shellBottomPadding + FinoraSpacing.lg),
-            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(pageGap),
         ) {
             if (account.status == AccountStatus.ARCHIVED) {
                 StatusBanner(stringResource(R.string.stats_account_archived))
@@ -170,11 +171,18 @@ private fun AccountAnalyticsContent(
                 arrows = true,
                 canShiftForward = env.canShiftForward,
                 onShift = onShiftPeriod,
+                today = env.today,
             )
             AccountHero(loaded, onShowAll)
 
             val figures = loaded.figures
-            Column {
+            if (inWidgets && figures != null) {
+                AccountTiles(loaded, figures, onShowAll, onOpenCategories)
+                AccountCategories(loaded, onShowAll) { measure, id ->
+                    onOpenCategories(measure)
+                    onEnterCategory(id)
+                }
+            } else Column {
                 SectionHeader(stringResource(R.string.stats_account_how_changed))
                 if (figures == null) {
                     EmptyCard(stringResource(R.string.valuation_unavailable))
@@ -183,10 +191,10 @@ private fun AccountAnalyticsContent(
                 }
             }
 
-            if (loaded.series.isNotEmpty()) {
+            if (loaded.series.isNotEmpty()) ChartApart {
                 Column {
                     SectionHeader(stringResource(R.string.stats_account_balance_section))
-                    BalanceWave(loaded.series, loaded.seriesUnit)
+                    FigureCard(atStart = true) { BalanceWave(loaded.series, loaded.seriesUnit) }
                 }
             }
 
@@ -229,10 +237,7 @@ private fun AccountHero(loaded: AccountAnalyticsUiState.Loaded, onShowAll: (Tran
     val locale = LocalConfiguration.current.locales[0]
     val env = loaded.env
     val figures = loaded.figures
-    val label = when (val hero = if (figures == null) HeroLabel.Now else heroLabel(env.period, env.today)) {
-        HeroLabel.Now -> stringResource(R.string.stats_account_balance_now)
-        is HeroLabel.On -> stringResource(R.string.stats_account_balance_on, stepDateLabel(hero.date, env.today, locale))
-    }
+    val label = balanceLabel(if (figures == null) HeroLabel.Now else heroLabel(env.period, env.today), env.today, locale)
     val currency = loaded.detail.account.currency
     val opening = loaded.detail.openingBalance
     val currencyName = rememberCurrencyName()
@@ -242,13 +247,26 @@ private fun AccountHero(loaded: AccountAnalyticsUiState.Loaded, onShowAll: (Tran
         stringResource(R.string.stats_account_opened, currency.code, formatDate(opening.occurredAt), opening.money.format())
     }
     val press = remember { MutableInteractionSource() }
-    Column(Modifier.fillMaxWidth()) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+    val inWidgets = statsInWidgets
+    val chart: (@Composable () -> Unit)? =
+        if (loaded.series.isEmpty()) {
+            null
+        } else {
+            {
+                Column {
+                    BalanceWave(loaded.series, loaded.seriesUnit, accountTint(loaded.detail.account))
+                    if (inWidgets) BucketAxis(loaded.series.map { it.bucket }, loaded.seriesUnit, env.today, Modifier.padding(top = FinoraSpacing.xs))
+                }
+            }
+        }
+    FigureAndChart(chart) {
+        if (inWidgets) Overline(label, Modifier.shrinkToFit()) else Text(label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
         // A flow row: when the amount and the badge do not fit side by side, the badge wraps below
         // instead of being squeezed off screen.
         FlowRow(
             Modifier
                 .heightIn(min = FinoraSize.touch)
+                .figureAir()
                 .pressScale(press)
                 .clickable(
                     interactionSource = press,
@@ -262,155 +280,35 @@ private fun AccountHero(loaded: AccountAnalyticsUiState.Loaded, onShowAll: (Tran
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             if (figures == null) {
-                AccountBalanceAmount(loaded.detail.balance, MaterialTheme.typography.headlineLarge)
+                AccountBalanceAmount(loaded.detail.balance, MaterialTheme.typography.headlineLarge, figure = FigureSize.Hero)
             } else {
                 val end = figures.balanceAtEnd
-                val endText = end.format()
                 // An amount wider than the whole row steps down a size rather than being clipped.
-                var shrink by remember(endText) { mutableStateOf(false) }
-                AmountText(
-                    endText,
-                    style = if (shrink) MaterialTheme.typography.headlineLarge else AmountHeroStyle,
-                    color = if (end.amountMinor < 0) finance.negative else scheme.onSurface,
-                    onTextLayout = { if (it.hasVisualOverflow) shrink = true },
+                MainFigure(
+                    end.format(),
+                    FigureSize.Hero,
+                    AmountHeroStyle,
+                    if (end.amountMinor < 0) finance.negative else scheme.onSurface,
+                    motion = FigureMotion.Value,
+                    smaller = MaterialTheme.typography.headlineLarge,
                 )
-                figures.netChange?.let { net ->
+                // Said in words under it where the page is of widgets.
+                if (!inWidgets) figures.netChange?.let { net ->
                     when {
-                        net.amountMinor == 0L -> FinoraBadge("±0")
+                        net.amountMinor == 0L -> Badge("±0")
                         // Lending money is not income, and being repaid is not a loss.
-                        loaded.detail.account.type == AccountType.DEBT -> FinoraBadge(signedMoney(net))
-                        else -> TintedBadge(signedMoney(net), if (net.amountMinor > 0) finance.income else finance.negative)
+                        loaded.detail.account.type == AccountType.DEBT -> Badge(signedMoney(net))
+                        else -> Badge(signedMoney(net), tint = if (net.amountMinor > 0) finance.income else finance.negative)
                     }
                 }
             }
         }
-        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-    }
-}
-
-/**
- * "How it changed": the start balance, then each non-zero flow, in then out, so the card reads as a
- * sum. Income and Expenses carry their category split and open the category sheet; the other rows
- * open the filtered list. No end row: the hero shows the end balance.
- */
-@Composable
-private fun AccountFlowList(
-    loaded: AccountAnalyticsUiState.Loaded,
-    figures: AccountFigures,
-    onShowAll: (TransactionFilter) -> Unit,
-    onOpenCategories: (Measure) -> Unit,
-) {
-    val rows = accountFlowRows(figures)
-    GroupedCard(Modifier.fillMaxWidth()) {
-        rows.forEachIndexed { index, row ->
-            if (index > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-            AccountFlowItem(row, loaded, onShowAll, onOpenCategories)
+        if (inWidgets && figures != null) {
+            NetChangeLine(figures, isDebt = loaded.detail.account.type == AccountType.DEBT)
+        } else {
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
         }
     }
-}
-
-/** One flow row: `ListRow` + `RoundIcon` + amount; Income and Expenses add the split and legend as one tap target. */
-@Composable
-private fun AccountFlowItem(
-    row: AccountFlowRow,
-    loaded: AccountAnalyticsUiState.Loaded,
-    onShowAll: (TransactionFilter) -> Unit,
-    onOpenCategories: (Measure) -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
-    val finance = MaterialTheme.finance
-    val locale = LocalConfiguration.current.locales[0]
-    val env = loaded.env
-    val neutral = scheme.surfaceContainerHighest
-    val measure = row.flow.categoryMeasure
-    val report = when (measure) {
-        Measure.INCOME -> loaded.income
-        Measure.EXPENSE -> loaded.expense
-        else -> null
-    }
-    // Loans and repayments are not income or expenses, so their rows are plain.
-    val isDebt = loaded.detail.account.type == AccountType.DEBT
-    val icon: @Composable () -> Unit = {
-        when (row.flow) {
-            AccountFlow.START -> RoundIcon(AppIcons.Time, scheme.onSurfaceVariant, container = neutral)
-            AccountFlow.INITIAL -> RoundIcon(AppIcons.Account, scheme.onSurfaceVariant, container = neutral)
-            AccountFlow.INCOME -> RoundIcon(AppIcons.Income, finance.income)
-            AccountFlow.EXPENSES -> RoundIcon(AppIcons.Expense, finance.expense)
-            AccountFlow.PAID_FOR_OTHERS, AccountFlow.PAID_FOR_ACCOUNT ->
-                RoundIcon(AppIcons.People, scheme.onSurfaceVariant, container = neutral)
-            AccountFlow.TRANSFERS_IN -> TransferIcon(if (isDebt) scheme.onSurfaceVariant else finance.income)
-            AccountFlow.TRANSFERS_OUT -> TransferIcon(if (isDebt) scheme.onSurfaceVariant else finance.expense)
-        }
-    }
-    val title = when (row.flow) {
-        AccountFlow.START -> stringResource(R.string.stats_account_balance_on, stepDateLabel(env.period.fromDate, env.today, locale))
-        AccountFlow.INITIAL -> stringResource(R.string.stats_account_initial_balance)
-        AccountFlow.INCOME -> stringResource(R.string.stats_account_income)
-        AccountFlow.TRANSFERS_IN -> stringResource(R.string.stats_account_transfers_in)
-        AccountFlow.EXPENSES -> stringResource(R.string.stats_account_expense)
-        AccountFlow.TRANSFERS_OUT -> stringResource(R.string.stats_account_transfers_out)
-        AccountFlow.PAID_FOR_OTHERS -> stringResource(R.string.paid_for_others)
-        AccountFlow.PAID_FOR_ACCOUNT -> stringResource(R.string.paid_for_account, loaded.detail.account.name)
-    }
-    val subtitle = when {
-        row.flow == AccountFlow.START -> stringResource(R.string.stats_account_period_start)
-        row.count > 0 -> pluralStringResource(R.plurals.expenses_count, row.count, row.count)
-        report != null -> report.total.operationCount.let { n -> pluralStringResource(R.plurals.analytics_operations, n, n) }
-        else -> null
-    }
-    val amountColor = when (row.flow) {
-        AccountFlow.START -> if (row.money.amountMinor < 0) finance.negative else scheme.onSurface
-        // Paid for someone is a debt, neither spending nor income.
-        AccountFlow.INITIAL, AccountFlow.PAID_FOR_OTHERS, AccountFlow.PAID_FOR_ACCOUNT -> scheme.onSurface
-        AccountFlow.INCOME -> finance.income
-        AccountFlow.EXPENSES -> finance.expense
-        AccountFlow.TRANSFERS_IN -> if (isDebt) scheme.onSurface else finance.income
-        AccountFlow.TRANSFERS_OUT -> if (isDebt) scheme.onSurface else finance.expense
-    }
-    val amount = if (row.flow == AccountFlow.START) row.money.format() else signedMoney(row.money)
-    val trailing: @Composable () -> Unit = { AmountText(amount, AmountStyle, amountColor, animate = false) }
-
-    if (measure != null && report != null) {
-        val press = remember { MutableInteractionSource() }
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .pressScale(press, PressScale.ROW)
-                .clickable(
-                    interactionSource = press,
-                    indication = LocalIndication.current,
-                    role = Role.Button,
-                    onClickLabel = stringResource(R.string.stats_account_show_categories),
-                    onClick = { onOpenCategories(measure) },
-                )
-                .semantics(mergeDescendants = true) {},
-        ) {
-            ListRow(icon = icon, title = title, subtitle = subtitle, trailing = trailing)
-            CategorySplit(
-                report = report,
-                measure = measure,
-                categories = env.categories,
-                modifier = Modifier.padding(start = ListRowIconInset, end = FinoraSpacing.md, bottom = FinoraSpacing.md),
-                legend = 3,
-            )
-        }
-    } else {
-        ListRow(
-            icon = icon,
-            title = title,
-            subtitle = subtitle,
-            trailing = trailing,
-            onClick = { onShowAll(loaded.filter.copy(types = row.types)) },
-            onClickLabel = stringResource(R.string.action_show_transactions),
-            role = Role.Button,
-        )
-    }
-}
-
-/** A transfer flow: the transfer glyph in the flow's colour, lighter than the income / expense icon. */
-@Composable
-private fun TransferIcon(tint: Color) {
-    RoundIcon(AppIcons.Transfer, tint.copy(alpha = FinoraAlpha.MUTED), container = tint.copy(alpha = FinoraAlpha.SOFT))
 }
 
 /**
@@ -467,12 +365,12 @@ private fun AccountCategorySheet(
     }
 }
 
-/** Height of the small balance wave. */
-private val BalanceWaveHeight = 72.dp
-
-/** A small read-only wave of the elapsed balances; each point speaks "21 Nov, 23 480.00 ₴". */
+/**
+ * A small read-only wave of the elapsed balances; each point speaks "21 Nov, 23 480.00 ₴". Without a [color] it is green, and
+ * red below zero.
+ */
 @Composable
-private fun BalanceWave(series: List<BalancePoint>, unit: BucketUnit) {
+private fun BalanceWave(series: List<BalancePoint>, unit: BucketUnit, color: Color? = null) {
     val summary = stringResource(
         R.string.stats_account_chart_summary,
         series.first().balance.format(),
@@ -482,9 +380,10 @@ private fun BalanceWave(series: List<BalancePoint>, unit: BucketUnit) {
         values = series.map { it.balance.amountMinor },
         modifier = Modifier
             .fillMaxWidth()
-            .height(BalanceWaveHeight)
+            .height(Dimens.Analytics.BalanceWaveHeight)
             .semantics { contentDescription = summary },
         label = { i -> "${pointLabel(series[i].bucket.fromDate, unit)}, ${series[i].balance.format()}" },
+        color = color,
         live = false,
     )
 }
@@ -497,7 +396,7 @@ private fun pointLabel(date: LocalDate, unit: BucketUnit): String = when (unit) 
 
 // region Previews
 
-private object AccountSample {
+internal object AccountSample {
     val uah = CurrencyRegistry.get("UAH")
     val today: LocalDate = LocalDate.of(2026, 11, 27)
 
@@ -650,6 +549,26 @@ private object AccountSample {
         balance = -50_000,
     )
 
+    /** Every kind of a flow, and nothing spent: the income has the card of categories. */
+    val shared = loaded(
+        state = PeriodState.preset(PeriodKind.MONTH),
+        status = AccountStatus.ACTIVE,
+        opening = OpeningBalance(1, money(500_000), 1_735_862_400_000L),
+        figures = AccountFigures(
+            currency = uah,
+            balanceAtStart = money(0),
+            balanceAtEnd = money(114_310_055),
+            income = money(123_456_700),
+            expense = money(0),
+            transfersIn = money(0),
+            transfersOut = money(10_000_000),
+            initialBalanceInPeriod = money(853_355),
+            paidForOthers = money(0),
+        ),
+        balance = 114_310_055,
+        income = listOf(row(salary, 100_000_000, 1), row(freelance, 23_456_700, 2)),
+    )
+
     val unavailable = loaded(
         state = PeriodState.preset(PeriodKind.MONTH),
         status = AccountStatus.ACTIVE,
@@ -678,7 +597,7 @@ private fun AccountAnalyticsPreview(dark: Boolean, state: AccountAnalyticsUiStat
 
 @Preview(showBackground = true, heightDp = 1000)
 @Composable
-private fun AccountAnalyticsNormalPreview() = AccountAnalyticsPreview(dark = false, AccountSample.normal)
+internal fun AccountAnalyticsNormalPreview() = AccountAnalyticsPreview(dark = false, AccountSample.normal)
 
 @Preview(showBackground = true, heightDp = 1000, backgroundColor = 0xFF121314)
 @Composable
@@ -694,7 +613,7 @@ private fun AccountAnalyticsExpenseSheetDarkPreview() = AccountAnalyticsPreview(
 
 @Preview(showBackground = true, heightDp = 1000)
 @Composable
-private fun AccountAnalyticsArchivedPreview() = AccountAnalyticsPreview(dark = false, AccountSample.archivedNegative)
+internal fun AccountAnalyticsArchivedPreview() = AccountAnalyticsPreview(dark = false, AccountSample.archivedNegative)
 
 @Preview(showBackground = true, heightDp = 1000, backgroundColor = 0xFF121314)
 @Composable
@@ -702,7 +621,7 @@ private fun AccountAnalyticsArchivedDarkPreview() = AccountAnalyticsPreview(dark
 
 @Preview(showBackground = true, widthDp = 360, heightDp = 1000)
 @Composable
-private fun AccountAnalyticsLargeNegativePreview() = AccountAnalyticsPreview(dark = false, AccountSample.largeNegative)
+internal fun AccountAnalyticsLargeNegativePreview() = AccountAnalyticsPreview(dark = false, AccountSample.largeNegative)
 
 @Preview(showBackground = true, widthDp = 360, heightDp = 1000, backgroundColor = 0xFF121314)
 @Composable
@@ -710,7 +629,7 @@ private fun AccountAnalyticsLargeNegativeDarkPreview() = AccountAnalyticsPreview
 
 @Preview(showBackground = true, heightDp = 1000)
 @Composable
-private fun AccountAnalyticsNothingMovedPreview() = AccountAnalyticsPreview(dark = false, AccountSample.nothingMoved)
+internal fun AccountAnalyticsNothingMovedPreview() = AccountAnalyticsPreview(dark = false, AccountSample.nothingMoved)
 
 @Preview(showBackground = true, heightDp = 1000, backgroundColor = 0xFF121314)
 @Composable
@@ -718,10 +637,18 @@ private fun AccountAnalyticsNothingMovedDarkPreview() = AccountAnalyticsPreview(
 
 @Preview(showBackground = true, heightDp = 1000)
 @Composable
-private fun AccountAnalyticsUnavailablePreview() = AccountAnalyticsPreview(dark = false, AccountSample.unavailable)
+internal fun AccountAnalyticsUnavailablePreview() = AccountAnalyticsPreview(dark = false, AccountSample.unavailable)
 
 @Preview(showBackground = true, heightDp = 1000, backgroundColor = 0xFF121314)
 @Composable
 private fun AccountAnalyticsUnavailableDarkPreview() = AccountAnalyticsPreview(dark = true, AccountSample.unavailable)
+
+@Preview(showBackground = true, heightDp = 1000, backgroundColor = 0xFF121314)
+@Composable
+private fun AccountAnalyticsRussianDarkPreview() = InRussian { AccountAnalyticsPreview(dark = true, AccountSample.normal) }
+
+@Preview(showBackground = true, heightDp = 1000)
+@Composable
+private fun AccountAnalyticsSharedPreview() = InRussian { AccountAnalyticsPreview(dark = false, AccountSample.shared) }
 
 // endregion

@@ -80,6 +80,7 @@ private fun StatisticsEntry(
             onBack = onBack,
             listState = listState,
             periodPickerEvents = if (isTabRoot) navigator.quickActionEvents(Tab.STATISTICS) else null,
+            monthRequests = if (isTabRoot) navigator.monthRequests else null,
         )
     }
 }

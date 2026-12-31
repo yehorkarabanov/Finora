@@ -75,7 +75,7 @@ class TotalTypesTest {
     private fun text(text: String) = rule.onNodeWithText(text)
 
     private fun openSheet() {
-        rule.onNodeWithText("4500.00", substring = true).performClick()
+        rule.onNodeWithText("4\u00A0500.00", substring = true).performClick()
         text("What counts in the total").assertExists()
     }
 
@@ -85,7 +85,7 @@ class TotalTypesTest {
     fun theHeaderNamesWhatIsNotCounted() {
         show(state())
         text("3 of 7 accounts").assertExists()
-        text("Not included: Investments 12000 · Debts +115").assertExists()
+        text("Not included: Investments 12\u00A0000 · Debts +115").assertExists()
     }
 
     @Test
@@ -98,7 +98,7 @@ class TotalTypesTest {
     @Test
     fun aSumWithAMissingRateIsNamedWithoutANumber() {
         show(state(active = example + account(9, "Yuki", AccountType.DEBT, 5_000, "JPY")))
-        text("Not included: Investments 12000 · Debts").assertExists()
+        text("Not included: Investments 12\u00A0000 · Debts").assertExists()
     }
 
     @Test

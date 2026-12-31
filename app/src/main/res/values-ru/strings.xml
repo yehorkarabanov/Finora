@@ -30,6 +30,7 @@
     <string name="navigate_back">Назад</string>
 
     <string name="settings_title">Настройки</string>
+    <string name="settings_style">Стиль</string>
     <string name="settings_theme">Тема</string>
     <string name="settings_theme_system">Системная</string>
     <string name="settings_theme_light">Светлая</string>
@@ -63,6 +64,20 @@
     <string name="settings_update_action">Открыть страницу релиза</string>
     <string name="settings_update_auto_check">Автоматически проверять обновления</string>
     <string name="settings_update_auto_check_help">Раз в день, с напоминанием о новой версии</string>
+    <string name="settings_theme_auto">Авто</string>
+    <string name="settings_language_own">только в Finora</string>
+    <string name="settings_language_as_phone">как в системе</string>
+    <string name="settings_currency_short">Валюта итогов</string>
+    <string name="settings_currency_automatic">автоматически</string>
+    <string name="settings_feedback_short">Отзыв</string>
+    <string name="settings_update_checking">Проверяем обновления…</string>
+    <string name="settings_update_latest">Последняя версия</string>
+    <string name="settings_update_failed">Не удалось проверить</string>
+    <string name="settings_update_unchecked">Обновления не проверялись</string>
+    <string name="settings_update_dev">Последний релиз: %1$s</string>
+    <string name="settings_update_available">Доступна %1$s</string>
+    <string name="settings_update_open">Открыть</string>
+    <string name="settings_update_daily">Проверять раз в день</string>
     <string name="update_prompt_title">Вышла Finora %1$s</string>
     <string name="update_prompt_body">Сейчас установлена %1$s. Новую версию можно скачать на GitHub.</string>
     <string name="update_prompt_later">Позже</string>
@@ -74,6 +89,9 @@
     <string name="settings_section_security">Безопасность</string>
     <string name="app_lock_title">Блокировка приложения</string>
     <string name="app_lock_help">Отпечаток, лицо или PIN телефона</string>
+    <string name="app_lock_short">Блокировка</string>
+    <string name="app_lock_note">Отпечаток, лицо или PIN</string>
+    <string name="app_lock_no_lock_note">На телефоне нет блокировки</string>
     <string name="app_lock_no_screen_lock">Сначала включите блокировку экрана телефона</string>
     <string name="app_lock_turn_on_title">Включить блокировку</string>
     <string name="app_lock_turn_off_title">Выключить блокировку</string>
@@ -85,6 +103,7 @@
     <string name="payments_section">Google Pay</string>
     <string name="payments_switch">Предлагать оплаты</string>
     <string name="payments_switch_help">Сразу после оплаты предложит её добавить</string>
+    <string name="payments_switch_note">Google Pay, сразу после</string>
     <string name="payments_setup_title">Предлагать оплаты</string>
     <string name="payments_setup_text">Когда вы платите телефоном, Finora читает уведомление Google Кошелька и предлагает добавить оплату. Читает только Google Кошелёк, только на этом телефоне и ничего не сохраняет без вас.</string>
     <string name="payments_setup_access">Доступ к уведомлениям</string>
@@ -102,6 +121,14 @@
     <string name="payments_hidden">Новая оплата</string>
     <string name="payments_add">Добавить</string>
     <string name="payments_skip">Не добавлять</string>
+    <string name="payments_pass">Пропустить</string>
+    <string name="payments_pass_named">Пропустить: %1$s</string>
+    <string name="payments_add_named">Добавить: %1$s</string>
+    <string name="payments_count">%1$d из %2$d</string>
+    <string name="payments_card">Карта</string>
+    <string name="payments_looks_recorded">Похоже, уже есть</string>
+    <string name="payments_all_sorted">Всё разобрано</string>
+    <string name="payments_bring_forward">Показать эту оплату</string>
     <string name="payments_title">Добавить оплаты</string>
     <string name="payments_skipped">Оплата убрана</string>
     <string name="payments_empty_title">Добавлять нечего</string>
@@ -276,6 +303,8 @@
     <string name="account_picker_add">Добавить «%1$s»</string>
     <string name="account_picker_new_debt">Новый долг</string>
     <string name="account_picker_search">Поиск или новое имя</string>
+    <string name="account_picker_people">Люди</string>
+    <string name="account_picker_new_person">Новый</string>
     <!-- Значок человека, который появится при сохранении операции. -->
     <string name="account_new_badge">новый</string>
     <string name="picker_archived_badge">В архиве</string>
@@ -284,6 +313,7 @@
     <!-- Accounts -->
     <string name="accounts_title">Счета</string>
     <string name="accounts_total">Всего · %1$s</string>
+    <string name="accounts_total_bar">Всего | %1$s</string>
     <plurals name="accounts_count">
         <item quantity="one">%1$d счёт</item>
         <item quantity="few">%1$d счёта</item>
@@ -347,6 +377,10 @@
 
     <string name="account_detail_title">Счёт</string>
     <string name="account_detail_balance">Текущий баланс</string>
+    <!-- "Bank | USD" -->
+    <string name="account_detail_kind">%1$s | %2$s</string>
+    <string name="account_detail_month">За месяц</string>
+    <string name="account_detail_start">Начальный баланс</string>
     <string name="account_detail_initial_balance">Начальный баланс на %1$s: %2$s</string>
     <string name="account_detail_no_initial_balance">Нет начального баланса</string>
     <string name="account_detail_archived_banner">Счёт в архиве. Существующие операции можно редактировать, новые добавить нельзя.</string>
@@ -404,6 +438,8 @@
     <string name="categories_reorder">Изменить порядок категорий</string>
     <string name="categories_empty">Категорий этого типа пока нет.</string>
     <string name="category_add_subcategory">Добавить подкатегорию</string>
+    <string name="category_add_subcategory_to">Добавить подкатегорию: %1$s</string>
+    <string name="category_subcategory">Подкатегория</string>
     <string name="category_form_new_title">Новая категория</string>
     <string name="category_form_edit_title">Редактирование категории</string>
     <string name="category_form_name">Название</string>
@@ -433,6 +469,7 @@
     <string name="category_delete_target_chosen">Категория: %1$s</string>
     <string name="category_empty_hint">Добавьте категорию, чтобы упорядочить операции.</string>
     <string name="category_form_parent_title">Родительская категория</string>
+    <string name="category_form_in_parent">в «%1$s»</string>
     <string name="category_form_name_counter">%1$d/%2$d</string>
     <string name="category_cta_create">Создать категорию</string>
     <string name="category_cta_name_missing">Введите название</string>
@@ -452,6 +489,8 @@
     <string name="tag_form_new_title">Новый тег</string>
     <string name="tag_form_edit_title">Редактирование тега</string>
     <string name="tag_form_name">Название</string>
+    <string name="tag_face_name">Имя тега</string>
+    <string name="tag_face_create">Создать</string>
     <string name="tag_form_no_color">Без цвета</string>
     <string name="tag_form_error_empty">Введите название</string>
     <string name="tag_form_error_too_long">Название слишком длинное (не более 30 символов)</string>
@@ -494,6 +533,7 @@
     <string name="transactions_summary_expense">−%1$s</string>
     <string name="transactions_day_today">Сегодня</string>
     <string name="transactions_day_yesterday">Вчера</string>
+    <string name="transactions_day_other">Другая</string>
     <string name="transaction_kind_expense">Расход</string>
     <string name="transaction_kind_income">Доход</string>
     <string name="transaction_kind_transfer">Перевод</string>
@@ -607,6 +647,13 @@
     <string name="filter_categories_choose">Выберите категории</string>
     <string name="filter_type_all">Все</string>
     <string name="filter_clear">Очистить</string>
+    <string name="filter_category_own">Без подкатегории</string>
+    <string name="filter_and_more">%1$s и ещё %2$d</string>
+    <string name="filter_tag_any">Любой</string>
+    <string name="filter_tag_all_at_once">Все сразу</string>
+    <string name="filter_amount_from">от</string>
+    <string name="filter_amount_to">до</string>
+    <string name="filter_amount_any">любой</string>
     <string name="search_clear">Очистить поиск</string>
     <string name="filter_categories_search">Поиск категорий</string>
     <string name="filter_tags_search">Поиск тегов</string>
@@ -634,6 +681,8 @@
     <string name="filter_amount_short">Сумма</string>
     <string name="filter_more">%1$s +%2$d</string>
     <string name="transactions_search_hint">Поиск по описанию</string>
+    <string name="transactions_search_hide">Скрыть поиск</string>
+    <string name="transactions_filter_total">Итог по фильтру</string>
     <string name="transactions_summary_income_label">Доходы</string>
     <string name="transactions_summary_expense_label">Расходы</string>
     <string name="category_delete_review_transactions">Просмотреть операции</string>
@@ -682,6 +731,9 @@
     <string name="recurring_freq_monthly">Ежемесячно</string>
     <string name="recurring_freq_yearly">Ежегодно</string>
     <string name="recurring_freq_custom">Свой интервал</string>
+    <!-- Where day, week, month, year and custom share a row; the full words are read out. -->
+    <string name="recurring_freq_day_short">День</string>
+    <string name="recurring_freq_custom_short">Свой</string>
     <string name="recurring_every_day">Каждый день</string>
     <string name="recurring_every_week">Каждую неделю</string>
     <string name="recurring_every_month">Каждый месяц</string>
@@ -741,9 +793,11 @@
     <string name="recurring_history_deleted">Операция удалена</string>
     <string name="recurring_history_skipped">Пропущено</string>
     <string name="recurring_action_pause">Приостановить</string>
+    <string name="recurring_action_pause_short">Пауза</string>
     <string name="recurring_action_resume">Возобновить</string>
     <string name="recurring_action_skip_next">Пропустить следующую</string>
     <string name="recurring_action_skip">Пропустить</string>
+    <string name="recurring_action_skip_short">Пропуск</string>
     <string name="recurring_skip_title">Пропустить это повторение?</string>
     <string name="recurring_skip_body">Повторение %1$s будет пропущено. Операция не будет создана, расписание продолжит действовать.</string>
     <string name="recurring_resume_title">Возобновить расписание</string>
@@ -802,6 +856,12 @@
     <string name="recurring_form_cta_choose_category">Выберите категорию</string>
     <string name="recurring_form_cta_fix_errors">Исправьте выделенные поля</string>
     <string name="recurring_form_cta_loading">Загрузка…</string>
+    <plurals name="recurring_form_due_now">
+        <item quantity="one">%1$d создастся сразу</item>
+        <item quantity="few">%1$d создадутся сразу</item>
+        <item quantity="many">%1$d создадутся сразу</item>
+        <item quantity="other">%1$d создадутся сразу</item>
+    </plurals>
     <plurals name="recurring_form_preview_due">
         <item quantity="one">Сейчас будет создана %1$d операция с датой %2$s.</item>
         <item quantity="few">Сейчас будут созданы %1$d операции с датой %2$s.</item>
@@ -832,6 +892,10 @@
     <string name="period_week">Неделя</string>
     <string name="period_month">Месяц</string>
     <string name="period_year">Год</string>
+    <!-- Where week, month and year share a row with the period itself; the full words are read out. -->
+    <string name="period_week_short">Нед</string>
+    <string name="period_month_short">Мес</string>
+    <string name="period_year_short">Год</string>
     <string name="period_custom">Свой</string>
     <string name="period_sheet_title">Период</string>
     <string name="period_this_week">Эта неделя</string>
@@ -840,6 +904,10 @@
     <string name="period_custom_range">Свой период…</string>
     <string name="date_range_apply">Применить · %1$s</string>
     <string name="date_time_now">Сейчас</string>
+    <string name="date_when">Когда</string>
+    <string name="date_calendar">Календарь</string>
+    <string name="date_to_time">К времени</string>
+    <string name="wheel_day">День</string>
     <string name="date_time_set">Установить · %1$s</string>
     <string name="date_time_future">Время в будущем</string>
     <plurals name="date_range_days">
@@ -880,6 +948,24 @@
     <string name="home_days">Дни</string>
     <string name="home_months">Месяцы</string>
     <string name="home_today">Сегодня</string>
+    <string name="home_total">Итог</string>
+    <string name="home_on_day">На %1$s</string>
+    <string name="home_spending_by_day">Траты по дням</string>
+    <string name="home_spending_by_month">Траты по месяцам</string>
+    <string name="home_most_spent">Больше всего потрачено: %1$s, %2$s</string>
+    <string name="home_average_day">В среднем за день</string>
+    <string name="home_average_month">В среднем за месяц</string>
+    <string name="home_no_spending">Трат пока нет</string>
+    <string name="home_vs_month">к прошлому месяцу</string>
+    <string name="home_vs_period">к прошлому периоду</string>
+    <string name="home_quiet_days">Дней без трат</string>
+    <string name="home_quiet_months">Месяцев без трат</string>
+    <!-- For screen readers: «Траты к прошлому месяцу, на 12% больше» -->
+    <string name="home_change_spoken">Траты %1$s, %2$s</string>
+    <string name="home_change_more">на %1$d%% больше</string>
+    <string name="home_change_less">на %1$d%% меньше</string>
+    <string name="home_change_same">без изменений</string>
+    <string name="home_change_unknown">не с чем сравнить</string>
     <string name="quick_recurring">Регулярные</string>
     <string name="dashboard_first_account_title">Добавьте первый счёт, чтобы видеть здесь свои финансы</string>
     <string name="dashboard_net">Итог</string>
@@ -931,6 +1017,7 @@
     <string name="stats_drill_share_income">%1$s доходов · %2$s</string>
     <string name="stats_no_subcategory">Без подкатегории</string>
     <string name="stats_direct_subtitle">%1$s · прямо в %2$s</string>
+    <string name="stats_show_part">Показать на полоске: %1$s</string>
     <plurals name="stats_more_empty">
         <item quantity="one">Ещё %1$d без расходов</item>
         <item quantity="few">Ещё %1$d без расходов</item>
@@ -947,6 +1034,12 @@
     <string name="stats_all_direct_income">В этом периоде все доходы записаны прямо в %1$s, без подкатегорий</string>
     <string name="stats_all_direct_children">" (%1$s)."</string>
     <string name="stats_categories">Категории</string>
+    <string name="stats_peak_day">Самый дорогой день</string>
+    <string name="stats_peak_month">Самый дорогой месяц</string>
+    <string name="stats_peak_day_income">Самый доходный день</string>
+    <string name="stats_peak_month_income">Самый доходный месяц</string>
+    <string name="stats_went_to">На что ушло</string>
+    <string name="stats_came_from">Откуда пришло</string>
     <plurals name="stats_subcategories">
         <item quantity="one">%1$d подкатегория</item>
         <item quantity="few">%1$d подкатегории</item>
@@ -959,6 +1052,22 @@
     <string name="stats_tags_combine">Объединить (%1$d)</string>
     <string name="stats_tags_pick">Выбрать для объединения</string>
     <string name="stats_tags_match">Совпадение</string>
+    <string name="stats_moved_in">Переведено за %1$s</string>
+    <string name="stats_moved_range">Переведено · %1$s</string>
+    <string name="stats_tags_top">Больше всего: %1$s</string>
+    <string name="stats_tags_others">Остальные теги</string>
+    <string name="stats_tags_choose">Выбрать</string>
+    <string name="stats_accounts_total">Все счета · %1$s</string>
+    <string name="stats_accounts_flows">Доходы %1$s · расходы %2$s</string>
+    <string name="stats_account_still">Без движений</string>
+    <string name="stats_account_only_moved">Только переводы</string>
+    <string name="stats_account_in_archive">В архиве</string>
+    <plurals name="stats_with_tags">
+        <item quantity="one">С этим тегом</item>
+        <item quantity="few">С этими тегами</item>
+        <item quantity="many">С этими тегами</item>
+        <item quantity="other">С этими тегами</item>
+    </plurals>
     <string name="stats_tags_filter_hint">Типы, счета, категории, даты</string>
     <string name="stats_measure_spent">Расходы</string>
     <string name="stats_measure_earned">Доходы</string>
@@ -987,6 +1096,14 @@
     <string name="stats_account_sheet_title">%1$s · %2$s</string>
     <string name="stats_account_show_categories">Показать категории</string>
     <string name="stats_account_chart_summary">Баланс от %1$s до %2$s</string>
+    <string name="stats_account_net_change">%1$s за период · было %2$s</string>
+    <string name="stats_account_was">Было %1$s</string>
+    <string name="stats_account_unchanged">Без изменений · было %1$s</string>
+    <string name="stats_account_moved_in">На этот счёт</string>
+    <string name="stats_account_moved_out">С этого счёта</string>
+    <string name="stats_account_paid_for">Оплачено</string>
+    <string name="stats_account_for_others">За других</string>
+    <string name="stats_account_for_it">За этот счёт</string>
     <string name="action_statistics">Статистика</string>
     <string name="action_analyze">Анализ</string>
     <string name="settings_data">Данные</string>
@@ -1004,7 +1121,23 @@
     <string name="data_database_size">Размер базы данных</string>
     <string name="data_schema_version">Версия схемы</string>
     <string name="data_app_version">Версия приложения</string>
+    <string name="data_details">Подробнее</string>
+    <string name="data_details_hint_size">%1$s, версии, период</string>
+    <string name="data_details_hint">Версии, период</string>
+    <string name="data_details_recorded">Записи ведутся</string>
+    <string name="data_details_database">База</string>
+    <string name="data_details_schedules">Расписания</string>
+    <string name="data_details_schema">Схема</string>
+    <string name="data_details_version">Версия</string>
+    <!-- Beside the number of days, which is drawn apart. -->
+    <plurals name="data_details_days">
+        <item quantity="one">день</item>
+        <item quantity="few">дня</item>
+        <item quantity="many">дней</item>
+        <item quantity="other">дня</item>
+    </plurals>
     <string name="data_backup_title">Создать резервную копию</string>
+    <string name="data_backup_plain">Файл без шифрования</string>
     <string name="data_backup_button">Создать копию</string>
     <string name="data_backup_exporting">Создание копии…</string>
     <string name="data_backup_done_title">Копия создана</string>
@@ -1012,6 +1145,8 @@
     <string name="data_backup_failed">Не удалось создать копию: %1$s</string>
     <string name="data_restore_title">Восстановить из копии</string>
     <string name="data_restore_button">Выбрать файл</string>
+    <string name="data_to_file">В файл</string>
+    <string name="data_bring_back">Вернуть</string>
     <string name="data_restore_validating">Проверка копии…</string>
     <string name="data_restore_step_copying">Копирование файла</string>
     <string name="data_restore_step_checking_structure">Проверка структуры</string>
@@ -1037,6 +1172,9 @@
     <string name="cloud_backup_switch">Сохранять в аккаунт Google</string>
     <string name="cloud_backup_off">Выключено</string>
     <string name="cloud_backup_none_yet">С этого телефона копии пока нет</string>
+    <string name="cloud_backup_not_made">Пока не сделана</string>
+    <string name="cloud_backup_no_lock_short">Нет блокировки экрана</string>
+    <string name="cloud_backup_no_lock_set">Включить</string>
     <string name="cloud_backup_last">Последняя копия: %1$s · %2$s</string>
     <string name="cloud_backup_help">Данные вернутся, когда вы установите Finora на новый телефон. Android сам делает копию примерно раз в день, когда телефон заряжается и подключён к Wi-Fi, и шифрует её блокировкой экрана. В настройках Google на телефоне резервное копирование тоже должно быть включено.</string>
     <string name="cloud_backup_too_large_help">Данных слишком много для копии в Google, там осталась более старая. Сохраните копию в файл ниже.</string>
@@ -1064,6 +1202,12 @@
     <string name="data_restore_reject_close">Закрыть</string>
     <string name="data_restore_reject_choose_another">Выбрать другой файл</string>
     <string name="data_restore_outcome_success">Копия восстановлена: %1$s, %2$s.</string>
+    <plurals name="data_months_a11y">
+        <item quantity="one">от %1$d до %2$d операции в месяц, в этом месяце %3$d</item>
+        <item quantity="few">от %1$d до %2$d операций в месяц, в этом месяце %3$d</item>
+        <item quantity="many">от %1$d до %2$d операций в месяц, в этом месяце %3$d</item>
+        <item quantity="other">от %1$d до %2$d операции в месяц, в этом месяце %3$d</item>
+    </plurals>
     <plurals name="data_restore_outcome_accounts">
         <item quantity="one">%d счёт</item>
         <item quantity="few">%d счёта</item>
@@ -1094,6 +1238,7 @@
     <string name="import_failure_invariant_violations">Файл содержит некорректные данные.</string>
     <string name="data_export_csv_title">Экспорт операций (CSV)</string>
     <string name="data_export_csv_button">Экспорт в CSV</string>
+    <string name="data_export_csv_hint">Для Excel и других программ</string>
     <string name="csv_export_title">Экспорт в CSV</string>
     <string name="csv_export_count_zero">Нет операций, подходящих под выбранный фильтр</string>
     <string name="csv_export_button">Экспорт CSV</string>
@@ -1114,6 +1259,16 @@
     <string name="csv_export_details_currencies">Валюты</string>
     <string name="csv_export_details_initial">Начальные балансы</string>
     <string name="csv_export_details_initial_value">Начальные балансы счетов не попадают в файл</string>
+    <string name="csv_export_action">Экспортировать</string>
+    <string name="csv_export_any_tags">Любые</string>
+    <string name="csv_export_tags_at_once">все сразу</string>
+    <!-- After a large number that is drawn apart -->
+    <plurals name="csv_export_unit">
+        <item quantity="one">операция</item>
+        <item quantity="few">операции</item>
+        <item quantity="many">операций</item>
+        <item quantity="other">операций</item>
+    </plurals>
     <plurals name="csv_export_rows">
         <item quantity="one">%d операция</item>
         <item quantity="few">%d операции</item>
@@ -1135,6 +1290,8 @@
     <string name="transactions_export_csv">Экспорт в CSV</string>
     <!-- Obsidian shared components -->
     <string name="fab_add">Добавить</string>
+    <string name="bar_repeat_last">Повторить последнюю</string>
+    <string name="bar_choose_period">Выбрать период</string>
     <string name="fab_repeat_last">Повторить последнюю операцию</string>
     <string name="range_title">Выберите период</string>
     <string name="range_from">С</string>
@@ -1161,6 +1318,10 @@
     <string name="editor_save_expense">Сохранить расход</string>
     <string name="editor_save_income">Сохранить доход</string>
     <string name="editor_save_transfer">Сохранить перевод</string>
+    <string name="details_left">Останется</string>
+    <string name="details_becomes">Станет</string>
+    <string name="details_paid_from">Оплата</string>
+    <string name="details_shared">Разделено</string>
     <string name="editor_they_receive">Будет зачислено</string>
     <string name="editor_different_amount">Другая сумма</string>
     <!-- Default category names, keyed by DefaultCategory.key (default_category_<key>). -->
@@ -1229,6 +1390,10 @@
     <string name="calendar_prev_year">Предыдущий год</string>
     <string name="calendar_next_year">Следующий год</string>
     <string name="calendar_choose_month">Выбрать месяц</string>
+    <string name="calendar_day_spending">%1$s, были расходы</string>
+    <string name="mark_new">Новое: %1$s</string>
+    <string name="widget_next_page">Следующая страница</string>
+    <string name="widget_previous_page">Предыдущая страница</string>
     <string name="editor_discard_title">Выйти без сохранения?</string>
     <string name="editor_discard_confirm">Не сохранять</string>
     <string name="editor_discard_keep">Продолжить</string>
@@ -1452,6 +1617,13 @@
     <string name="event_for_everybody">На всех, включая тех, кто присоединится позже</string>
     <string name="event_each">по %1$s</string>
     <string name="event_exact_shares">Точные доли</string>
+    <string name="event_own_shares">Свои доли</string>
+    <string name="event_result_to_get">Вам вернут</string>
+    <string name="event_result_to_pay">Вы должны</string>
+    <!-- The sum of the debts that are not mine, on a row that opens them. -->
+    <string name="event_between_others">Между другими %1$s</string>
+    <!-- Under a plus, the last of the people of an event. -->
+    <string name="event_people_add">Ещё</string>
     <string name="event_planned_count">на %1$d из %2$d</string>
     <string name="event_split_this">Разделить эту покупку</string>
     <string name="event_balances_title">Кто сколько заплатил и какая у кого доля</string>

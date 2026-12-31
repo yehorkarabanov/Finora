@@ -4,6 +4,8 @@ import android.app.KeyguardManager
 import android.content.Context
 import android.text.format.DateUtils
 import android.text.format.Formatter
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -22,12 +24,14 @@ import androidx.lifecycle.viewModelScope
 import com.yehor.finora.R
 import com.yehor.finora.data.cloudbackup.CloudBackup
 import com.yehor.finora.data.cloudbackup.CloudBackupStatus
+import com.yehor.finora.designsystem.component.display.ErrorNote
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.component.list.SwitchRow
 import com.yehor.finora.designsystem.component.list.TitledSection
+import com.yehor.finora.designsystem.component.widget.SwitchTile
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
@@ -77,7 +81,16 @@ internal fun Context.phoneHasLock(): Boolean = getSystemService(KeyguardManager:
 
 /** The Google backup on the Data screen: the switch, what was copied last, and what is in the way. */
 @Composable
-fun CloudBackupSection(viewModel: CloudBackupViewModel = hiltViewModel()) {
+fun CloudBackupSection(asTile: Boolean) = WithCloudBackup { state, onEnabledChange, onSetScreenLock ->
+    CloudBackupContent(state, asTile, onEnabledChange, onSetScreenLock)
+}
+
+/** Draws [content] with how the Google backup is, once that is read. */
+@Composable
+internal fun WithCloudBackup(
+    viewModel: CloudBackupViewModel = hiltViewModel(),
+    content: @Composable (state: CloudBackupUiState, onEnabledChange: (Boolean) -> Unit, onSetScreenLock: () -> Unit) -> Unit,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     // On every return: a copy may have been made, or a screen lock set.
@@ -85,11 +98,28 @@ fun CloudBackupSection(viewModel: CloudBackupViewModel = hiltViewModel()) {
         viewModel.refresh()
         onPauseOrDispose { }
     }
-    state?.let { CloudBackupContent(it, viewModel::setEnabled, onSetScreenLock = context::openSecuritySettings) }
+    state?.let { content(it, viewModel::setEnabled, context::openSecuritySettings) }
 }
 
 @Composable
-internal fun CloudBackupContent(state: CloudBackupUiState, onEnabledChange: (Boolean) -> Unit, onSetScreenLock: () -> Unit) {
+internal fun CloudBackupContent(state: CloudBackupUiState, asTile: Boolean, onEnabledChange: (Boolean) -> Unit, onSetScreenLock: () -> Unit) {
+    if (asTile) {
+        Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+            GroupedCard(Modifier.fillMaxWidth()) {
+                SwitchTile(
+                    icon = AppIcons.Cloud,
+                    title = stringResource(R.string.cloud_backup_title),
+                    note = statusLine(state.status),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    checked = state.status.enabled,
+                    onCheckedChange = onEnabledChange,
+                )
+                LockWarning(state, onSetScreenLock)
+            }
+            CloudBackupHelp(state.status)
+        }
+        return
+    }
     TitledSection(stringResource(R.string.cloud_backup_title)) {
         GroupedCard(Modifier.fillMaxWidth()) {
             SwitchRow(
@@ -98,25 +128,46 @@ internal fun CloudBackupContent(state: CloudBackupUiState, onEnabledChange: (Boo
                 checked = state.status.enabled,
                 onCheckedChange = onEnabledChange,
             )
-            if (state.status.enabled && !state.phoneHasLock) {
-                FinoraDivider(start = ListRowInset, end = ListRowInset)
-                NavigationRow(
-                    icon = AppIcons.Warning,
-                    title = stringResource(R.string.cloud_backup_no_lock),
-                    subtitle = stringResource(R.string.cloud_backup_no_lock_action),
-                    tint = MaterialTheme.colorScheme.error,
-                    onClick = onSetScreenLock,
-                )
-            }
+            LockWarning(state, onSetScreenLock)
         }
-        Text(
-            stringResource(if (state.status.tooLarge) R.string.cloud_backup_too_large_help else R.string.cloud_backup_help),
-            style = MaterialTheme.typography.bodySmall,
-            color = if (state.status.tooLarge) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = FinoraSpacing.xs),
+        CloudBackupHelp(state.status)
+    }
+}
+
+/** Without a screen lock there is no copy. */
+@Composable
+private fun LockWarning(state: CloudBackupUiState, onSetScreenLock: () -> Unit) {
+    if (state.status.enabled && !state.phoneHasLock) {
+        FinoraDivider(start = ListRowInset, end = ListRowInset)
+        NavigationRow(
+            icon = AppIcons.Warning,
+            title = stringResource(R.string.cloud_backup_no_lock),
+            subtitle = stringResource(R.string.cloud_backup_no_lock_action),
+            tint = MaterialTheme.colorScheme.error,
+            onClick = onSetScreenLock,
         )
     }
 }
+
+/** How the copy is made, or why it is not. */
+@Composable
+private fun CloudBackupHelp(status: CloudBackupStatus) {
+    val under = Modifier.padding(horizontal = FinoraSpacing.xs)
+    if (status.tooLarge) {
+        TooLargeNote(under)
+    } else {
+        Text(
+            stringResource(R.string.cloud_backup_help),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = under,
+        )
+    }
+}
+
+@Composable
+internal fun TooLargeNote(modifier: Modifier) =
+    ErrorNote(stringResource(R.string.cloud_backup_too_large_help), MaterialTheme.typography.bodySmall, modifier, centred = false)
 
 @Composable
 private fun statusLine(status: CloudBackupStatus): String {
@@ -138,7 +189,7 @@ private fun statusLine(status: CloudBackupStatus): String {
 
 @Preview(showBackground = true)
 @Composable
-private fun CloudBackupLightPreview() = CloudBackupPreview(dark = false, phoneHasLock = true)
+internal fun CloudBackupLightPreview() = CloudBackupPreview(dark = false, phoneHasLock = true)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412)
 @Composable
@@ -148,6 +199,6 @@ private fun CloudBackupDarkPreview() = CloudBackupPreview(dark = true, phoneHasL
 private fun CloudBackupPreview(dark: Boolean, phoneHasLock: Boolean) {
     PreviewTheme(dark = dark) {
         val status = CloudBackupStatus(enabled = true, copiedAt = 1_766_545_920_000, sizeBytes = 460_000)
-        CloudBackupContent(CloudBackupUiState(status, phoneHasLock), {}, {})
+        CloudBackupContent(CloudBackupUiState(status, phoneHasLock), asTile = false, {}, {})
     }
 }

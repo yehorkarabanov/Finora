@@ -21,12 +21,12 @@ import com.yehor.finora.ui.guide.stage.GuideScene
 import com.yehor.finora.ui.operations.AccountShelfRow
 import com.yehor.finora.ui.operations.CategoryShelfRow
 import com.yehor.finora.ui.operations.DateShelfRow
+import com.yehor.finora.ui.operations.FormTags
 import com.yehor.finora.ui.operations.NoteShelfRow
 import com.yehor.finora.ui.operations.RecentCategoriesRow
 import com.yehor.finora.ui.operations.SplitRowState
 import com.yehor.finora.ui.operations.SplitShelfRow
 import com.yehor.finora.ui.operations.TagsShelfRow
-import com.yehor.finora.ui.operations.accountSupporting
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -98,9 +98,8 @@ internal fun GuideScene.ExpenseDetailsCard(
 ) {
     val symbols = sampleSymbols()
     val balance = money(CARD_BALANCE)
-    val (supporting, isError) = accountSupporting(archived = false, balance, after?.let { money(it) }, symbols)
     GroupedCard(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        AccountShelfRow(stringResource(R.string.transaction_form_account), account, balance, symbols, supporting, isError, {})
+        AccountShelfRow(stringResource(R.string.transaction_form_account), account, balance, symbols, after?.let { money(it) }, {})
         FinoraDivider(start = ListRowIconInset, end = ListRowInset)
         Box(Modifier.anchor(EXPENSE_CATEGORY_ANCHOR)) {
             CategoryShelfRow(
@@ -123,7 +122,7 @@ internal fun GuideScene.ExpenseDetailsCard(
             onChange = {},
         )
         FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-        TagsShelfRow(listOfNotNull(tag).map { sampleTag(TAG_ID, it) }, setOf(TAG_ID), emptyList(), {}, {}, {})
+        TagsShelfRow(FormTags(listOfNotNull(tag).map { sampleTag(TAG_ID, it) }, setOf(TAG_ID)), editing = false, onEditingChange = {})
         if (split != SplitRowState.Hidden) {
             FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             Box(Modifier.anchor(EXPENSE_SPLIT_ANCHOR)) {

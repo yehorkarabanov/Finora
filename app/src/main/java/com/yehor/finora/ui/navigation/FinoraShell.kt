@@ -1,6 +1,5 @@
 package com.yehor.finora.ui.navigation
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -25,8 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
@@ -37,17 +34,32 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.entryProvider
+import com.yehor.finora.designsystem.component.navigation.watchesFingers
+import com.yehor.finora.domain.operation.RepeatSource
+import com.yehor.finora.ui.common.transactionLine
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.component.input.LocalDayMarks
+import com.yehor.finora.designsystem.component.layout.BlurScope
+import com.yehor.finora.designsystem.component.layout.TouchGlowArea
+import com.yehor.finora.designsystem.component.layout.blurSource
+import com.yehor.finora.designsystem.component.layout.fadeIntoPage
+import com.yehor.finora.designsystem.component.layout.pageBackground
+import com.yehor.finora.designsystem.component.navigation.BarState
+import com.yehor.finora.designsystem.component.navigation.barRoom
+import com.yehor.finora.designsystem.component.navigation.leavesHeldBar
+import com.yehor.finora.designsystem.component.navigation.rememberBarState
+import com.yehor.finora.designsystem.component.navigation.underBar
+import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.domain.dataio.ImportOutcome
 import com.yehor.finora.designsystem.component.display.FinoraSnackbarHost
 import com.yehor.finora.designsystem.component.navigation.AddFab
 import com.yehor.finora.designsystem.component.navigation.FabMode
 import com.yehor.finora.designsystem.component.navigation.FabScroll
 import com.yehor.finora.designsystem.component.navigation.FinoraNavBar
-import com.yehor.finora.designsystem.component.navigation.NavBarItem
 import com.yehor.finora.designsystem.gesture.SwipeDirection
 import com.yehor.finora.designsystem.gesture.horizontalSwipe
+import com.yehor.finora.ui.analytics.rememberDayMarks
 import com.yehor.finora.ui.data.CloudRestoreFailedDialog
 import com.yehor.finora.ui.navigation.entries.accountsEntries
 import com.yehor.finora.ui.navigation.entries.guideEntries
@@ -73,6 +85,11 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
     val fabRegistration = fabController.registrationFor(navigator.currentTab)
     var showMore by remember { mutableStateOf(false) }
     val welcome = rememberWelcomeHost(navigator)
+    val bar = rememberBarState()
+    LaunchedEffect(navigator.currentTab, navigator.currentRoute) { bar.startOver() }
+    val canTransfer by shellViewModel.canTransfer.collectAsStateWithLifecycle()
+    val lastOperation by shellViewModel.lastOperation.collectAsStateWithLifecycle()
+    val today by shellViewModel.today.collectAsStateWithLifecycle()
 
     val outcome = shellViewModel.restoreOutcome
     val accounts = outcome?.summary?.accounts ?: 0
@@ -120,68 +137,77 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
     CompositionLocalProvider(
         LocalShellFab provides fabController,
         LocalOpenMore provides { showMore = true },
+        LocalDayMarks provides rememberDayMarks(),
         welcome.nora,
     ) {
-        Box(Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .then(welcome.coversBelow)) {
-            // While the bar is visible, screens draw edge to edge so content scrolls behind it; they keep
-            // their last rows clear through LocalShellBottomPadding. The system nav inset is consumed here
-            // (it is part of that padding), so a screen's Scaffold doesn't add it a second time.
-            val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-            val shellBottom = if (showBottomBar) navInset + ShellContentBottomPaddingDp.dp else 0.dp
-            val haptics = LocalHapticFeedback.current
-            fun swipe(direction: SwipeDirection) {
-                if (navigator.swipeTab(direction)) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-            }
-            val contentModifier = (if (showBottomBar) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)
-                .horizontalSwipe(
-                    onPrevious = { swipe(SwipeDirection.PREVIOUS) },
-                    onNext = { swipe(SwipeDirection.NEXT) },
-                    enabled = navigator.isAtTabRoot,
-                    hasPrevious = navigator.currentTab.neighbour(SwipeDirection.PREVIOUS) != null,
-                    hasNext = navigator.currentTab.neighbour(SwipeDirection.NEXT) != null,
-                )
-            CompositionLocalProvider(LocalShellBottomPadding provides shellBottom) {
-                FinoraNavDisplay(navigator, entries, contentModifier)
-            }
+        TouchGlowArea(enabled = navigator.isAtTabRoot) {
+            BlurScope {
+                Box(Modifier
+                    .fillMaxSize()
+                    .watchesFingers(bar)
+                    .pageBackground()
+                    .then(welcome.coversBelow)) {
+                    // While the bar is visible, screens draw edge to edge so content scrolls behind it; they keep
+                    // their last rows clear through LocalShellBottomPadding. The system nav inset is consumed here
+                    // (it is part of that padding), so a screen's Scaffold doesn't add it a second time.
+                    val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                    val shellBottom = if (showBottomBar) navInset + MaterialTheme.barRoom.content else 0.dp
+                    val haptics = LocalHapticFeedback.current
+                    fun swipe(direction: SwipeDirection) {
+                        if (navigator.swipeTab(direction)) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                    }
+                    val contentModifier = (if (showBottomBar) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)
+                        .horizontalSwipe(
+                            onPrevious = { swipe(SwipeDirection.PREVIOUS) },
+                            onNext = { swipe(SwipeDirection.NEXT) },
+                            enabled = navigator.isAtTabRoot,
+                            hasPrevious = navigator.currentTab.neighbour(SwipeDirection.PREVIOUS) != null,
+                            hasNext = navigator.currentTab.neighbour(SwipeDirection.NEXT) != null,
+                        )
+                    CompositionLocalProvider(LocalShellBottomPadding provides shellBottom) {
+                        FinoraNavDisplay(navigator, entries, Modifier.blurSource().underBar(bar).then(contentModifier))
+                    }
 
-            if (showBottomBar) {
-                BottomFade(Modifier.align(Alignment.BottomCenter))
-                FinoraNavBar(
-                    items = navBarItems(),
-                    selectedIndex = navigator.currentTab.ordinal,
-                    // Another tab shows its history as it was left; the current tab resets to its root.
-                    onSelect = { index -> navigator.selectTab(Tab.entries[index]) },
-                    onLongSelect = { index -> navigator.quickAction(Tab.entries[index]) },
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                )
-                ShellFabHost(fabRegistration)
+                    if (showBottomBar) {
+                        BottomFade(Modifier.align(Alignment.BottomCenter))
+                        FinoraNavBar(
+                            items = navBarItems(tabActions(navigator, canTransfer, lastOperation?.let { RepeatOffer(RepeatSource(it.id, it.type), transactionLine(it)) }, today)),
+                            selectedIndex = navigator.currentTab.ordinal,
+                            // Another tab shows its history as it was left; the current tab resets to its root.
+                            onSelect = { index -> navigator.selectTab(Tab.entries[index]) },
+                            onLongSelect = { index -> navigator.quickAction(Tab.entries[index]) },
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                            state = bar,
+                        )
+                        ShellFabHost(fabRegistration, bar)
+                    }
+
+                    // In the snackbar's place, so it never covers the bar or the FAB; under the snackbar when both are there.
+                    PaymentPopup(
+                        route = navigator.currentRoute,
+                        snackbarHostState = snackbarHostState,
+                        onOpen = { navigator.navigate(it.formRoute()) },
+                        onOpenAll = { navigator.navigate(PaymentSuggestions) },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .navigationBarsPadding()
+                            .padding(bottom = shellSnackbarBottom(fabBound = fabRegistration != null))
+                            .leavesHeldBar(bar),
+                    )
+
+                    // Drawn after the FAB host so it stays on top; lifted over the FAB while a screen binds one.
+                    FinoraSnackbarHost(
+                        snackbarHostState,
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .navigationBarsPadding()
+                            .padding(
+                                bottom = if (showBottomBar) shellSnackbarBottom(fabBound = fabRegistration != null) else 0.dp,
+                            )
+                            .leavesHeldBar(bar),
+                    )
+                }
             }
-
-            // In the snackbar's place, so it never covers the bar or the FAB; under the snackbar when both are there.
-            PaymentPopup(
-                route = navigator.currentRoute,
-                snackbarHostState = snackbarHostState,
-                onOpen = { navigator.navigate(it.formRoute()) },
-                onOpenAll = { navigator.navigate(PaymentSuggestions) },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(bottom = shellSnackbarBottom(fabBound = fabRegistration != null)),
-            )
-
-            // Drawn after the FAB host so it stays on top; lifted over the FAB while a screen binds one.
-            FinoraSnackbarHost(
-                snackbarHostState,
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(
-                        bottom = if (showBottomBar) shellSnackbarBottom(fabBound = fabRegistration != null) else 0.dp,
-                    ),
-            )
         }
 
         if (showMore) {
@@ -220,32 +246,20 @@ private fun finoraEntries(
         eventsEntries(navigator)
     }
 
-/** The scrim starts just above the floating bar. */
-private val FadeHeight = 96.dp
-
 /**
  * A light scrim under the floating bar: content scrolling behind it dims a little, so the bar's edge
  * stays readable over a busy row, while the page stays visible around the pill.
  */
 @Composable
 private fun BottomFade(modifier: Modifier = Modifier) {
-    val background = MaterialTheme.colorScheme.background
     val inset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Box(
         modifier
             .fillMaxWidth()
-            .height(FadeHeight + inset)
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        Color.Transparent,
-                        background.copy(alpha = FinoraAlpha.MUTED)
-                    )
-                )
-            ),
+            .height(Dimens.Navigation.FadeHeight + inset)
+            .fadeIntoPage(),
     )
 }
-
 
 /** How long a left tab's FAB stays shown while the new tab's screen may still bind its own. */
 private const val BIND_GRACE_MS = 150L
@@ -255,7 +269,7 @@ private const val HIDE_ANIMATION_MS = 500L
 
 /** Renders the FAB registered by the current screen; owns the speed-dial expanded state and scroll-driven mode. */
 @Composable
-private fun ShellFabHost(current: ShellFabRegistration?) {
+private fun ShellFabHost(current: ShellFabRegistration?, bar: BarState) {
     // On a tab switch the new tab is current a few frames before its screen binds. The last FAB stays as it is
     // for that gap, so a tab with its own FAB swaps it in place; a tab that binds none (Home) sees it slide
     // out after the gap, then it leaves composition.
@@ -311,17 +325,6 @@ private fun ShellFabHost(current: ShellFabRegistration?) {
         speedDial = dial,
         onLongClick = registration.onLongClick?.let { lc -> { expanded = false; lc() } },
         longClickLabel = registration.onLongClick?.let { stringResource(R.string.fab_repeat_last) },
-    )
-}
-
-/** The tabs as the bottom bar shows them. */
-@Composable
-internal fun navBarItems(): List<NavBarItem> = Tab.entries.map {
-    NavBarItem(
-        stringResource(it.shortLabel),
-        stringResource(it.label),
-        it.icon,
-        it.selectedIcon,
-        longClickLabel = stringResource(it.quickActionLabel),
+        bar = bar,
     )
 }

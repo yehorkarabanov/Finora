@@ -155,7 +155,7 @@ private fun SplitPreview(dark: Boolean, euro: Boolean = false, editing: Long? = 
 
 @Preview(name = "Split · light", widthDp = 380, heightDp = 760)
 @Composable
-private fun SplitLightPreview() = SplitPreview(dark = false)
+internal fun SplitLightPreview() = SplitPreview(dark = false)
 
 @Preview(name = "Split, keypad · dark", widthDp = 380, heightDp = 760)
 @Composable
@@ -167,4 +167,4 @@ private fun SplitEuroDarkPreview() = SplitPreview(dark = true, euro = true, edit
 
 @Preview(name = "Split, other currency · light", widthDp = 380, heightDp = 760)
 @Composable
-private fun SplitEuroLightPreview() = SplitPreview(dark = false, euro = true)
+internal fun SplitEuroLightPreview() = SplitPreview(dark = false, euro = true)

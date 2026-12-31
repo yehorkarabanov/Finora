@@ -1,7 +1,7 @@
 package com.yehor.finora.ui.analytics
 
+import com.yehor.finora.ui.navigation.MonthRequestEffect
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,7 +11,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,8 +20,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.layout.pageBackground
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.domain.money.AmountSigns
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.money.shownAmount
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.ui.guide.PageGuide
@@ -48,11 +50,13 @@ fun StatisticsScreen(
     listState: LazyListState = rememberLazyListState(),
     // Long press on the Statistics tab: opens the period sheet. Null when this is not the tab root.
     periodPickerEvents: ReceiveChannel<Unit>? = null,
+    monthRequests: ReceiveChannel<Int>? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val trend by viewModel.trend.collectAsStateWithLifecycle()
     var periodPicker by rememberSaveable { mutableStateOf(false) }
     QuickActionEffect(periodPickerEvents) { periodPicker = true }
+    MonthRequestEffect(monthRequests, listState, viewModel::showMonth)
     StatisticsBody(state, trend, viewModel, actions, onBack, listState, periodPicker) { periodPicker = it }
 }
 
@@ -77,11 +81,12 @@ private fun StatisticsBody(
 
     Box(Modifier
         .fillMaxSize()
-        .background(MaterialTheme.colorScheme.background)
+        .pageBackground()
         .statusBarsPadding()) {
         if ((state.loading || env == null) || scope == null) return@Box
         // Accounts already lists accounts, so it has no account filter; the top bar keeps the button's room.
         val hasOptions = controls.tab != StatsTab.ACCOUNTS
+        val inWidgets = statsInWidgets
         LazyColumn(
             Modifier.fillMaxSize(),
             state = listState,
@@ -108,10 +113,15 @@ private fun StatisticsBody(
                 item(key = "note") { ConversionNote(state.conversion, scope) }
             }
             when (val content = state.content) {
-                is StatsContent.Flows -> flowItems(content.tab, trend, state, vm, actions)
-                is StatsContent.Tags -> tagDetailItems(content.tab, state, vm, actions)
+                is StatsContent.Flows -> flowItems(content.tab, trend, state, vm, actions, inWidgets)
+                is StatsContent.Tags -> tagDetailItems(content.tab, state, vm, actions, inWidgets)
                 is StatsContent.TagRanking -> tagRankingItems(content, state, vm)
-                is StatsContent.Accounts -> accountItems(content.rows, env.layout, actions.onOpenAccountAnalytics)
+                is StatsContent.Accounts -> {
+                    if (inWidgets && content.rows.size > 1) {
+                        item(key = "accounts_total") { AccountsTotalCard(content.total, stepperName(env.periodState, env.period, env.today)) }
+                    }
+                    accountItems(content.rows, env.layout, inWidgets, actions.onOpenAccountAnalytics)
+                }
                 null -> Unit
             }
         }
@@ -181,6 +191,7 @@ private fun LazyListScope.flowItems(
     state: StatisticsUiState,
     vm: StatisticsViewModel,
     actions: StatisticsActions,
+    inWidgets: Boolean,
 ) {
     val report = tab.report
     val env = state.env ?: return
@@ -206,8 +217,10 @@ private fun LazyListScope.flowItems(
             onPreview = vm::previewWindow,
             onCommit = vm::commitWindow,
             onOpenBucket = { t, bucket -> actions.onOpenTransactions(AnalyticsFilters.bucket(t.base, t.measure, bucket)) },
+            showAverage = !inWidgets,
         )
     }
+    if (inWidgets) item(key = "tiles") { StatsTiles(trend, env.today) }
     item(key = "categories") {
         CategoryCard(
             report = report.category,
@@ -218,6 +231,7 @@ private fun LazyListScope.flowItems(
             onEnter = vm::enter,
             onBack = { vm.back(it) },
             onOpen = actions.onOpenTransactions,
+            brief = inWidgets,
         )
     }
     val type = setOf(report.measure.operationType())
@@ -245,4 +259,4 @@ private fun LazyListScope.flowItems(
     }
 }
 
-fun signedMoney(money: Money): String = if (money.amountMinor > 0) "+${money.format()}" else money.format()
+fun signedMoney(money: Money): String = shownAmount(money.amountMinor, money.currency, AmountSigns.Both)

@@ -6,6 +6,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,10 +21,10 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -31,15 +32,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,33 +64,39 @@ import com.yehor.finora.designsystem.component.dialog.DialogSurface
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.component.display.EmptyState
 import com.yehor.finora.designsystem.component.input.SegmentedPill
+import com.yehor.finora.designsystem.component.layout.PageScaffold
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.ListRowInset
+import com.yehor.finora.designsystem.component.list.PartingCard
 import com.yehor.finora.designsystem.component.list.ReorderDragArea
 import com.yehor.finora.designsystem.component.list.ReorderHandle
 import com.yehor.finora.designsystem.component.list.ReorderableColumn
 import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SelectableRow
+import com.yehor.finora.designsystem.component.list.ThreadedRow
+import com.yehor.finora.designsystem.component.list.threadsOf
 import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.component.menu.MoreMenuButton
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.pageGap
+import com.yehor.finora.designsystem.theme.widgets
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.category.CategoryNode
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.category.SiblingGroup
 import com.yehor.finora.domain.model.CategoryType
-import com.yehor.finora.ui.common.CategoryLevelIndent
 import com.yehor.finora.ui.common.CategoryPickerModel
 import com.yehor.finora.ui.common.CategoryTreePicker
 import com.yehor.finora.ui.common.ColorPalette
@@ -118,13 +131,15 @@ fun CategoriesScreen(
     viewModel: CategoriesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // Where an open category is a card of its own, there is one at a time. While the order is changed, any number.
+    val oneOpen = MaterialTheme.widgets && !state.reordering
     var pickOther by rememberSaveable { mutableStateOf(false) }
 
     CategoriesContent(
         state = state,
         onBack = onBack,
         onType = viewModel::onType,
-        onToggle = viewModel::toggle,
+        onToggle = { viewModel.toggle(it, alone = oneOpen) },
         onAdd = onAdd,
         onEdit = onEdit,
         onDelete = viewModel::requestDelete,
@@ -183,14 +198,14 @@ internal fun CategoriesContent(
     val groups = remember(fullRows) { CategoryListLogic.groups(fullRows) }
     val reduceMotion = rememberReduceMotion()
     val listState = rememberLazyListState()
+    val place = remember(listState) { ListPlace(listState) }
 
     // The order is written once: on Done, on back, or when the screen leaves (a no-op outside the mode).
     val finishReorder by rememberUpdatedState(onFinishReorder)
     BackHandler(enabled = state.reordering) { finishReorder() }
     DisposableEffect(Unit) { onDispose { finishReorder() } }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+    PageScaffold(
         topBar = {
             Column {
                 // In the mode the back arrow ends it and stays, like system back (BackHandler above).
@@ -208,13 +223,16 @@ internal fun CategoriesContent(
             }
         },
     ) { padding ->
+        val inWidgets = MaterialTheme.widgets
         LazyColumn(
             Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding)
+                .onPlaced { place.coordinates = it },
             state = listState,
+            userScrollEnabled = !(inWidgets && groups.isEmpty()),
             contentPadding = PaddingValues(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = shellBottomPadding + FinoraSpacing.lg),
-            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(pageGap),
         ) {
             item(key = "tabs") {
                 SegmentedPill(
@@ -229,7 +247,13 @@ internal fun CategoriesContent(
                         icon = AppIcons.Category,
                         title = stringResource(R.string.categories_empty),
                         body = stringResource(R.string.category_empty_hint),
-                        modifier = Modifier.fillParentMaxHeight(0.75f),
+                        // On widgets the button is at the bottom of the page: all of it but the tabs above.
+                        modifier = if (inWidgets) {
+                            Modifier.fillParentMaxHeight().padding(bottom = FinoraSize.touch + pageGap)
+                        } else {
+                            Modifier.fillParentMaxHeight(0.75f)
+                        },
+                        inset = PaddingValues(if (inWidgets) 0.dp else FinoraSpacing.xl),
                         // The mode hides Add (top bar too): no entry to the form mid-reorder.
                         actionLabel = if (state.reordering) null else stringResource(R.string.categories_add),
                         onAction = if (state.reordering) null else ({ onAdd(state.type, null) }),
@@ -237,50 +261,56 @@ internal fun CategoriesContent(
                 }
             } else {
                 item(key = "tree") {
-                    GroupedCard {
-                        if (state.reordering) {
+                    if (state.reordering) {
+                        GroupedCard {
                             CategoryReorderTree(
                                 nodes = state.tree.rootsOf(state.type),
                                 group = SiblingGroup(state.type, null),
-                                level = 0,
+                                threads = emptyList(),
                                 expanded = state.expanded,
                                 listState = listState,
                                 onToggle = onToggle,
                                 onMove = onMove,
                             )
-                        } else {
-                            groups.forEachIndexed { groupIndex, group ->
-                                if (groupIndex > 0) {
-                                    FinoraDivider(start = ListRowInset, end = ListRowInset)
-                                }
-                                group.forEach { row ->
-                                    // Keyed by id: expanding a parent inserts rows without re-running (or
-                                    // handing their menu/chevron state to) every row below it.
-                                    key(row.category.id) {
-                                        val content: @Composable () -> Unit = {
-                                            CategoryListRow(
-                                                row = row,
-                                                subcategories = state.tree.node(row.category.id)?.children?.size ?: 0,
-                                                onToggle = { onToggle(row.category.id) },
-                                                onAddChild = { onAdd(row.category.type, row.category.id) },
-                                                onEdit = { onEdit(row.category.id) },
-                                                onDelete = { onDelete(row.category.id) },
-                                            )
-                                        }
-                                        if (row.level == 0) {
-                                            content()
-                                        } else {
-                                            // A child row opens and shuts in place with its parent; a collapsed one
-                                            // composes nothing.
-                                            AnimatedVisibility(
-                                                visible = row.category.id in shown,
-                                                enter = FinoraMotion.expandIn(reduceMotion),
-                                                exit = FinoraMotion.collapseOut(reduceMotion),
-                                            ) { content() }
-                                        }
+                        }
+                    } else {
+                        // Keyed by id: expanding a parent opens its rows without re-running (or handing their
+                        // menu/chevron state to) every row below it.
+                        PartingCard(groups, key = { it.first().category.id }, open = { it.first().isOpen }) { group ->
+                            val threads = remember(group) { threadsOf(group.map { it.level }) }
+                            group.forEachIndexed { rowIndex, row ->
+                                key(row.category.id) {
+                                    val content: @Composable () -> Unit = {
+                                        CategoryListRow(
+                                            row = row,
+                                            threads = threads[rowIndex],
+                                            subcategories = state.tree.node(row.category.id)?.children?.size ?: 0,
+                                            onToggle = { onToggle(row.category.id) },
+                                            onAddChild = { onAdd(row.category.type, row.category.id) },
+                                            onEdit = { onEdit(row.category.id) },
+                                            onDelete = { onDelete(row.category.id) },
+                                            modifier = Modifier.staysInSight(row.isOpen, place),
+                                        )
+                                    }
+                                    if (row.level == 0) {
+                                        content()
+                                    } else {
+                                        // A child row opens and shuts in place with its parent; a collapsed one
+                                        // composes nothing.
+                                        AnimatedVisibility(
+                                            visible = row.category.id in shown,
+                                            enter = FinoraMotion.expandIn(reduceMotion),
+                                            exit = FinoraMotion.collapseOut(reduceMotion),
+                                        ) { content() }
                                     }
                                 }
                             }
+                            val parent = group.first()
+                            AnimatedVisibility(
+                                visible = parent.isOpen,
+                                enter = FinoraMotion.expandIn(reduceMotion),
+                                exit = FinoraMotion.collapseOut(reduceMotion),
+                            ) { AddSubcategoryRow(parent.category.name) { onAdd(parent.category.type, parent.category.id) } }
                         }
                     }
                 }
@@ -289,41 +319,102 @@ internal fun CategoriesContent(
     }
 }
 
+/** The row is open and has something to show. */
+private val PickerRow.isOpen: Boolean get() = hasChildren && expanded
+
+/** Where the list is on the screen, for the rows that must not go over its top. */
+private class ListPlace(val state: LazyListState) {
+    var coordinates: LayoutCoordinates? = null
+}
+
+/**
+ * Opening a row can shut a long one above it, and all below moves up. While that lasts, the row that was [opened] does not
+ * go over the top of the [list].
+ */
+@Composable
+private fun Modifier.staysInSight(opened: Boolean, list: ListPlace): Modifier {
+    if (!MaterialTheme.widgets) return this
+    val row = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    var wasOpen by remember { mutableStateOf(opened) }
+    LaunchedEffect(opened) {
+        val justOpened = opened && !wasOpen
+        wasOpen = opened
+        if (!justOpened) return@LaunchedEffect
+        val from = withFrameMillis { it }
+        while (withFrameMillis { it } - from < SHUTTING_MS) {
+            val here = row[0]?.takeIf { it.isAttached } ?: continue
+            val top = list.coordinates?.takeIf { it.isAttached }?.localPositionOf(here, Offset.Zero)?.y ?: continue
+            if (top < 0f && !list.state.isScrollInProgress) list.state.scroll { scrollBy(top) }
+        }
+    }
+    return onPlaced { row[0] = it }
+}
+
+/** Longer than a row takes to shut ([FinoraMotion.collapseOut]). */
+private const val SHUTTING_MS = 600L
+
+/** The last row of an open category, where it is a card of its own: one more inside it. */
+@Composable
+internal fun AddSubcategoryRow(parent: String, onClick: () -> Unit) {
+    if (!MaterialTheme.widgets) return
+    val whole = stringResource(R.string.category_add_subcategory_to, parent)
+    ThreadedRow(listOf(false), tied = false) {
+        ListRow(
+            icon = {
+                Box(Modifier.size(badgeSize(1)), contentAlignment = Alignment.Center) {
+                    Icon(AppIcons.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(IconSize.Small))
+                }
+            },
+            title = stringResource(R.string.category_subcategory),
+            subtitle = null,
+            trailing = {},
+            modifier = Modifier.semantics { contentDescription = whole },
+            onClick = onClick,
+            role = Role.Button,
+            titleColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
 @Composable
 internal fun CategoryListRow(
     row: PickerRow,
+    threads: List<Boolean>,
     subcategories: Int,
     onToggle: () -> Unit,
     onAddChild: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val c = row.category
-    ListRow(
-        icon = { IconBadge(c.icon, c.color, ColorPalette.defaultFor(c.type), size = badgeSize(row.level)) },
-        title = c.name,
-        subtitle = if (subcategories > 0) {
-            pluralStringResource(R.plurals.filter_subcategories_count, subcategories, subcategories)
-        } else {
-            null
-        },
-        trailing = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (row.hasChildren) ExpandChevron(row.expanded, onToggle)
-                MoreMenuButton(
-                    buildList {
-                        if (CategoryFormLogic.canAddSubcategory(row.level)) {
-                            add(MenuAction(stringResource(R.string.category_add_subcategory), AppIcons.Add, onAddChild))
-                        }
-                        add(MenuAction(stringResource(R.string.action_edit), AppIcons.Edit, onEdit))
-                        add(MenuAction(stringResource(R.string.action_delete), AppIcons.Delete, onDelete, destructive = true))
-                    },
-                )
-            }
-        },
-        modifier = Modifier.padding(start = CategoryLevelIndent * row.level),
-        onClick = onEdit,
-    )
+    // The card shows what belongs together; a thread would say it twice.
+    ThreadedRow(threads, modifier, tied = false) {
+        ListRow(
+            icon = { IconBadge(c.icon, c.color, ColorPalette.defaultFor(c.type), size = badgeSize(row.level)) },
+            title = c.name,
+            subtitle = if (subcategories > 0) {
+                pluralStringResource(R.plurals.filter_subcategories_count, subcategories, subcategories)
+            } else {
+                null
+            },
+            trailing = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (row.hasChildren) ExpandChevron(row.expanded, onToggle)
+                    MoreMenuButton(
+                        buildList {
+                            if (CategoryFormLogic.canAddSubcategory(row.level)) {
+                                add(MenuAction(stringResource(R.string.category_add_subcategory), AppIcons.Add, onAddChild))
+                            }
+                            add(MenuAction(stringResource(R.string.action_edit), AppIcons.Edit, onEdit))
+                            add(MenuAction(stringResource(R.string.action_delete), AppIcons.Delete, onDelete, destructive = true))
+                        },
+                    )
+                }
+            },
+            onClick = onEdit,
+        )
+    }
 }
 
 /** Edit-mode tree: one [ReorderableColumn] per sibling group, the children's column beside its parent's row. */
@@ -331,7 +422,7 @@ internal fun CategoryListRow(
 private fun CategoryReorderTree(
     nodes: List<CategoryNode>,
     group: SiblingGroup,
-    level: Int,
+    threads: List<Boolean>,
     expanded: Set<Long>,
     listState: LazyListState,
     onToggle: (Long) -> Unit,
@@ -348,11 +439,12 @@ private fun CategoryReorderTree(
         dragArea = ReorderDragArea.Row,
         scrollState = listState,
     ) { node, index, _ ->
+        val own = if (group.parentId == null) emptyList() else threads + (index < nodes.lastIndex)
         val id = node.category.id
         val hasChildren = node.children.isNotEmpty()
         val open = hasChildren && id in expanded
         Column {
-            if (level == 0 && index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
+            if (own.isEmpty() && index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
             // The chevron's own node is cleared, so the merged row carries expand / collapse.
             val toggle = if (hasChildren) {
                 listOf(CustomAccessibilityAction(if (open) collapseLabel else expandLabel) { onToggle(id); true })
@@ -361,14 +453,14 @@ private fun CategoryReorderTree(
             }
             CategoryReorderRow(
                 node = node,
-                level = level,
+                threads = own,
                 expanded = open,
                 onToggle = { onToggle(id) },
                 modifier = Modifier.reorderRow(toggle),
                 handleModifier = Modifier.dragHandle(),
             )
             if (open) {
-                CategoryReorderTree(node.children, SiblingGroup(group.type, id), level + 1, expanded, listState, onToggle, onMove)
+                CategoryReorderTree(node.children, SiblingGroup(group.type, id), own, expanded, listState, onToggle, onMove)
             }
         }
     }
@@ -378,34 +470,35 @@ private fun CategoryReorderTree(
 @Composable
 private fun CategoryReorderRow(
     node: CategoryNode,
-    level: Int,
+    threads: List<Boolean>,
     expanded: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier,
     handleModifier: Modifier,
 ) {
     val c = node.category
-    Row(
-        modifier
-            .padding(start = CategoryLevelIndent * level)
-            .heightIn(min = FinoraSize.row)
-            .fillMaxWidth()
-            .padding(start = FinoraSpacing.md, end = FinoraSpacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
-    ) {
-        IconBadge(c.icon, c.color, ColorPalette.defaultFor(c.type), size = badgeSize(level))
-        Text(
-            c.name,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (node.children.isNotEmpty()) ExpandChevron(expanded, onToggle, Modifier.clearAndSetSemantics {})
-            ReorderHandle(handleModifier)
+    ThreadedRow(threads, modifier, tied = false) {
+        Row(
+            Modifier
+                .heightIn(min = FinoraSize.row)
+                .fillMaxWidth()
+                .padding(start = FinoraSpacing.md, end = FinoraSpacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
+        ) {
+            IconBadge(c.icon, c.color, ColorPalette.defaultFor(c.type), size = badgeSize(threads.size))
+            Text(
+                c.name,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (node.children.isNotEmpty()) ExpandChevron(expanded, onToggle, Modifier.clearAndSetSemantics {})
+                ReorderHandle(handleModifier)
+            }
         }
     }
 }
@@ -562,9 +655,6 @@ internal fun DeleteDialogBody(
     }
 }
 
-/** Moves the icon down to the middle of the first text line. */
-private val ImpactIconDrop = 2.dp
-
 @Composable
 private fun ImpactLine(icon: ImageVector, text: String) {
     Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
@@ -573,7 +663,7 @@ private fun ImpactLine(icon: ImageVector, text: String) {
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
-                .offset(y = ImpactIconDrop)
+                .offset(y = Dimens.Categories.ImpactIconDrop)
                 .size(IconSize.Small),
         )
         Text(text, style = MaterialTheme.typography.bodyMedium)
@@ -596,7 +686,7 @@ private fun TargetOption(label: String, selected: Boolean, onClick: () -> Unit) 
 private fun previewCategory(id: Long, name: String, icon: String, parent: Long? = null, type: CategoryType = CategoryType.EXPENSE) =
     Category(id, name, icon, null, type, parent, 0)
 
-private fun previewState(empty: Boolean = false, reordering: Boolean = false): CategoriesUiState {
+private fun previewState(empty: Boolean = false, reordering: Boolean = false, open: Set<Long> = setOf(1L)): CategoriesUiState {
     val tree = CategoryTree(
         if (empty) {
             emptyList()
@@ -607,29 +697,37 @@ private fun previewState(empty: Boolean = false, reordering: Boolean = false): C
                 previewCategory(3, "Cafes", "coffee", 1),
                 previewCategory(4, "Transport", "directions_bus"),
                 previewCategory(5, "Home", "home"),
-            )
+            ) + if (open == setOf(1L)) {
+                emptyList()
+            } else {
+                listOf(
+                    previewCategory(6, "Public transport", "bus", 4),
+                    previewCategory(7, "Season tickets", "ticket", 6),
+                    previewCategory(8, "Taxi", "taxi", 4),
+                )
+            }
         },
     )
     return CategoriesUiState(
         tree = tree,
         type = CategoryType.EXPENSE,
-        rows = CategoryPickerModel.rows(tree, CategoryType.EXPENSE, PickerMode.Assign(), setOf(1L), query = ""),
+        rows = CategoryPickerModel.rows(tree, CategoryType.EXPENSE, PickerMode.Assign(), open, query = ""),
         reordering = reordering,
-        expanded = setOf(1L),
+        expanded = open,
         canReorder = !empty,
     )
 }
 
 @Composable
-private fun CategoriesPreview(dark: Boolean, empty: Boolean, reordering: Boolean = false) {
+private fun CategoriesPreview(dark: Boolean, empty: Boolean = false, reordering: Boolean = false, open: Set<Long> = setOf(1L)) {
     PreviewTheme(dark) {
-        CategoriesContent(previewState(empty, reordering), {}, {}, {}, { _, _ -> }, {}, {})
+        CategoriesContent(previewState(empty, reordering, open), {}, {}, {}, { _, _ -> }, {}, {})
     }
 }
 
 @Preview(showBackground = true, heightDp = 640, name = "Categories light")
 @Composable
-private fun CategoriesPreviewLight() = CategoriesPreview(dark = false, empty = false)
+internal fun CategoriesPreviewLight() = CategoriesPreview(dark = false, empty = false)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 640, name = "Categories dark")
 @Composable
@@ -637,7 +735,7 @@ private fun CategoriesPreviewDark() = CategoriesPreview(dark = true, empty = fal
 
 @Preview(showBackground = true, heightDp = 480, name = "Categories empty light")
 @Composable
-private fun CategoriesEmptyPreviewLight() = CategoriesPreview(dark = false, empty = true)
+internal fun CategoriesEmptyPreviewLight() = CategoriesPreview(dark = false, empty = true)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 480, name = "Categories empty dark")
 @Composable
@@ -645,11 +743,35 @@ private fun CategoriesEmptyPreviewDark() = CategoriesPreview(dark = true, empty 
 
 @Preview(showBackground = true, heightDp = 640, name = "Categories reorder light")
 @Composable
-private fun CategoriesReorderLightPreview() = CategoriesPreview(dark = false, empty = false, reordering = true)
+internal fun CategoriesReorderLightPreview() = CategoriesPreview(dark = false, empty = false, reordering = true)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 640, name = "Categories reorder dark")
 @Composable
 private fun CategoriesReorderDarkPreview() = CategoriesPreview(dark = true, empty = false, reordering = true)
+
+@Preview(showBackground = true, heightDp = 640, name = "Categories Shut light")
+@Composable
+private fun CategoriesShutLightPreview() = CategoriesPreview(dark = false, open = emptySet())
+
+@Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 640, name = "Categories Shut dark")
+@Composable
+private fun CategoriesShutDarkPreview() = CategoriesPreview(dark = true, open = emptySet())
+
+@Preview(showBackground = true, heightDp = 640, name = "Categories MiddleOpen light")
+@Composable
+private fun CategoriesMiddleOpenLightPreview() = CategoriesPreview(dark = false, open = setOf(4L))
+
+@Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 640, name = "Categories MiddleOpen dark")
+@Composable
+private fun CategoriesMiddleOpenDarkPreview() = CategoriesPreview(dark = true, open = setOf(4L))
+
+@Preview(showBackground = true, heightDp = 640, name = "Categories ThreeLevels light")
+@Composable
+private fun CategoriesThreeLevelsLightPreview() = CategoriesPreview(dark = false, open = setOf(4L, 6L))
+
+@Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 640, name = "Categories ThreeLevels dark")
+@Composable
+private fun CategoriesThreeLevelsDarkPreview() = CategoriesPreview(dark = true, open = setOf(4L, 6L))
 
 @Composable
 private fun DeletePreview(dark: Boolean) {
@@ -670,7 +792,7 @@ private fun DeletePreview(dark: Boolean) {
 
 @Preview(showBackground = true, name = "Delete light")
 @Composable
-private fun DeletePreviewLight() = DeletePreview(dark = false)
+internal fun DeletePreviewLight() = DeletePreview(dark = false)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, name = "Delete dark")
 @Composable

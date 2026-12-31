@@ -57,7 +57,7 @@ private fun CloudRestoreFailedPreview(dark: Boolean) = PreviewTheme(dark) {
 
 @Preview(name = "Restore failed light", widthDp = 340)
 @Composable
-private fun CloudRestoreFailedLightPreview() = CloudRestoreFailedPreview(dark = false)
+internal fun CloudRestoreFailedLightPreview() = CloudRestoreFailedPreview(dark = false)
 
 @Preview(name = "Restore failed dark", widthDp = 340)
 @Composable

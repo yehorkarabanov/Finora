@@ -7,6 +7,7 @@ import androidx.paging.cachedIn
 import androidx.paging.insertSeparators
 import androidx.paging.map
 import com.yehor.finora.data.repo.AccountRepository
+import com.yehor.finora.data.repo.AnalyticsClock
 import com.yehor.finora.data.repo.CategoryRepository
 import com.yehor.finora.data.repo.RateRepository
 import com.yehor.finora.data.repo.SettingsRepository
@@ -35,6 +36,9 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
@@ -55,8 +59,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.ZoneId
 
 /** A row of the history list: a day header or a transaction. */
 sealed interface TransactionListRow {
@@ -92,6 +94,9 @@ data class TransactionsUiState(
     val firstDate: LocalDate? = null,
 )
 
+/** Totals of one [month], for the top of a list without a filter. [converted] is there when it has several currencies. */
+data class MonthSummary(val month: YearMonth, val summary: List<CurrencySummary>, val converted: ConvertedSummary?, val display: Currency)
+
 /** The list controls before a re-tap reset. [searchText] is the field as typed, which may be ahead of [filter]. */
 data class TransactionsSnapshot(
     val filter: TransactionFilter,
@@ -110,6 +115,7 @@ class TransactionsViewModel @AssistedInject constructor(
     tagRepository: TagRepository,
     rateRepository: RateRepository,
     settingsRepository: SettingsRepository,
+    clock: AnalyticsClock,
 ) : ViewModel(), ResettableTab {
     @AssistedFactory interface Factory : KeyedFactory<TransactionFilter, TransactionsViewModel>
 
@@ -166,6 +172,19 @@ class TransactionsViewModel @AssistedInject constructor(
     ) { s, table, display ->
         Triple(s, SummaryConversion.build(s, display.currency, table, System.currentTimeMillis()), display.currency)
     }
+
+    /** The month that is now, null until it is loaded; only a look that shows it collects it. */
+    val month: StateFlow<MonthSummary?> = combine(
+        clock.days().map { YearMonth.from(it) }.distinctUntilChanged().flatMapLatest { month ->
+            fun start(of: YearMonth) = of.atDay(1).atStartOfDay(clock.zone()).toInstant().toEpochMilli()
+            transactionRepository.observeSummary(TransactionFilter(from = start(month), toExclusive = start(month.plusMonths(1))))
+                .map { month to it }
+        },
+        rateRepository.observeTable(),
+        settingsRepository.displayCurrency,
+    ) { (month, summary), table, display ->
+        MonthSummary(month, summary, SummaryConversion.build(summary, display.currency, table, clock.now()), display.currency)
+    }.stateIn(viewModelScope, TabSharing, null)
 
     /** The newest repeatable operation, or null with no transactions; a long press on the add button repeats it. */
     val lastRepeatable: StateFlow<RepeatSource?> = transactionRepository.observeLastRepeatable()

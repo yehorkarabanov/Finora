@@ -4,7 +4,7 @@ How the in-app guide works and how to add to it. The look follows `ui-design-sys
 
 Nora, the girl from the app's icon, shows people around (#72). She has five places and stays out of the way in all of them:
 
-1. **Welcome** (`GuideWelcome`): full screen, once, on the first launch of an app without accounts. Hello, four steps, the first account. "Skip" is always there. Someone with accounts (an update, a restored backup) never sees it.
+1. **Welcome** (`GuideWelcome`): full screen, once, on the first launch of an app without accounts. Hello, who Nora should be and how the app should look, four steps, the first account. "Skip" is always there. Someone with accounts (an update, a restored backup) never sees it.
 2. **First steps** (`GuideHomeCard` on Home): once there is an account, record an expense; after that, see what else there is. One card with one button, gone as soon as it is done or closed.
 3. **Tips** (the same slot on Home): one at a time, at the moment it helps (the first debt, the tenth entry), never on the day another card was closed, never for a topic that was already opened. `GuideCards.pick` is the only place that decides. Someone who used the app before the guide gets one card that says it exists, and no tips; the offers on pages are for everybody.
 4. **Offers on pages** (`PageGuide`): the first time a page with a chapter is opened, a card under its title offers to explain it, in the place of Home's card. The cross closes it for this page, "Don't offer again" ends all of Nora's suggestions, Home's cards included, until the switch in the guide turns them back on. A page is wrapped in `GuidedPage(topic, navigate)` where it is an entry and has a `PageGuide()` under its title. Home has its cards instead, and forms get no offer: whoever opens one is in the middle of something.
@@ -13,6 +13,8 @@ Nora, the girl from the app's icon, shows people around (#72). She has five plac
 **A chapter** is a `GuideChapter`: the words are in `strings_guide.xml` (every language), the picture in one file under `ui/guide/scenes/`. `GuidePlayer` shows it: progress on top, the drawn phone, Nora in front of its corner, her bubble below, back and next. Nothing moves on by itself. The bubble has the height of the longest step, so the phone keeps its size.
 
 **The picture is live.** `PhoneFrame` lays real components out at 360 x 740dp and scales them, so a chapter always has the app's language, theme and current look; there are no screenshots to retake. Build pictures from the components the screen uses and from the kit (`SceneKit`, `Samples`, `SampleHome`, `SampleTabs`), never from copies.
+
+**Two layouts.** Home and Accounts are arranged differently in each look, and a scene never asks for the look: `HomePicture` (`DashboardScreen.kt`), `AccountsPicture` and `AccountsTotal` (`AccountsScreen.kt`) do. Where a gesture does something else, the step has a second text (`GuideStep.textWithActions`: a held tab that raises its actions). On the drawn phone the bars of the real one do not count (`LocalOnDrawnPhone`).
 
 **The picture is a function of step and beat.** A step lists its beats (`tap`, `hold`, `swipeLeft`, `keys`, `wait`); after each one `beat` goes up and the picture answers through `reached(step, beat)`. Nothing else may drive it: that is what makes going back, replaying, reduced motion (the finished picture at once) and the tests work. Elements the marker touches are marked with `Modifier.anchor(name)`; for a part of a component that cannot be marked, `StandIn` takes its place unseen.
 

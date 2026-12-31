@@ -1,6 +1,7 @@
 package com.yehor.finora.ui.split
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material3.MaterialTheme
@@ -9,6 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
@@ -18,6 +21,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -27,6 +31,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
@@ -38,12 +43,14 @@ import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yehor.finora.data.search.IcuNameMatcher
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.NewDebt
 import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.model.AccountStatus
+import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.rate.CurrencyPair
@@ -56,6 +63,7 @@ import com.yehor.finora.domain.split.SplitPerson
 import com.yehor.finora.ui.common.AccountPickerData
 import java.math.BigDecimal
 import java.time.LocalDate
+import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -75,6 +83,7 @@ class SplitSheetTest {
 
     private var result: Pair<SplitDraft?, List<NewDebt>>? = null
     private var dismissed = 0
+    private var style = StyleId.FINORA
 
     private fun debt(id: Long, name: String) =
         PickableAccount(Account(id, name, pln, AccountType.DEBT, "person", null, null, AccountStatus.ACTIVE, 0), false)
@@ -84,7 +93,7 @@ class SplitSheetTest {
 
     @Composable
     private fun Sheet(total: Money, initial: SplitDraft?, rates: RateTable, people: List<PickableAccount> = this.people) {
-        PreviewTheme(dark = false) {
+        PreviewTheme(dark = false, style = style) {
             SplitSheet(
                 total, initial, people,
                 AccountPickerData(AccountLayout(settledIds = setOf(3)), names = runBlocking { IcuNameMatcher(Dispatchers.Default).get() }),
@@ -183,6 +192,17 @@ class SplitSheetTest {
         text("My share").assertExists()
         done.performClick()
         rule.runOnIdle { assertEquals(ShareRule.percent("25"), result!!.first!!.people.first().rule) }
+    }
+
+    /** The line of dots over the bill must not take the room of the row that the keypad is about. */
+    @Test
+    fun theEditedRowIsWholeInBothLooks() {
+        style = StyleId.NOTHING
+        show()
+        openShareOf("Anna", "60.00 zł")
+        rule.waitForIdle()
+        val row = rule.onNodeWithText("Anna").fetchSemanticsNode()
+        assertEquals("all of it is seen", row.size.height.toFloat(), row.boundsInRoot.height, 1f)
     }
 
     @Test
@@ -339,4 +359,30 @@ class SplitSheetTest {
     @Test fun smallScreenOtherCurrencyLargeText() = small(2f, euros)
     @Test fun smallScreenListLargeText() = small(2f, euros, startEditing = null)
 
+
+    /** Who has a part of the bill has dots of their color over the list, at once, and none once they are taken out. */
+    @Test
+    fun theLineFollowsTheShares() {
+        val anna = 0xFFDB2777
+        val people = listOf(debt(1, "Denys"), debt(2, "Anna").let { it.copy(account = it.account.copy(color = anna)) })
+        val state = SplitSheetState(bill, both, people.map { it.account })
+        var ink = Color.Unspecified
+        rule.setContent {
+            PreviewTheme(dark = true, style = StyleId.NOTHING) {
+                ink = MaterialTheme.finance.accent(anna)
+                Box(Modifier.background(Color.Black)) { SplitSheetContent(state, AccountPickerData(), latest, onDone = { _, _ -> }) }
+            }
+        }
+        fun dots(): Int {
+            // Over the list, where her row has the color too.
+            val list = rule.onNodeWithText("Me").fetchSemanticsNode().boundsInRoot.top.toInt()
+            val page = rule.onRoot().captureToImage().toPixelMap()
+            return (0 until list).sumOf { y -> (0 until page.width).count { x -> page[x, y].near(ink) } }
+        }
+        assertTrue("she has dots", dots() > 20)
+        rule.onNodeWithText("Anna").performClick()
+        assertEquals(0, dots())
+    }
+
+    private fun Color.near(other: Color) = abs(red - other.red) + abs(green - other.green) + abs(blue - other.blue) < 0.05f
 }

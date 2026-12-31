@@ -35,12 +35,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
-import com.yehor.finora.designsystem.component.guide.PhoneStatusBarHeight
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
@@ -58,12 +57,6 @@ internal const val APP_ICON_ANCHOR = "phone:finora"
 
 /** The fingerprint of [UnlockPrompt]. */
 internal const val FINGERPRINT_ANCHOR = "phone:fingerprint"
-
-/** An app's icon on a phone's home screen. */
-private val AppIconSize = 60.dp
-
-/** Launchers cut an adaptive icon's 72dp out of its 108dp picture; the same proportion for [AppIconSize]. */
-private val AppPictureSize = 90.dp
 
 private const val ICONS_IN_ROW = 4
 private const val ICON_ROWS = 3
@@ -101,23 +94,23 @@ private fun GuideScene.FinoraIcon(installed: Boolean) {
         if (installed) {
             Box(
                 Modifier
-                    .size(AppIconSize)
+                    .size(Dimens.Guide.AppIconSize)
                     .clip(FinoraShape.lg)
                     .background(colorResource(R.color.ic_launcher_background))
                     .anchor(APP_ICON_ANCHOR),
                 Alignment.Center,
             ) {
-                Image(painterResource(R.mipmap.ic_launcher_foreground), contentDescription = null, Modifier.requiredSize(AppPictureSize))
+                Image(painterResource(R.mipmap.ic_launcher_foreground), contentDescription = null, Modifier.requiredSize(Dimens.Guide.AppPictureSize))
             }
         } else {
-            Spacer(Modifier.size(AppIconSize))
+            Spacer(Modifier.size(Dimens.Guide.AppIconSize))
         }
     }
 }
 
 @Composable
 private fun OtherApp() = AppSlot("") {
-    Box(Modifier.size(AppIconSize).clip(FinoraShape.lg).background(MaterialTheme.colorScheme.surfaceContainerHighest))
+    Box(Modifier.size(Dimens.Guide.AppIconSize).clip(FinoraShape.lg).background(MaterialTheme.colorScheme.surfaceContainerHighest))
 }
 
 @Composable
@@ -131,9 +124,6 @@ private fun AppSlot(name: String, icon: @Composable ColumnScope.() -> Unit) {
 /** A message of [Chat]; [mine] is on the right. One that is not [shown] yet opens when it is. */
 internal class ChatMessage(val text: String, val mine: Boolean, val shown: Boolean = true)
 
-/** The widest a message gets, so both sides of the chat stay apart. */
-private val MessageMaxWidth = 280.dp
-
 /** Any chat app, open on the conversation [title]. */
 @Composable
 internal fun GuideScene.Chat(title: String, icon: ImageVector, messages: List<ChatMessage>) {
@@ -141,7 +131,7 @@ internal fun GuideScene.Chat(title: String, icon: ImageVector, messages: List<Ch
     Column(
         Modifier.fillMaxSize().drawBehind {
             // Up to the top of the screen: a sheet of the app below may have dimmed the status bar.
-            val bar = PhoneStatusBarHeight.toPx()
+            val bar = Dimens.Guide.PhoneStatusBarHeight.toPx()
             drawRect(background, Offset(0f, -bar), Size(size.width, size.height + bar))
         },
     ) {
@@ -177,7 +167,7 @@ private fun Message(message: ChatMessage) {
         Text(
             message.text,
             Modifier
-                .widthIn(max = MessageMaxWidth)
+                .widthIn(max = Dimens.Guide.MessageMaxWidth)
                 .clip(FinoraShape.lg)
                 .background(if (message.mine) scheme.tertiary.copy(alpha = FinoraAlpha.TINT) else scheme.surfaceContainerHigh)
                 .padding(horizontal = FinoraSpacing.lg, vertical = FinoraSpacing.md),
@@ -198,16 +188,10 @@ internal fun GuideScene.UnlockPrompt(open: Boolean, title: String, text: String)
         ) {
             Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
             Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Fingerprint(FingerprintSize, Modifier.padding(top = FinoraSpacing.xxl, bottom = FinoraSpacing.sm).anchor(FINGERPRINT_ANCHOR))
+            Fingerprint(Dimens.Guide.FingerprintSize, Modifier.padding(top = FinoraSpacing.xxl, bottom = FinoraSpacing.sm).anchor(FINGERPRINT_ANCHOR))
         }
     }
 }
-
-/** The fingerprint on [UnlockPrompt]: as large as a fingertip. */
-private val FingerprintSize = 72.dp
-
-/** How thick its lines are. */
-private val FingerprintLine = 4.dp
 
 /** The lines of a fingerprint from the inside out: how far from the middle, and how far down the left and the right end go. */
 private val Ridges = listOf(Triple(0.07f, 0.3f, 0.3f), Triple(0.19f, 0.36f, 0.22f), Triple(0.31f, 0.3f, 0.12f), Triple(0.43f, 0.08f, 0f))
@@ -228,7 +212,7 @@ private fun Fingerprint(size: Dp, modifier: Modifier = Modifier) {
                 arcTo(Rect(center, r), startAngleDegrees = 180f, sweepAngleDegrees = 180f, forceMoveTo = false)
                 lineTo(center.x + r, center.y + right * this@Canvas.size.height)
             }
-            drawPath(line, ink, style = Stroke(FingerprintLine.toPx(), cap = StrokeCap.Round))
+            drawPath(line, ink, style = Stroke(Dimens.Guide.FingerprintLine.toPx(), cap = StrokeCap.Round))
         }
     }
 }

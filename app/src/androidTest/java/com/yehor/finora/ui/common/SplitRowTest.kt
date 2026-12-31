@@ -2,6 +2,7 @@ package com.yehor.finora.ui.common
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -14,6 +15,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.model.AccountStatus
@@ -62,7 +64,7 @@ class SplitRowTest {
     private fun show(item: TransactionItem, accounts: Set<Long> = emptySet(), lines: Boolean = true, fontScale: Float = 1f, onClick: () -> Unit = {}) =
         rule.setContent {
             PreviewTheme(dark = false) {
-                income = com.yehor.finora.designsystem.theme.LocalFinanceColors.current.income
+                income = MaterialTheme.finance.income
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                     Column(Modifier.requiredWidth(280.dp)) {
                         TransactionRow(item, onClick, accountIds = accounts, showShares = lines)
@@ -123,8 +125,8 @@ class SplitRowTest {
     @Test
     fun noAmountIsCutWithLargeText() {
         show(bill("Denys", "Anna Maria Kowalska", "Max", "Igor", "Vadym", share = 123_456_78, mine = 98_765_43), fontScale = 2f)
-        listOf("98765.43 zł").forEach { assertFalse(it, layoutOf(it).hasVisualOverflow) }
-        val lines = rule.onAllNodes(androidx.compose.ui.test.hasText("+123456.78 zł"), useUnmergedTree = true).fetchSemanticsNodes()
+        listOf("98\u00A0765.43 zł").forEach { assertFalse(it, layoutOf(it).hasVisualOverflow) }
+        val lines = rule.onAllNodes(androidx.compose.ui.test.hasText("+123\u00A0456.78 zł"), useUnmergedTree = true).fetchSemanticsNodes()
         assertEquals(5, lines.size)
         lines.forEach { line ->
             val layout = mutableListOf<TextLayoutResult>().also { line.config[SemanticsActions.GetTextLayoutResult].action!!(it) }.single()

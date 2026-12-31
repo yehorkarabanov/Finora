@@ -13,11 +13,15 @@ import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.analytics.PeriodKind
 import com.yehor.finora.domain.analytics.PeriodState
 import com.yehor.finora.domain.money.CurrencyRegistry
+import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.rate.RateTable
 import com.yehor.finora.domain.settings.ResolvedDisplayCurrency
 import com.yehor.finora.ui.navigation.StatisticsPreset
 import io.mockk.every
 import io.mockk.mockk
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -32,9 +36,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.ZoneId
 
 /** Two real StatisticsViewModels over stubbed repositories: each keeps its own period. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -106,5 +107,35 @@ class StatisticsViewModelPeriodTest {
         val vm = newViewModel(StatisticsPreset(StatsTab.EXPENSES, period = key))
         vm.state.onEach { }.launchIn(backgroundScope)
         assertEquals(PeriodState(PeriodKind.WEEK), vm.periodState())
+    }
+
+    @Test
+    fun showMonthGoesToThisMonthOrAnEarlierOne() = runTest {
+        val vm = newViewModel(StatisticsPreset(StatsTab.EXPENSES))
+        vm.state.onEach { }.launchIn(backgroundScope)
+        vm.periodState()
+
+        vm.showMonth(1)
+        assertEquals(PeriodState(PeriodKind.MONTH, offset = -1), vm.state.value.env?.periodState)
+
+        vm.showMonth(0)
+        assertEquals(PeriodState(PeriodKind.MONTH), vm.state.value.env?.periodState)
+    }
+
+    @Test
+    fun filtersKeepThePeriodThatWasNotChangedAndTheOwnOperationsOfACategory() = runTest {
+        val vm = newViewModel(StatisticsPreset(StatsTab.TAGS))
+        vm.state.onEach { }.launchIn(backgroundScope)
+        vm.periodState()
+        vm.selectPeriod(PeriodKind.WEEK)
+        val period = vm.state.value.env!!.period
+        val chosen = TransactionFilter(categoryIds = setOf(1, 2), exactCategoryIds = setOf(1), from = period.from, toExclusive = period.toExclusive)
+
+        vm.applyTagSheet(chosen, period)
+        assertEquals(PeriodState(PeriodKind.WEEK), vm.state.value.env?.periodState)
+        assertEquals(setOf(1L, 2L) to setOf(1L), vm.state.value.controls.tagFilter.let { it.categoryIds to it.exactCategoryIds })
+
+        vm.applyTagSheet(chosen.copy(from = period.from + 86_400_000), period)
+        assertEquals(PeriodKind.CUSTOM, vm.state.value.env?.periodState?.kind)
     }
 }

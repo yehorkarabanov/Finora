@@ -17,6 +17,8 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -34,7 +36,20 @@ class DataViewModelWipeTest {
     private fun TestScope.newViewModel(): DataViewModel {
         coEvery { backup.getLiveSummary() } throws IllegalStateException("no db in unit tests")
         coEvery { backup.wipeAllData() } returns Result.success(Unit)
-        return DataViewModel(backup).also { advanceUntilIdle() }
+        return DataViewModel(backup, dispatcher).also { advanceUntilIdle() }
+    }
+
+    @Test
+    fun `the months are read once, when they are shown`() = runTest(dispatcher) {
+        coEvery { backup.getOperationTimes(any()) } returns emptyList()
+        val vm = newViewModel()
+        coVerify(exactly = 0) { backup.getOperationTimes(any()) }
+        assertNull(vm.state.value.months)
+
+        repeat(2) { vm.loadMonths() }
+        advanceUntilIdle()
+        assertNotNull(vm.state.value.months)
+        coVerify(exactly = 1) { backup.getOperationTimes(any()) }
     }
 
     @Test

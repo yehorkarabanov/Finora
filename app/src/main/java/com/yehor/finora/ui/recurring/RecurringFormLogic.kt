@@ -3,6 +3,7 @@ package com.yehor.finora.ui.recurring
 import com.yehor.finora.data.repo.CurrencyChangeNotConfirmedException
 import com.yehor.finora.data.repo.OpeningBalanceOrderException
 import com.yehor.finora.data.repo.ScheduleBlockedException
+import com.yehor.finora.designsystem.chart.StepMark
 import com.yehor.finora.domain.money.AmountParseResult
 import com.yehor.finora.domain.money.AmountParser
 import com.yehor.finora.domain.money.Currency
@@ -235,12 +236,25 @@ object RecurringFormLogic {
         ) as? ScheduleDates.Result.Accepted
     }
 
+    private fun generates(state: RecurringFormState): Boolean = (state.original?.active ?: true) && !state.accountArchived
+
+    /** What saving does, time by time: the last ones it creates right away, then the next ones. A paused schedule does none of them. */
+    fun steps(state: RecurringFormState, today: LocalDate): List<Pair<LocalDate, StepMark>> {
+        val plan = plan(state) ?: return emptyList()
+        val next = plan.nextDate ?: return emptyList()
+        val last = state.endDate ?: ScheduleDraftValidator.MAX_DATE
+        fun times(from: LocalDate, to: LocalDate, limit: Int) = RecurrenceCalculator.between(plan.startDate, rule(state), from, to, limit)
+        if (!generates(state)) return times(next, last, RecurringDetailLogic.UPCOMING_COUNT).map { it to StepMark.Off }
+        val due = times(next, minOf(last, today), ScheduleDraftValidator.MAX_PAST_OCCURRENCES + 1).takeLast(RecurringDetailLogic.PAST_COUNT)
+        val ahead = times(maxOf(next, today.plusDays(1)), last, RecurringDetailLogic.UPCOMING_COUNT)
+        return due.map { it to StepMark.Done } + ahead.mapIndexed { index, date -> date to if (index == 0) StepMark.Next else StepMark.Later }
+    }
+
     /** Occurrences that saving creates right away: dated today or earlier (design 5.3). */
     fun preview(state: RecurringFormState, today: LocalDate): FormPreview {
         val plan = plan(state) ?: return FormPreview.None
         val next = plan.nextDate ?: return FormPreview.None
-        val generates = (state.original?.active ?: true) && !state.accountArchived
-        if (generates && next <= today) {
+        if (generates(state) && next <= today) {
             val to = state.endDate?.let { minOf(it, today) } ?: today
             val due = RecurrenceCalculator.between(
                 plan.startDate,
@@ -279,8 +293,8 @@ object RecurringFormLogic {
         val original = state.original ?: return null
         if (original.currency.code == newCurrency.code) return null
         return CurrencyChangeInfo(
-            newFormatted = "${Money(amountMinor, newCurrency).toPlainString()} ${newCurrency.code}",
-            oldFormatted = "${original.money.toPlainString()} ${original.money.currency.code}",
+            newFormatted = "${Money(amountMinor, newCurrency).toShownString()} ${newCurrency.code}",
+            oldFormatted = "${original.money.toShownString()} ${original.money.currency.code}",
         )
     }
 

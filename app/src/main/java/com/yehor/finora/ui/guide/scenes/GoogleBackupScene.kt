@@ -13,17 +13,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.yehor.finora.BuildConfig
 import com.yehor.finora.R
 import com.yehor.finora.data.cloudbackup.CloudBackupStatus
 import com.yehor.finora.designsystem.component.display.FinoraSnackbar
 import com.yehor.finora.designsystem.component.guide.NoraMood
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.domain.dataio.DataSummary
 import com.yehor.finora.domain.guide.GuideTopic
 import com.yehor.finora.ui.data.CloudBackupContent
 import com.yehor.finora.ui.data.CloudBackupUiState
-import com.yehor.finora.ui.data.DataSummaryCard
+import com.yehor.finora.ui.data.DataTop
 import com.yehor.finora.ui.guide.stage.GuideAction
 import com.yehor.finora.ui.guide.stage.GuideChapter
 import com.yehor.finora.ui.guide.stage.GuideScene
@@ -52,7 +52,7 @@ internal val GoogleBackupChapter = GuideChapter(
     topic = GuideTopic.GOOGLE_BACKUP,
     title = R.string.guide_google_title,
     summary = R.string.guide_google_summary,
-    icon = AppIcons.Update,
+    icon = { AppIcons.Update },
     steps = listOf(
         GuideStep(R.string.guide_google_1_title, R.string.guide_google_1_text, beats = listOf(wait(1_800)), spot = COPY),
         GuideStep(R.string.guide_google_2_title, R.string.guide_google_2_text, spot = NO_LOCK, mood = NoraMood.ATTENTIVE),
@@ -70,8 +70,8 @@ internal val GoogleBackupChapter = GuideChapter(
 private fun GuideScene.GoogleBackupPicture() {
     val records = remember { sampleRecords(LocalDate.now()) }
     MoreScreen(stringResource(R.string.data_title)) {
-        DataSummaryCard(records, BuildConfig.VERSION_NAME)
-        CloudSection(copied = step == STEP_BY_ITSELF && reached(STEP_BY_ITSELF, 1), phoneHasLock = step != STEP_NEEDS_LOCK)
+        val data = remember(records) { sampleData(records, LocalDate.now()) }
+        DataTop(data, { asTile -> CloudSection(step == STEP_BY_ITSELF && reached(STEP_BY_ITSELF, 1), step != STEP_NEEDS_LOCK, asTile) })
     }
     Over(step == STEP_NEW_PHONE) { PhoneHome(installed = reached(STEP_NEW_PHONE, 1)) }
     Over(during(STEP_NEW_PHONE, 2)) {
@@ -91,24 +91,15 @@ private fun restoredText(records: DataSummary): String = stringResource(
 
 /** The Google backup on the Data screen. [copied] is after the first night on the charger. */
 @Composable
-private fun GuideScene.CloudSection(copied: Boolean, phoneHasLock: Boolean) {
+private fun GuideScene.CloudSection(copied: Boolean, phoneHasLock: Boolean, asTile: Boolean) {
     Box {
-        CloudBackupContent(sampleCloudBackup(copied, phoneHasLock), onEnabledChange = {}, onSetScreenLock = {})
-        Column(Modifier.padding(top = SectionTitleHeight).fillMaxWidth()) {
-            StandIn(COPY, Modifier.fillMaxWidth().height(SwitchRowHeight))
-            StandIn(NO_LOCK, Modifier.fillMaxWidth().height(WarningRowHeight))
+        CloudBackupContent(sampleCloudBackup(copied, phoneHasLock), asTile, onEnabledChange = {}, onSetScreenLock = {})
+        Column(Modifier.padding(top = if (asTile) 0.dp else Dimens.Guide.SectionTitleHeight).fillMaxWidth()) {
+            StandIn(COPY, Modifier.fillMaxWidth().height(if (asTile) Dimens.Guide.SwitchTileHeight else Dimens.Guide.SwitchRowHeight))
+            StandIn(NO_LOCK, Modifier.fillMaxWidth().height(Dimens.Guide.WarningRowHeight))
         }
     }
 }
-
-/** What stands above the rows of [CloudSection]. */
-private val SectionTitleHeight = 32.dp
-
-/** Its switch with the line about the last copy. */
-private val SwitchRowHeight = 61.dp
-
-/** The warning that there is no lock: two lines and what a tap does. */
-private val WarningRowHeight = 82.dp
 
 /** The state of the Google backup on a phone that has made its copy last night, or none yet. */
 internal fun sampleCloudBackup(copied: Boolean, phoneHasLock: Boolean = true): CloudBackupUiState {

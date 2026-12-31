@@ -42,7 +42,7 @@ internal val EventsChapter = GuideChapter(
     topic = GuideTopic.EVENTS,
     title = R.string.guide_events_title,
     summary = R.string.guide_events_summary,
-    icon = AppIcons.Event,
+    icon = { AppIcons.Event },
     steps = listOf(
         GuideStep(
             R.string.guide_events_1_title,

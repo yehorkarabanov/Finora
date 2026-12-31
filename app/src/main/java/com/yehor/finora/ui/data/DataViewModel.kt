@@ -6,11 +6,16 @@ import androidx.lifecycle.viewModelScope
 import com.yehor.finora.BuildConfig
 import com.yehor.finora.data.dataio.BackupException
 import com.yehor.finora.data.repo.BackupRepository
+import com.yehor.finora.di.DefaultDispatcher
 import com.yehor.finora.domain.dataio.DataSummary
 import com.yehor.finora.domain.dataio.ImportFailure
 import com.yehor.finora.domain.dataio.ImportProblem
 import com.yehor.finora.domain.dataio.StagingResult
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
+import java.time.ZoneId
+import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,7 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
+import kotlinx.coroutines.withContext
 
 sealed interface ExportState {
     data object Idle : ExportState
@@ -58,6 +63,8 @@ sealed interface WipeState {
 
 data class DataUiState(
     val summary: DataSummary? = null,
+    /** Income and expenses of each month; null until [DataViewModel.loadMonths] has read them. */
+    val months: List<MonthCount>? = null,
     val appVersion: String = BuildConfig.VERSION_NAME,
     val isBusy: Boolean = false,
     val exportState: ExportState = ExportState.Idle,
@@ -68,6 +75,7 @@ data class DataUiState(
 @HiltViewModel
 class DataViewModel @Inject constructor(
     private val backupRepository: BackupRepository,
+    @DefaultDispatcher private val dispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(DataUiState())
@@ -76,11 +84,9 @@ class DataViewModel @Inject constructor(
     private var activeJob: Job? = null
     private var wipeJob: Job? = null
 
-    init {
-        refresh()
-    }
+    private var monthsJob: Job? = null
 
-    fun refresh() {
+    init {
         viewModelScope.launch {
             val summary = try {
                 backupRepository.getLiveSummary()
@@ -88,6 +94,20 @@ class DataViewModel @Inject constructor(
                 null
             }
             _state.update { it.copy(summary = summary) }
+        }
+    }
+
+    /** Reads the months the first time they are shown: it goes through the operations of two years, and only the figures in dots draw them. */
+    fun loadMonths() {
+        if (monthsJob != null) return
+        monthsJob = viewModelScope.launch {
+            val months = withContext(dispatcher) {
+                val zone = ZoneId.systemDefault()
+                val today = LocalDate.now(zone)
+                val from = today.withDayOfMonth(1).minusMonths(MONTHS_SHOWN - 1L).atStartOfDay(zone).toInstant().toEpochMilli()
+                runCatching { operationsByMonth(backupRepository.getOperationTimes(from), today, zone) }.getOrDefault(emptyList())
+            }
+            _state.update { it.copy(months = months) }
         }
     }
 

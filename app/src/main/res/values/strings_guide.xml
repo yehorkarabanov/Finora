@@ -5,10 +5,13 @@
 -->
 <resources>
     <string name="guide_title">Guide</string>
+    <string name="guide_topic_next">Next topic</string>
     <string name="guide_more_subtitle">What Finora can do and where to find it</string>
     <string name="guide_home_empty">How Finora works</string>
     <string name="guide_greeting">I\'m Nora. Pick something and I\'ll show you: every topic takes less than a minute.</string>
     <string name="guide_greeting_finished">You\'ve seen it all. You know your way around Finora as well as I do.</string>
+    <string name="guide_seen">Topics seen</string>
+    <string name="guide_seen_spoken">%1$d of %2$d topics seen</string>
     <string name="guide_topic_open">Show</string>
     <string name="guide_topic_again">Show again</string>
 
@@ -249,6 +252,7 @@
     <string name="guide_gestures_summary">Hold, swipe, repeat</string>
     <string name="guide_gestures_1_title">Hold a tab</string>
     <string name="guide_gestures_1_text">Home opens a new expense, History the search, Accounts a new account, Stats the period picker.</string>
+    <string name="guide_gestures_1_text_actions">A menu opens: slide up to an action. Home: new entry. History: search, repeat. Accounts: account, transfer, event. Stats: month, period.</string>
     <string name="guide_gestures_2_title">Swipe sideways</string>
     <string name="guide_gestures_2_text">Tabs change with a swipe. In a new entry it switches between expense, income and transfer.</string>
     <string name="guide_gestures_3_title">Repeat the last one</string>

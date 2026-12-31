@@ -11,6 +11,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.component.display.FinoraSnackbarHost
+import com.yehor.finora.designsystem.component.receipt.DetailsState
+import com.yehor.finora.designsystem.component.receipt.rememberDetailsState
 import com.yehor.finora.designsystem.gesture.SwipeDirection
 import com.yehor.finora.designsystem.gesture.rememberHorizontalSwipeState
 import com.yehor.finora.designsystem.theme.PreviewTheme
@@ -22,13 +24,13 @@ import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.money.amountSymbols
 import com.yehor.finora.domain.operation.ReassignmentDialogInfo
 import com.yehor.finora.domain.operation.TransactionDraftError
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.domain.payment.PaymentDraft
 import com.yehor.finora.domain.split.SplitDraft
 import com.yehor.finora.ui.analytics.signedMoney
-import java.text.DecimalFormatSymbols
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -54,7 +56,9 @@ fun TransactionEditScreen(
         isEdit = true,
         viewModel = viewModel,
         transferViewModel = transferViewModel,
-        onSaved = dismiss::dismiss,
+        onSaved = {},
+        // The paper has taken the page along: there is nothing left to slide away.
+        onDone = { flew -> if (flew) dismiss.now() else dismiss.dismiss() },
     )
     EditOverlay(
         controller = controller,
@@ -128,7 +132,7 @@ internal fun ScaffoldedEditor(
     if (controller.isTransfer) {
         val transferState = controller.transferState
         TransferEditor(
-            state = transferState,
+            state = controller.shownTransfer,
             target = controller.transferTarget,
             onTargetChange = { controller.transferTarget = it },
             actions = transferViewModel.formActions(),
@@ -141,12 +145,13 @@ internal fun ScaffoldedEditor(
             onNavigateCreateCategory = onNavigateCreateCategory,
             overlay = overlay,
             kindSwipe = kindSwipe,
+            details = controller.details,
         )
         TransferDialogs(transferState, transferViewModel)
     } else {
         val state = controller.state
         ExpenseIncomeEditor(
-            state = state,
+            state = controller.shown,
             actions = viewModel.formActions(),
             calculator = calculator,
             stage = controller.stage,
@@ -160,6 +165,7 @@ internal fun ScaffoldedEditor(
             onOpenSchedule = onOpenSchedule,
             overlay = overlay,
             kindSwipe = kindSwipe,
+            details = controller.details,
         )
         ExpenseIncomeDialogs(state, viewModel)
     }
@@ -222,6 +228,7 @@ internal fun ExpenseIncomeEditor(
     onOpenSchedule: ((Long) -> Unit)? = null,
     overlay: @Composable () -> Unit = {},
     kindSwipe: KindSwipe? = null,
+    details: DetailsState = rememberDetailsState(),
 ) {
     val pickers = rememberExpenseIncomePickerState()
     val caret = rememberAmountCaret(state.amountText)
@@ -237,13 +244,14 @@ internal fun ExpenseIncomeEditor(
         onBeforeNext = { calculator.close() },
         shelfScroll = shelfScroll,
         shelfContent = {
-            ExpenseIncomeDetailsBody(state, actions, pickers, onNavigateCreateCategory, onOpenSchedule)
+            ExpenseIncomeDetailsBody(state, actions, pickers, onNavigateCreateCategory, onOpenSchedule, onEditAmount = { onStageChange(EditorStage.AMOUNT) })
         },
         shelfFooter = {
             ExpenseIncomeDetailsFooter(state, ctaLabel, onSave, addAnother, onAddAnotherChange)
         },
         overlay = overlay,
         kindSwipe = kindSwipe,
+        details = details,
     )
 
     ExpenseIncomePickers(state, actions, pickers, onNavigateCreateCategory)
@@ -274,7 +282,7 @@ internal fun ExpenseIncomeAmount(
     onAmountChange: (String) -> Unit,
     onAccountClick: () -> Unit,
 ) {
-    val symbols = remember { DecimalFormatSymbols.getInstance() }
+    val symbols = remember { amountSymbols() }
     val selectedAccount = state.selectedAccount
     val amountError = calculatorErrorText(calculator) ?: expenseIncomeAmountError(state)
     AmountBlock(
@@ -365,7 +373,7 @@ internal fun deleteText(changes: List<BalanceChange>): String =
 /** The amount in both currencies, what happens to the number, and a line for every balance that changes. */
 @Composable
 internal fun reassignmentText(info: ReassignmentDialogInfo): String {
-    fun withCode(money: Money) = "${money.toPlainString()} ${money.currency.code}"
+    fun withCode(money: Money) = "${money.toShownString()} ${money.currency.code}"
     val body = stringResource(
         if (info.sameNumber) R.string.currency_change_dialog_body else R.string.currency_change_dialog_body_other,
         withCode(info.before),
@@ -385,7 +393,7 @@ private fun balanceLines(changes: List<BalanceChange>): String =
 
 @Preview(name = "New expense · light", showBackground = true, widthDp = 380, heightDp = 800)
 @Composable
-private fun NewExpenseLightPreview() = ExpenseIncomePreviewContent(dark = false, stage = EditorStage.AMOUNT)
+internal fun NewExpenseLightPreview() = ExpenseIncomePreviewContent(dark = false, stage = EditorStage.AMOUNT)
 
 @Preview(name = "New expense · dark", showBackground = true, widthDp = 380, heightDp = 800)
 @Composable
@@ -393,7 +401,7 @@ private fun NewExpenseDarkPreview() = ExpenseIncomePreviewContent(dark = true, s
 
 @Preview(name = "Shelf open · light", showBackground = true, widthDp = 380, heightDp = 800)
 @Composable
-private fun ShelfOpenLightPreview() = ExpenseIncomePreviewContent(dark = false, stage = EditorStage.DETAILS)
+internal fun ShelfOpenLightPreview() = ExpenseIncomePreviewContent(dark = false, stage = EditorStage.DETAILS)
 
 @Preview(name = "Shelf open · dark", showBackground = true, widthDp = 380, heightDp = 800)
 @Composable
@@ -406,6 +414,14 @@ private fun NewExpenseSmallLightPreview() = ExpenseIncomePreviewContent(dark = f
 @Preview(name = "New expense, 360×640 · dark", showBackground = true, widthDp = 360, heightDp = 640)
 @Composable
 private fun NewExpenseSmallDarkPreview() = ExpenseIncomePreviewContent(dark = true, stage = EditorStage.AMOUNT)
+
+@Preview(name = "Shelf open, 360×640 · light", showBackground = true, widthDp = 360, heightDp = 640)
+@Composable
+private fun ShelfOpenSmallLightPreview() = ExpenseIncomePreviewContent(dark = false, stage = EditorStage.DETAILS)
+
+@Preview(name = "Shelf open, 360×640 · dark", showBackground = true, widthDp = 360, heightDp = 640)
+@Composable
+private fun ShelfOpenSmallDarkPreview() = ExpenseIncomePreviewContent(dark = true, stage = EditorStage.DETAILS)
 
 @Composable
 private fun ExpenseIncomePreviewContent(dark: Boolean, stage: EditorStage) {

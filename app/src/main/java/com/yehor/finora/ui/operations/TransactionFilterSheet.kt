@@ -40,6 +40,8 @@ import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.hasDots
+import com.yehor.finora.designsystem.theme.pageGap
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.category.Category
@@ -108,6 +110,13 @@ private fun FilterSection.titleRes(): Int = when (this) {
     FilterSection.TEXT -> R.string.filter_title
 }
 
+internal fun OperationType.kindRes(): Int = when (this) {
+    OperationType.INCOME -> R.string.transaction_kind_income
+    OperationType.TRANSFER -> R.string.transaction_kind_transfer
+    else -> R.string.transaction_kind_expense
+}
+
+/** In a look with dots the types, the accounts, the categories and the period are the only [sections] shown together. */
 @Composable
 fun TransactionFilterSheet(
     filter: TransactionFilter,
@@ -120,6 +129,17 @@ fun TransactionFilterSheet(
     onDismiss: () -> Unit,
     sections: Set<FilterSection> = FilterSection.entries.toSet(),
 ) {
+    if (hasDots()) {
+        val apply = { chosen: TransactionFilter -> onApply(chosen); onDismiss() }
+        FinoraSheet(onDismiss) {
+            when (sections.singleOrNull()) {
+                FilterSection.TYPE -> TypesPage(filter, apply)
+                FilterSection.AMOUNT -> AmountPage(filter, FilterScope.scopeCurrency(filter, accounts), apply)
+                else -> FilterSteps(filter, accounts, accountLayout, categories, earliest, apply)
+            }
+        }
+        return
+    }
     var current by remember { mutableStateOf(filter) }
     val scopeCurrency = FilterScope.scopeCurrency(current, accounts)
     var showDateSheet by rememberSaveable { mutableStateOf(false) }
@@ -135,7 +155,7 @@ fun TransactionFilterSheet(
                 .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = FinoraSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(pageGap),
         ) {
             if (FilterSection.TYPE in sections) {
                 FilterGroup(stringResource(R.string.filter_type).takeIf { titled }) {
@@ -143,13 +163,7 @@ fun TransactionFilterSheet(
                         listOf(OperationType.EXPENSE, OperationType.INCOME, OperationType.TRANSFER).forEach { type ->
                             val selected = type in current.types
                             FilterPill(
-                                label = stringResource(
-                                    when (type) {
-                                        OperationType.INCOME -> R.string.transaction_kind_income
-                                        OperationType.TRANSFER -> R.string.transaction_kind_transfer
-                                        else -> R.string.transaction_kind_expense
-                                    },
-                                ),
+                                label = stringResource(type.kindRes()),
                                 active = selected,
                                 onClick = {
                                     current = current.copy(types = if (selected) current.types - type else current.types + type)
@@ -324,13 +338,16 @@ private fun FilterGroup(title: String?, content: @Composable ColumnScope.() -> U
     if (title != null) TitledSection(title, content = content) else Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm), content = content)
 }
 
+/** The empty decimals of a whole amount. */
+private val WholeAmount = Regex("\\.0+$")
+
+/** The text of one end of an [AmountRange]. */
+internal class AmountEdge(val text: String, val onText: (String) -> Unit)
+
+/** The lower and the upper end as they are typed; [onChange] gets the range that they make. In [brief] "100.00" begins as "100". */
 @Composable
-private fun AmountRangeFields(
-    currency: Currency,
-    range: AmountRange?,
-    onChange: (AmountRange?) -> Unit,
-) {
-    fun text(minor: Long?) = minor?.let { Money(it, currency).toPlainString() }.orEmpty()
+internal fun rememberAmountEdges(currency: Currency, range: AmountRange?, brief: Boolean = false, onChange: (AmountRange?) -> Unit): Pair<AmountEdge, AmountEdge> {
+    fun text(minor: Long?) = minor?.let { Money(it, currency).toPlainString() }.orEmpty().let { if (brief) it.replace(WholeAmount, "") else it }
     var minText by remember(currency) { mutableStateOf(text(range?.minMinor)) }
     var maxText by remember(currency) { mutableStateOf(text(range?.maxMinor)) }
 
@@ -341,24 +358,27 @@ private fun AmountRangeFields(
         val maxMinor = parse(max)
         onChange(if (minMinor == null && maxMinor == null) null else AmountRange(currency, minMinor, maxMinor))
     }
+    return AmountEdge(minText) { minText = it; publish(it, maxText) } to AmountEdge(maxText) { maxText = it; publish(minText, it) }
+}
 
+@Composable
+private fun AmountRangeFields(
+    currency: Currency,
+    range: AmountRange?,
+    onChange: (AmountRange?) -> Unit,
+) {
+    val (min, max) = rememberAmountEdges(currency, range, onChange = onChange)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
         FinoraTextField(
-            value = minText,
-            onValueChange = {
-                minText = it
-                publish(it, maxText)
-            },
+            value = min.text,
+            onValueChange = min.onText,
             label = "${stringResource(R.string.filter_amount_min)} (${currency.symbol})",
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier.weight(1f),
         )
         FinoraTextField(
-            value = maxText,
-            onValueChange = {
-                maxText = it
-                publish(minText, it)
-            },
+            value = max.text,
+            onValueChange = max.onText,
             label = "${stringResource(R.string.filter_amount_max)} (${currency.symbol})",
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier.weight(1f),

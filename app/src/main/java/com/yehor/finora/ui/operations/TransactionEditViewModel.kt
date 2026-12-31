@@ -1,5 +1,8 @@
 package com.yehor.finora.ui.operations
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yehor.finora.data.capture.PaymentForms
@@ -424,7 +427,7 @@ class TransactionEditViewModel @AssistedInject constructor(
                 amountText = current.amountText,
                 accountId = current.selectedAccountId,
                 categoryId = current.selectedCategoryId,
-                occurredAt = instantOf(current.date, current.time),
+                occurredAt = TransactionDateTime.instantOf(current.date, current.time),
                 description = current.description,
                 currency = withAccounts.currency,
                 isEdit = current.isEdit,
@@ -641,7 +644,8 @@ class TransactionEditViewModel @AssistedInject constructor(
     }
 
     /** From a save until it is refused or the form is ready for the next entry: a second tap must not write again. */
-    private var saving = false
+    var saving by mutableStateOf(false)
+        private set
 
     private fun submit(confirmCurrencyChange: Boolean = false, moveOpeningBalanceBack: Boolean = false) {
         if (saving) return
@@ -658,7 +662,7 @@ class TransactionEditViewModel @AssistedInject constructor(
             accountId = parts.firstOrNull()?.accountId ?: account.id,
             amountMinor = parsed.minor,
             categoryId = current.selectedCategoryId,
-            occurredAt = instantOf(current.date, current.time),
+            occurredAt = TransactionDateTime.instantOf(current.date, current.time),
             description = current.description,
             tagIds = current.selectedTagIds,
             newTagNames = current.pendingTagNames,
@@ -783,12 +787,4 @@ class TransactionEditViewModel @AssistedInject constructor(
             _state.value = _state.value.copy(saved = true, showDeleteConfirm = false)
         }
     }
-
-    private fun instantOf(date: LocalDate, time: LocalTime): Long =
-        TransactionDateTime.combine(
-            TransactionDateTime.pickerUtcMidnight(date),
-            time.hour,
-            time.minute,
-            ZoneId.systemDefault(),
-        )
 }

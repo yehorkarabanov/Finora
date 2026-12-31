@@ -26,14 +26,15 @@ import androidx.compose.ui.unit.IntSize
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
-import java.text.DecimalFormatSymbols
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.domain.money.amountSymbols
 
 /**
  * The amount keypad every editor shares: the quick-amount row (with the calculator toggle) over the [NumberPad],
@@ -51,13 +52,13 @@ internal fun AmountEntryPad(
     calculator: AmountCalculatorState,
     onAmountChange: (String) -> Unit,
     showQuickAmounts: Boolean,
-    keyHeight: Dp = DefaultKeyHeight,
+    keyHeight: Dp = Dimens.Editor.DefaultKeyHeight,
     /** True while the shown amount is only a suggestion: the first digit replaces it instead of going after it. */
     fresh: Boolean = false,
     /** Takes the place of the quick-amount row (the fractions of a share); it brings its own [CalculatorToggle]. */
     quickRow: (@Composable () -> Unit)? = null,
 ) {
-    val symbols = remember { DecimalFormatSymbols.getInstance() }
+    val symbols = remember { amountSymbols() }
     val reduceMotion = rememberReduceMotion()
     BackHandler(enabled = calculator.active) { calculator.close()?.let(onAmountChange) }
     // The calculator toggle keeps its place in the row; while the calculator is open the amount pills step aside
@@ -182,7 +183,7 @@ private fun CalculatorPreview(dark: Boolean) {
 
 @Preview(name = "Calculator pad · light", showBackground = true, widthDp = 380)
 @Composable
-private fun CalculatorPadLightPreview() = CalculatorPreview(false)
+internal fun CalculatorPadLightPreview() = CalculatorPreview(false)
 
 @Preview(name = "Calculator pad · dark", showBackground = true, widthDp = 380)
 @Composable

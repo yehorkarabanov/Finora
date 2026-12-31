@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -19,11 +20,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.chart.CompareLegend
 import com.yehor.finora.designsystem.chart.WaveChart
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.SwitchRow
 import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.account.AccountLayout
@@ -49,15 +52,15 @@ import com.yehor.finora.ui.analytics.StatsHero
 import com.yehor.finora.ui.analytics.StatsPeriodBlock
 import com.yehor.finora.ui.analytics.StatsTab
 import com.yehor.finora.ui.analytics.StatsTabs
+import com.yehor.finora.ui.analytics.StatsTiles
 import com.yehor.finora.ui.analytics.StatsTrend
 import com.yehor.finora.ui.analytics.TrendAxis
 import com.yehor.finora.ui.analytics.TrendHeader
-import com.yehor.finora.ui.analytics.TrendLegend
-import com.yehor.finora.ui.analytics.WaveChartHeight
 import com.yehor.finora.ui.analytics.accountBreakdown
 import com.yehor.finora.ui.analytics.displayWindow
 import com.yehor.finora.ui.analytics.periodShortName
 import com.yehor.finora.ui.analytics.rangeLabel
+import com.yehor.finora.ui.analytics.statsInWidgets
 import com.yehor.finora.ui.analytics.trendAverage
 import com.yehor.finora.ui.analytics.trendBuckets
 import com.yehor.finora.ui.analytics.trendValues
@@ -103,7 +106,7 @@ internal val StatisticsChapter = GuideChapter(
     topic = GuideTopic.STATISTICS,
     title = R.string.guide_statistics_title,
     summary = R.string.guide_statistics_summary,
-    icon = AppIcons.NavStatistics,
+    icon = { AppIcons.NavStatistics },
     steps = listOf(
         GuideStep(
             R.string.guide_statistics_1_title,
@@ -153,6 +156,7 @@ private fun GuideScene.StatisticsPicture() {
             PeriodBlock(stats)
             StatsHero(Measure.EXPENSE, stats.state, stats.period, stats.previous, today, stats.total, stats.change)
             ChartCard(stats)
+            if (statsInWidgets) StatsTiles(remember(stats) { stats.trend(stats.window) }, today)
             Box(Modifier.anchor(CATEGORIES)) {
                 val lines = spending(stats.total, compare)
                 SpentCard(lines, open = lines.first().takeIf { inCategory }, compare)
@@ -285,11 +289,16 @@ private fun GuideScene.PeriodBlock(stats: SampleStats) {
             onShift = {},
             onOpenPicker = {},
         )
-        Column(Modifier.matchParentSize(), verticalArrangement = Arrangement.SpaceBetween) {
-            Row {
-                Spacer(Modifier.weight(1f))
-                StandIn(MONTH, Modifier.weight(1f).height(FinoraSize.touch))
-                Spacer(Modifier.weight(1f))
+        Column(Modifier.matchParentSize(), verticalArrangement = if (statsInWidgets) Arrangement.spacedBy(-FinoraSize.touch) else Arrangement.SpaceBetween) {
+            // In one pill the finger goes to the calendar, where "This month" is.
+            if (statsInWidgets) {
+                StandIn(MONTH, Modifier.size(FinoraSize.touch))
+            } else {
+                Row {
+                    Spacer(Modifier.weight(1f))
+                    StandIn(MONTH, Modifier.weight(1f).height(FinoraSize.touch))
+                    Spacer(Modifier.weight(1f))
+                }
             }
             StandIn(PERIOD, Modifier.fillMaxWidth().height(FinoraSize.touch).padding(horizontal = FinoraSize.touch))
         }
@@ -315,13 +324,13 @@ private fun GuideScene.ChartCard(stats: SampleStats) {
     val previous = stats.previous
     GroupedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = FinoraSpacing.md)) {
-            TrendHeader(trend, Modifier.padding(horizontal = FinoraSpacing.lg))
+            TrendHeader(trend, Modifier.padding(horizontal = FinoraSpacing.lg), showAverage = !statsInWidgets)
             Box(
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = FinoraSpacing.lg)
                     .padding(top = FinoraSpacing.sm)
-                    .height(WaveChartHeight)
+                    .height(Dimens.Analytics.WaveChartHeight)
                     .anchor(CHART),
             ) {
                 WaveChart(
@@ -338,7 +347,7 @@ private fun GuideScene.ChartCard(stats: SampleStats) {
             }
             TrendAxis(trend, stats.today, Modifier.padding(horizontal = FinoraSpacing.lg, vertical = FinoraSpacing.xs))
             if (previous != null) {
-                TrendLegend(
+                CompareLegend(
                     periodShortName(stats.period, stats.today),
                     periodShortName(previous, stats.today),
                     Modifier.padding(horizontal = FinoraSpacing.lg).padding(top = FinoraSpacing.sm),

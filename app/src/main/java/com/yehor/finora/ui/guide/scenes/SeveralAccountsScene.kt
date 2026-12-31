@@ -9,15 +9,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
+import com.yehor.finora.designsystem.component.display.TotalRow
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.PickableAccount
@@ -47,7 +48,7 @@ import com.yehor.finora.ui.guide.stage.wait
 import com.yehor.finora.ui.navigation.Tab
 import com.yehor.finora.ui.operations.EditorMode
 import com.yehor.finora.ui.payment.PaymentText
-import com.yehor.finora.ui.split.BillFooter
+import com.yehor.finora.ui.split.BillLine
 import com.yehor.finora.ui.split.SplitSheetState
 
 private const val SEVERAL = "several"
@@ -80,7 +81,7 @@ internal val SeveralAccountsChapter = GuideChapter(
     topic = GuideTopic.SEVERAL_ACCOUNTS,
     title = R.string.guide_several_title,
     summary = R.string.guide_several_summary,
-    icon = AppIcons.Account,
+    icon = { AppIcons.Account },
     steps = listOf(
         GuideStep(
             R.string.guide_several_1_title,
@@ -138,15 +139,9 @@ private fun GuideScene.AccountChoice(accounts: SampleAccounts) {
             several = SeveralAccountsOption(note = null, onOpen = {}),
         )
         // Beside the title, under the search.
-        StandIn(SEVERAL, Modifier.align(Alignment.TopEnd).padding(top = SeveralTop).size(SeveralWidth, FinoraSize.touch))
+        StandIn(SEVERAL, Modifier.align(Alignment.TopEnd).padding(top = Dimens.Guide.SeveralTop).size(Dimens.Guide.SeveralWidth, FinoraSize.touch))
     }
 }
-
-/** How far "Several" is under the top of the picker: the search and the gap below it. */
-private val SeveralTop = 55.dp
-
-/** Room of the word with its icon. */
-private val SeveralWidth = 112.dp
 
 /** What each account pays. The app's own state of a divided bill does the sums: the first account gets what the others leave. */
 @Composable
@@ -160,6 +155,7 @@ private fun GuideScene.PaymentParts(accounts: SampleAccounts) {
         SplitSheetState(money(BILL), SplitDraft(ShareRule.Equal, paying), listOf(accounts.cash), firstHandsOver = true)
             .apply { if (typing) open(accounts.cash.id) }
     }
+    BillLine(state.resolve(RateTable.EMPTY)) { id -> if (id == null) accounts.card else accounts.cash }
     // The keypad takes the room of the search, as in the app.
     if (!typing) SearchField("", {}, stringResource(PaymentText.searchHint))
     GroupedCard(Modifier.fillMaxWidth()) {
@@ -171,7 +167,7 @@ private fun GuideScene.PaymentParts(accounts: SampleAccounts) {
     if (edit != null) {
         BillKeys(state, edit, stringResource(PaymentText.partOf, accounts.cash.name))
     } else {
-        BillFooter(stringResource(PaymentText.footer), state.resolve(RateTable.EMPTY).total)
+        TotalRow(stringResource(PaymentText.footer), state.resolve(RateTable.EMPTY).total.format())
     }
     PrimaryButton(stringResource(R.string.transaction_form_tags_done), {})
 }

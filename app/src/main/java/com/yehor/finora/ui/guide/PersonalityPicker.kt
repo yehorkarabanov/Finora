@@ -21,7 +21,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.guide.LocalNoraPersonality
@@ -34,12 +33,12 @@ import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
+import com.yehor.finora.designsystem.component.widget.ActionSquare
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.Dimens
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.guide.NoraPersonality
-
-/** Nora in the sheet that changes her: the names and what she says need the rest of it. */
-private val SheetPortraitHeight = 220.dp
 
 /** One pill per personality. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -81,6 +80,19 @@ internal fun PersonalityRow(onChoose: (NoraPersonality) -> Unit) {
     if (open) PersonalitySheet(onChoose, onDismiss = { open = false })
 }
 
+/** The same as a widget: her face, and under it who she is. */
+@Composable
+internal fun PersonalitySquare(onChoose: (NoraPersonality) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    ActionSquare(
+        picture = { NoraAvatar(size = FinoraSize.badgeXl) },
+        title = stringResource(LocalNoraPersonality.current.nameRes),
+        note = stringResource(R.string.nora_row),
+        onClick = { open = true },
+    )
+    if (open) PersonalitySheet(onChoose, onDismiss = { open = false })
+}
+
 /** Changes who Nora is. She changes at once, so the reader sees and hears whom they are getting. */
 @Composable
 private fun PersonalitySheet(onChoose: (NoraPersonality) -> Unit, onDismiss: () -> Unit) {
@@ -92,7 +104,7 @@ private fun PersonalitySheet(onChoose: (NoraPersonality) -> Unit, onDismiss: () 
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
         ) {
-            NoraPortrait(NoraPose.HELLO, Modifier.heightIn(max = SheetPortraitHeight), voice)
+            NoraPortrait(NoraPose.HELLO, Modifier.heightIn(max = Dimens.Guide.SheetPortraitHeight), voice)
             SpokenText(
                 personalityIntro().tidied(),
                 MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center).forWords(),

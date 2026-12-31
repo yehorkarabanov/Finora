@@ -18,7 +18,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.button.PrimaryButton
+import com.yehor.finora.designsystem.component.display.MarkedWordmark
 import com.yehor.finora.designsystem.component.guide.Nora
+import com.yehor.finora.designsystem.component.guide.NoraAtArch
 import com.yehor.finora.designsystem.component.guide.NoraAvatar
 import com.yehor.finora.designsystem.component.guide.NoraPortrait
 import com.yehor.finora.designsystem.component.guide.NoraPose
@@ -27,6 +29,11 @@ import com.yehor.finora.designsystem.component.guide.PhoneFrame
 import com.yehor.finora.designsystem.component.guide.SpeechBubble
 import com.yehor.finora.designsystem.component.guide.SpokenText
 import com.yehor.finora.designsystem.component.guide.StoryProgress
+import com.yehor.finora.designsystem.component.guide.TopicRow
+import com.yehor.finora.designsystem.component.guide.TopicSquare
+import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.widget.WidgetRow
+import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.domain.guide.NoraPersonality
 
 /** The guide's own pieces: Nora in her poses, her bubble, the drawn phone and the story's progress. */
@@ -51,5 +58,15 @@ internal fun GuideSection(modifier: Modifier = Modifier) {
             Text("The amount", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
             SpokenText("Tap Expense and type the amount.", MaterialTheme.typography.bodyMedium, voice)
         }
+        NoraAtArch(NoraPose.HELLO, Modifier.width(240.dp), personality = NoraPersonality.CLASSIC)
+        MarkedWordmark()
+        GroupedCard {
+            TopicRow(AppIcons.Info, "Where things are", "Four tabs", seen = true, {}, "Open")
+            TopicRow(AppIcons.Expense, "Record an expense", "Amount, category, done", seen = false, {}, "Open")
+        }
+        WidgetRow(
+            { TopicSquare(AppIcons.Info, "Where things are", "Four tabs", 0xFF1E88E5L, seen = true, next = false, {}, "Open") },
+            { TopicSquare(AppIcons.Expense, "Record an expense", "Amount, category, done", 0xFF16A34AL, seen = false, next = true, {}, "Open") },
+        )
     }
 }

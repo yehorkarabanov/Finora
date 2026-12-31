@@ -2,6 +2,7 @@ package com.yehor.finora.designsystem.icon
 
 import androidx.compose.ui.graphics.vector.VectorPath
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -23,12 +24,16 @@ class MaterialSymbolsTest {
         assertEquals(symbols.size, symbols.map { it.name }.toSet().size)
     }
 
+    /** A new object on every read would redraw every icon. */
+    @Test
+    fun theSetAnswersWithTheSameDrawingEachTime() {
+        symbols.forEach { assertSame(it.name, MaterialSymbolSet.vector(it), MaterialSymbolSet.vector(it)) }
+    }
+
     @Test
     fun onlySelectedTabsAreFilled() {
-        val selectedTabs = listOf(
-            AppIcons.NavDashboardSelected, AppIcons.NavTransactionsSelected, AppIcons.NavAccountsSelected,
-        )
+        val selectedTabs = listOf(MaterialSymbols.DashboardFilled, MaterialSymbols.ReceiptFilled, MaterialSymbols.AccountBalanceWalletFilled)
         assertEquals(selectedTabs.map { it.name }.toSet(), symbols.map { it.name }.filter { "fill1" in it }.toSet())
-        IconKeys.all.forEach { assertTrue(it, "fill1" !in IconCatalog.get(it).name) }
+        IconKeys.all.forEach { assertTrue(it, "fill1" !in IconCatalog.symbol(it).name) }
     }
 }

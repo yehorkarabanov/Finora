@@ -1,7 +1,5 @@
 package com.yehor.finora.designsystem.component.button
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -19,13 +17,13 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.layout.drawnPart
-import com.yehor.finora.designsystem.icon.IconSize
+import com.yehor.finora.designsystem.component.list.controlSurface
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
-import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.hairline
 
 /**
@@ -40,12 +38,18 @@ fun RoundIconButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     contained: Boolean = true,
+    /** For a button on a pill or a card, whose own fill would hide the usual one. */
+    raised: Boolean = false,
+    /** Beside a [PrimaryButton], as high as it is. */
+    large: Boolean = false,
+    /** In the colour of secondary text: an arrow that only opens something. */
+    quiet: Boolean = false,
 ) {
     val interaction = remember { MutableInteractionSource() }
     // 48dp hit area around the 40dp visual circle; press scale and ripple are drawn on the circle.
     Box(
         modifier = modifier
-            .size(FinoraSize.touch)
+            .size(if (large) FinoraSize.button else FinoraSize.touch)
             .alpha(if (enabled) 1f else FinoraAlpha.DISABLED)
             .clickable(
                 interactionSource = interaction,
@@ -59,25 +63,16 @@ fun RoundIconButton(
         Box(
             modifier = Modifier
                 .drawnPart()
-                .size(VisualCircle)
+                .size(if (large) FinoraSize.button else Dimens.Button.RoundIconButton)
                 .pressScale(interaction)
                 .clip(CircleShape)
                 .then(
-                    if (contained) {
-                        Modifier
-                            .background(MaterialTheme.colorScheme.surfaceContainer, CircleShape)
-                            .border(hairline(MaterialTheme.finance.isDark), CircleShape)
-                    } else {
-                        Modifier
-                    },
+                    if (contained) Modifier.controlSurface(CircleShape, chosen = raised) else Modifier,
                 )
                 .indication(interaction, ripple()),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(IconSize.Medium))
+            Icon(icon, contentDescription, tint = MaterialTheme.colorScheme.run { if (quiet) onSurfaceVariant else onSurface }, modifier = Modifier.size(IconSize.Medium))
         }
     }
 }
-
-/** Visible circle inside the touch target. */
-private val VisualCircle = 40.dp

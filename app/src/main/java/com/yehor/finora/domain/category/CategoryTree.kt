@@ -24,6 +24,8 @@ class CategoryTree(categories: List<Category>) {
         .filter { effectiveParent[it.id] == null }
         .map { nodes.getValue(it.id) }
 
+    val size: Int get() = byId.size
+
     fun rootsOf(type: CategoryType): List<CategoryNode> = roots.filter { it.category.type == type }
 
     fun node(id: Long): CategoryNode? = nodes[id]

@@ -42,6 +42,8 @@ import com.yehor.finora.ui.operations.EditorMode
 import com.yehor.finora.ui.payments.PaymentPopupContent
 import com.yehor.finora.ui.settings.PaymentCaptureSectionContent
 import com.yehor.finora.ui.settings.PaymentSetupContent
+import com.yehor.finora.ui.settings.SwitchesPicture
+import com.yehor.finora.ui.settings.settingsInWidgets
 import java.time.LocalDate
 
 private const val OFFER = "offer"
@@ -70,14 +72,14 @@ internal val PaymentsChapter = GuideChapter(
     topic = GuideTopic.PAYMENTS,
     title = R.string.guide_payments_title,
     summary = R.string.guide_payments_summary,
-    icon = AppIcons.Merchant,
+    icon = { AppIcons.Merchant },
     steps = listOf(
         GuideStep(R.string.guide_payments_1_title, R.string.guide_payments_1_text, beats = listOf(wait(700), wait(1_500))),
         GuideStep(R.string.guide_payments_2_title, R.string.guide_payments_2_text, beats = listOf(tap(OFFER), wait(2_200), tap(SAVE))),
         GuideStep(
             R.string.guide_payments_3_title,
             R.string.guide_payments_3_text,
-            labels = listOf(R.string.payments_section),
+            labels = listOf(R.string.payments_switch),
             beats = listOf(
                 Beat.Tap(SECTION, SWITCH_X, SWITCH_Y),
                 wait(1_200),
@@ -106,7 +108,12 @@ private fun GuideScene.PaymentsPicture() {
 
     Over(step == STEP_TURN_ON) {
         SettingsWith {
-            Box(Modifier.anchor(SECTION)) { PaymentCaptureSectionContent(enabled = reached(STEP_TURN_ON, 5), onChange = {}) }
+            val on = reached(STEP_TURN_ON, 5)
+            if (settingsInWidgets) {
+                SwitchesPicture(payments = on, lock = false, Modifier.anchor(SECTION))
+            } else {
+                Box(Modifier.anchor(SECTION)) { PaymentCaptureSectionContent(enabled = on, onChange = {}) }
+            }
         }
     }
     SceneSheet(open = during(STEP_TURN_ON, 1) && !reached(STEP_TURN_ON, 5)) {

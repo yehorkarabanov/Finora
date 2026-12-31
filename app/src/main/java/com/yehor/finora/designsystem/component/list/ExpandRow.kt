@@ -3,7 +3,6 @@ package com.yehor.finora.designsystem.component.list
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -20,8 +19,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -36,17 +35,16 @@ import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 
 /**
  * A quiet grey row that opens a section in place: [icon], [title], [subtitle] and a chevron that turns. The section
- * itself is the caller's (`FinoraMotion.expandIn` / `collapseOut`). [outlined] gives a row that stands alone, not in a
+ * itself is the caller's (`FinoraMotion.expandIn` / `collapseOut`). Without an [icon] the title starts the row. [outlined] gives a row that stands alone, not in a
  * card, its own hairline outline.
  */
 @Composable
 fun ExpandRow(
-    icon: @Composable () -> Unit,
+    icon: (@Composable () -> Unit)?,
     title: String,
     subtitle: String?,
     expanded: Boolean,
@@ -65,7 +63,7 @@ fun ExpandRow(
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
     val interaction = remember { MutableInteractionSource() }
     val outline = if (outlined) {
-        Modifier.clip(FinoraShape.xl).border(hairline(MaterialTheme.finance.isDark), FinoraShape.xl)
+        Modifier.cardSurface(FinoraShape.xl, color = Color.Transparent)
     } else {
         Modifier
     }
@@ -86,7 +84,7 @@ fun ExpandRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
     ) {
-        icon()
+        icon?.invoke()
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = grey)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = grey)

@@ -1,8 +1,5 @@
 package com.yehor.finora.ui.recurring
 
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,13 +17,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,12 +39,17 @@ import com.yehor.finora.designsystem.component.button.SecondaryButton
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.component.dialog.FinoraChoiceAlert
 import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.display.Badge
 import com.yehor.finora.designsystem.component.display.BannerTone
-import com.yehor.finora.designsystem.component.display.FinoraBadge
+import com.yehor.finora.designsystem.component.display.FigureSize
+import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.display.StatusBanner
+import com.yehor.finora.designsystem.component.display.figureAir
 import com.yehor.finora.designsystem.component.layout.EqualColumns
+import com.yehor.finora.designsystem.component.layout.PageScaffold
 import com.yehor.finora.designsystem.component.layout.PillFlow
+import com.yehor.finora.designsystem.component.layout.pageBackground
 import com.yehor.finora.designsystem.component.list.ActionTile
 import com.yehor.finora.designsystem.component.list.DetailRow
 import com.yehor.finora.designsystem.component.list.FinoraDivider
@@ -60,15 +60,19 @@ import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.component.menu.MoreMenuButton
 import com.yehor.finora.designsystem.component.navigation.TopBar
+import com.yehor.finora.designsystem.component.widget.WidgetRow
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.PressScale
-import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.motion.pressable
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.pageGap
+import com.yehor.finora.domain.money.AmountSigns
+import com.yehor.finora.domain.money.shownAmount
 import com.yehor.finora.domain.recurring.GenerationIssue
 import com.yehor.finora.domain.recurring.RecurringSchedule
 import com.yehor.finora.domain.recurring.ScheduleDisplayState
@@ -76,6 +80,7 @@ import com.yehor.finora.domain.recurring.ScheduleStatus
 import com.yehor.finora.domain.recurring.displayState
 import com.yehor.finora.ui.common.TagChip
 import com.yehor.finora.ui.navigation.shellBottomPadding
+import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -92,15 +97,17 @@ fun RecurringDetailScreen(
         if (state.isMissing) onBack()
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+    PageScaffold(
         topBar = {
-            TopBar(stringResource(R.string.recurring_detail_title), onBack) {
-                val schedule = state.schedule
+            val schedule = state.schedule
+            TopBar(schedule?.name?.takeIf { recurringInWidgets } ?: stringResource(R.string.recurring_detail_title), onBack) {
                 if (schedule != null) {
                     RoundIconButton(AppIcons.Edit, stringResource(R.string.action_edit), { onEdit(schedule.id) })
                     MoreMenuButton(
-                        listOf(
+                        listOfNotNull(
+                            // Paused, it has the one button that ends the pause.
+                            MenuAction(stringResource(R.string.recurring_action_skip_next), AppIcons.SkipNext, viewModel::onSkipNextRequest)
+                                .takeIf { recurringInWidgets && schedule.displayState() == ScheduleDisplayState.PAUSED },
                             MenuAction(stringResource(R.string.action_delete), AppIcons.Delete, viewModel::onDeleteRequest, destructive = true),
                         ),
                     )
@@ -113,7 +120,7 @@ fun RecurringDetailScreen(
             Box(Modifier
                 .fillMaxSize()
                 .padding(padding))
-            return@Scaffold
+            return@PageScaffold
         }
         val displayState = schedule.displayState()
 
@@ -123,15 +130,16 @@ fun RecurringDetailScreen(
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = shellBottomPadding + FinoraSpacing.lg),
-            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(pageGap),
         ) {
             state.issue?.let { IssueBanner(schedule, it, state, viewModel) }
-            RecurringHero(schedule)
+            RecurringHero(schedule, history = state.history.rows, upcoming = state.upcoming, blocked = state.issue != null)
             if (displayState != ScheduleDisplayState.ENDED) {
-                ActionTiles(displayState, viewModel)
+                ScheduleActions(displayState == ScheduleDisplayState.PAUSED, viewModel::onPause, viewModel::onResumeRequest, viewModel::onSkipNextRequest)
             }
             DetailsGroup(schedule)
-            UpcomingCard(schedule, state.upcoming, displayState)
+            // On widgets the circles under the amount are the dates to come.
+            if (!recurringInWidgets) UpcomingCard(schedule, state.upcoming, displayState)
             HistoryCard(state.history, onOpenTransaction)
         }
 
@@ -140,7 +148,19 @@ fun RecurringDetailScreen(
 }
 
 @Composable
-internal fun RecurringHero(schedule: RecurringSchedule, modifier: Modifier = Modifier) {
+internal fun RecurringHero(
+    schedule: RecurringSchedule,
+    modifier: Modifier = Modifier,
+    history: List<HistoryRow> = emptyList(),
+    upcoming: List<LocalDate> = RecurringDetailLogic.upcoming(schedule),
+    today: LocalDate = LocalDate.now(),
+    /** The next one cannot be recorded, so it is not due in any number of days. */
+    blocked: Boolean = false,
+) {
+    if (recurringInWidgets) {
+        PaymentWidget(schedule, history, upcoming, today, blocked, modifier)
+        return
+    }
     val displayState = schedule.displayState()
     GroupedCard(modifier.fillMaxWidth()) {
         Column(
@@ -152,19 +172,20 @@ internal fun RecurringHero(schedule: RecurringSchedule, modifier: Modifier = Mod
         ) {
             RecurringScheduleBadge(schedule, FinoraSize.badgeXl)
             Text(schedule.name, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-            AmountText(
+            MainFigure(
                 RecurringListLogic.signedAmount(schedule.kind, schedule.money),
-                style = MaterialTheme.typography.headlineMedium,
-                color = recurringSignedAmountColor(schedule.kind),
-                animate = false,
+                FigureSize.Hero,
+                MaterialTheme.typography.headlineMedium,
+                recurringSignedAmountColor(schedule.kind),
+                Modifier.figureAir(),
             )
             @OptIn(ExperimentalLayoutApi::class)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
             ) {
-                FinoraBadge(ruleText(schedule.rule), icon = AppIcons.Recurring)
-                FinoraBadge(
+                Badge(ruleText(schedule.rule), icon = AppIcons.Recurring)
+                Badge(
                     when (displayState) {
                         ScheduleDisplayState.ACTIVE -> statusText(schedule)
                         ScheduleDisplayState.PAUSED -> stringResource(R.string.recurring_section_paused)
@@ -190,20 +211,28 @@ private fun statusText(schedule: RecurringSchedule): String = statusLineText(
     },
 )
 
+/** To pause the schedule or skip its next time; paused, a look with widgets has one button, that ends the pause. [pauseModifier] is for the first one. */
 @Composable
-private fun ActionTiles(displayState: ScheduleDisplayState, viewModel: RecurringDetailViewModel) {
-    val paused = displayState == ScheduleDisplayState.PAUSED
+internal fun ScheduleActions(paused: Boolean, onPause: () -> Unit, onResume: () -> Unit, onSkip: () -> Unit, pauseModifier: Modifier = Modifier) {
+    if (recurringInWidgets) {
+        if (paused) {
+            PrimaryButton(stringResource(R.string.recurring_action_resume), onResume, pauseModifier)
+        } else {
+            WidgetRow(
+                { SecondaryButton(stringResource(R.string.recurring_action_pause_short), onPause, pauseModifier, icon = AppIcons.Pause) },
+                { SecondaryButton(stringResource(R.string.recurring_action_skip_short), onSkip, icon = AppIcons.SkipNext) },
+            )
+        }
+        return
+    }
     EqualColumns(FinoraSpacing.sm) {
         ActionTile(
             icon = if (paused) AppIcons.Resume else AppIcons.Pause,
             label = stringResource(if (paused) R.string.recurring_action_resume else R.string.recurring_action_pause),
-            onClick = if (paused) viewModel::onResumeRequest else viewModel::onPause,
+            onClick = if (paused) onResume else onPause,
+            modifier = pauseModifier,
         )
-        ActionTile(
-            icon = AppIcons.SkipNext,
-            label = stringResource(R.string.recurring_action_skip_next),
-            onClick = viewModel::onSkipNextRequest,
-        )
+        ActionTile(icon = AppIcons.SkipNext, label = stringResource(R.string.recurring_action_skip_next), onClick = onSkip)
     }
 }
 
@@ -216,6 +245,10 @@ internal fun DetailsGroup(schedule: RecurringSchedule) {
         schedule.categoryPath.joinToString(" › ") { it.name }
     }
     val endsText = schedule.endDate?.let { formatScheduleDate(it) } ?: stringResource(R.string.recurring_detail_no_end)
+    if (recurringInWidgets) {
+        ScheduleFacts(schedule, categoryText, endsText)
+        return
+    }
     val rows = buildList<@Composable () -> Unit> {
         add {
             DetailRow(
@@ -274,7 +307,7 @@ internal fun DetailsGroup(schedule: RecurringSchedule) {
 @Composable
 internal fun UpcomingCard(
     schedule: RecurringSchedule,
-    upcoming: List<java.time.LocalDate>,
+    upcoming: List<LocalDate>,
     displayState: ScheduleDisplayState,
 ) {
     GroupedCard(Modifier.fillMaxWidth()) {
@@ -320,6 +353,10 @@ internal fun UpcomingCard(
 
 @Composable
 private fun HistoryCard(history: HistoryView, onOpenTransaction: (Long) -> Unit) {
+    if (recurringInWidgets) {
+        ScheduleHistory(history, onOpenTransaction)
+        return
+    }
     // The rows are 48dp tall around their text, which already makes the gaps above the first and under the last one.
     val endsWithRow = history.rows.isNotEmpty() && !history.hasMore
     GroupedCard(Modifier.fillMaxWidth()) {
@@ -366,10 +403,10 @@ private fun HistoryItem(row: HistoryRow, onOpenTransaction: (Long) -> Unit) {
                     // Stored signed, like a transaction entry: red below zero, green above.
                     val color = when {
                         it.amountMinor > 0 -> MaterialTheme.finance.income
-                        it.amountMinor < 0 -> MaterialTheme.finance.expense
+                        it.amountMinor < 0 -> MaterialTheme.finance.listExpense
                         else -> MaterialTheme.colorScheme.onSurface
                     }
-                    AmountText(if (it.amountMinor > 0) "+${it.format()}" else it.format(), style = AmountStyle, color = color, animate = false)
+                    AmountText(shownAmount(it.amountMinor, it.currency, AmountSigns.Both), style = AmountStyle, color = color, animate = false)
                 }
                 Icon(
                     AppIcons.Next,
@@ -386,24 +423,11 @@ private fun HistoryItem(row: HistoryRow, onOpenTransaction: (Long) -> Unit) {
 
 @Composable
 private fun HistoryLine(onClick: (() -> Unit)? = null, content: @Composable RowScope.() -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
     Row(
         Modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {}
-            .let {
-                if (onClick != null) {
-                    it
-                        .pressScale(interaction, PressScale.ROW)
-                        .clickable(
-                            interactionSource = interaction,
-                            indication = LocalIndication.current,
-                            onClick = onClick
-                        )
-                } else {
-                    it
-                }
-            }
+            .then(if (onClick != null) Modifier.pressable(onClick, scale = PressScale.ROW, role = null) else Modifier)
             .heightIn(min = FinoraSize.touch)
             .padding(vertical = FinoraSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
@@ -511,6 +535,37 @@ private fun DetailDialogs(dialog: DetailDialog?, viewModel: RecurringDetailViewM
 // ---- Previews ----
 
 @Composable
+private fun RecurringPagePreviewContent(dark: Boolean, status: ScheduleStatus) {
+    PreviewTheme(dark) {
+        val schedule = previewSchedule(status = status)
+        val money = -schedule.money
+        val history = listOf(
+            HistoryRow.Generated(LocalDate.of(2026, 11, 1), 1, money),
+            HistoryRow.Skipped(LocalDate.of(2026, 10, 1)),
+            HistoryRow.Generated(LocalDate.of(2026, 9, 1), 2, money),
+        )
+        Column(Modifier.pageBackground().padding(FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
+            RecurringHero(schedule, history = history, today = LocalDate.of(2026, 11, 11))
+            ScheduleActions(status == ScheduleStatus.PAUSED, {}, {}, {})
+            DetailsGroup(schedule)
+            HistoryCard(HistoryView(history, hasMore = false), {})
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+internal fun RecurringPagePreview() = RecurringPagePreviewContent(dark = false, ScheduleStatus.ACTIVE)
+
+@Preview(showBackground = true, backgroundColor = 0xFF0F1412)
+@Composable
+private fun RecurringPageDarkPreview() = RecurringPagePreviewContent(dark = true, ScheduleStatus.ACTIVE)
+
+@Preview(showBackground = true, backgroundColor = 0xFF0F1412)
+@Composable
+private fun RecurringPagePausedDarkPreview() = RecurringPagePreviewContent(dark = true, ScheduleStatus.PAUSED)
+
+@Composable
 private fun RecurringHeroPreviewContent(dark: Boolean) {
     PreviewTheme(dark) {
         Surface(color = MaterialTheme.colorScheme.background) {
@@ -524,7 +579,7 @@ private fun RecurringHeroPreviewContent(dark: Boolean) {
 
 @Preview(showBackground = true)
 @Composable
-private fun RecurringHeroPreview() = RecurringHeroPreviewContent(dark = false)
+internal fun RecurringHeroPreview() = RecurringHeroPreviewContent(dark = false)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412)
 @Composable

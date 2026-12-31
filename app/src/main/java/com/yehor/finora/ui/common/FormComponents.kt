@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.common
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,25 +14,21 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextAlign
 import com.yehor.finora.designsystem.component.button.PrimaryButton
-import com.yehor.finora.designsystem.component.input.InlineTextField
-import com.yehor.finora.designsystem.component.layout.countTargetAs
+import com.yehor.finora.designsystem.component.display.ErrorNote
+import com.yehor.finora.designsystem.component.layout.PageScaffold
 import com.yehor.finora.designsystem.component.list.GroupedCardShape
 import com.yehor.finora.designsystem.component.navigation.TopBar
+import com.yehor.finora.designsystem.component.widget.WidgetGap
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.formGap
 
 // Shared building blocks of the full-screen edit forms (account, category, recurring): Obsidian top bar,
 // scrolling column of grouped cards and a pinned full-width mint CTA. Row styling reuses the editor's
@@ -49,10 +46,11 @@ internal fun FormScreen(
     bottomBar: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
+    scroll: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // TopBar applies the status-bar inset and its own margins.
-    FormScaffold(topBar = { TopBar(title, onBack, actions = actions) }, bottomBar = bottomBar, modifier = modifier, content = content)
+    FormScaffold(topBar = { TopBar(title, onBack, actions = actions) }, bottomBar = bottomBar, modifier = modifier, scroll = scroll, content = content)
 }
 
 /**
@@ -86,11 +84,11 @@ private fun FormScaffold(
     topBar: @Composable () -> Unit,
     bottomBar: @Composable () -> Unit,
     modifier: Modifier,
+    scroll: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Scaffold(
+    PageScaffold(
         modifier = modifier.imePadding(),
-        containerColor = MaterialTheme.colorScheme.background,
         topBar = topBar,
         bottomBar = bottomBar,
     ) { padding ->
@@ -98,15 +96,15 @@ private fun FormScaffold(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = FinoraSpacing.lg),
-            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(formGap),
             content = content,
         )
     }
 }
 
-/** Pinned bottom bar: an optional centered [error] line above the full-width pill CTA. */
+/** Pinned bottom bar: an optional centered [error] line above the full-width pill CTA, with a round button [beside] it if there is one. */
 @Composable
 internal fun FormCtaBar(
     label: String,
@@ -114,6 +112,7 @@ internal fun FormCtaBar(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     error: String? = null,
+    beside: (@Composable () -> Unit)? = null,
 ) {
     Column(
         modifier
@@ -123,15 +122,16 @@ internal fun FormCtaBar(
         verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
     ) {
         if (error != null) {
-            Text(
-                error,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            ErrorNote(error, MaterialTheme.typography.bodyMedium, Modifier.fillMaxWidth())
         }
-        PrimaryButton(text = label, onClick = onClick, enabled = enabled)
+        if (beside == null) {
+            PrimaryButton(text = label, onClick = onClick, enabled = enabled)
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(WidgetGap), verticalAlignment = Alignment.CenterVertically) {
+                PrimaryButton(label, onClick, Modifier.weight(1f), enabled = enabled)
+                beside()
+            }
+        }
     }
 }
 
@@ -149,58 +149,4 @@ internal fun FieldNote(text: String, isError: Boolean, modifier: Modifier = Modi
         color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier,
     )
-}
-
-/**
- * A card row with a leading [icon], a muted [label] and an inline text field; [notes] holds the
- * validation lines below the field.
- */
-@Composable
-internal fun FormTextRow(
-    icon: @Composable () -> Unit,
-    label: String?,
-    value: String,
-    onValueChange: (String) -> Unit,
-    hint: String,
-    modifier: Modifier = Modifier,
-    singleLine: Boolean = true,
-    maxLines: Int = if (singleLine) 1 else 4,
-    textStyle: TextStyle = MaterialTheme.typography.titleMedium,
-    keyboardOptions: KeyboardOptions = KeyboardOptions(
-        capitalization = KeyboardCapitalization.Sentences,
-        imeAction = ImeAction.Done,
-    ),
-    trailing: (@Composable () -> Unit)? = null,
-    notes: @Composable ColumnScope.() -> Unit = {},
-) {
-    Row(
-        modifier.fillMaxWidth().padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.md),
-        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        icon()
-        Column(Modifier.weight(1f)) {
-            if (label != null) {
-                Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            InlineTextField(
-                value = value,
-                onValueChange = onValueChange,
-                hint = hint,
-                singleLine = singleLine,
-                maxLines = maxLines,
-                textStyle = textStyle,
-                keyboardOptions = keyboardOptions,
-                modifier = Modifier.fillMaxWidth().padding(top = FinoraSpacing.xs),
-            )
-            notes()
-        }
-        if (trailing != null) {
-            Row(
-                Modifier.countTargetAs(FinoraSize.badge),
-                horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
-                verticalAlignment = Alignment.CenterVertically,
-            ) { trailing() }
-        }
-    }
 }

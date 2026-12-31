@@ -58,11 +58,11 @@ internal fun List<EventCandidate>.pickable(): List<PickableAccount> = map { Pick
 
 /** [AccountPickerData] that lists only the event's own people; everybody else is found by typing. */
 internal fun AccountPickerData.listingOnly(shown: Set<Long>, all: List<EventCandidate>): AccountPickerData =
-    AccountPickerData(layout.copy(settledIds = all.map { it.id }.toSet() - shown), usage, recentCurrencies, names)
+    with(layout.copy(settledIds = all.map { it.id }.toSet() - shown))
 
 /** [AccountPickerData] that lists the debts in [ids] even when they are settled. */
 private fun AccountPickerData.showing(ids: Set<Long>): AccountPickerData =
-    AccountPickerData(layout.copy(settledIds = layout.settledIds - ids), usage, recentCurrencies, names)
+    with(layout.copy(settledIds = layout.settledIds - ids))
 
 /** "PLN", or that there is no debt yet. */
 @Composable

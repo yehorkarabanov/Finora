@@ -12,6 +12,8 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.yehor.finora.designsystem.theme.LocalPreviewStyle
+import com.yehor.finora.domain.model.StyleId
 import java.io.File
 import org.junit.Rule
 import org.junit.Test
@@ -37,6 +39,7 @@ import sergio.sastre.composable.preview.scanner.core.preview.ComposablePreview
 class PreviewShotsJvmTest(private val name: String, private val preview: ComposablePreview<AndroidPreviewInfo>) {
 
     private val folder = File(requireNotNull(System.getenv("PREVIEW_DIR")) { "PREVIEW_DIR is not set" })
+    private val style = System.getenv("PREVIEW_STYLE")?.let(StyleId::valueOf) ?: StyleId.FINORA
     private val info = preview.previewInfo
 
     /** The screen of the test emulator, as high as the preview asks. It has to be set before the activity starts. */
@@ -57,7 +60,7 @@ class PreviewShotsJvmTest(private val name: String, private val preview: Composa
     fun picture() {
         rule.setContent {
             // Charts are drawn whole in a preview, without their animation.
-            CompositionLocalProvider(LocalInspectionMode provides true) {
+            CompositionLocalProvider(LocalInspectionMode provides true, LocalPreviewStyle provides style) {
                 val background = if (info.showBackground && info.backgroundColor != 0L) Color(info.backgroundColor) else Color.White
                 Box(Modifier.fillMaxSize().background(background)) { preview() }
             }

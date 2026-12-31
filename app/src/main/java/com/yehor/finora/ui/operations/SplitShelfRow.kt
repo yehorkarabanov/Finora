@@ -7,6 +7,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.component.list.ShelfContentInset
+import com.yehor.finora.designsystem.component.list.ShelfIcon
+import com.yehor.finora.designsystem.component.list.ShelfRow
+import com.yehor.finora.designsystem.component.list.ShelfValue
+import com.yehor.finora.designsystem.component.receipt.DetailsField
+import com.yehor.finora.designsystem.component.receipt.DetailsKind
+import com.yehor.finora.designsystem.component.receipt.FieldButton
+import com.yehor.finora.designsystem.component.receipt.GroupPart
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.domain.account.PickableAccount
 
@@ -56,7 +64,16 @@ internal fun SplitShelfRow(
                 errors = billErrors(split, names, R.string.split_too_much, R.string.split_enter_recorded_for),
                 warnings = billWarnings(split, stringResource(R.string.split_me), names),
                 onOpen = onOpen,
+                heading = stringResource(R.string.details_shared),
+                group = split.sharing.map { groupPart(it.named(names)) } + GroupPart(stringResource(R.string.split_my_share), split.mine.format()),
             )
         }
     }
 }
+
+/** The "Split" row as a field of the form: optional until something is shared, and a button on a receipt while nothing is. */
+@Composable
+internal fun splitField(row: SplitRowState, people: List<PickableAccount>, onOpen: () -> Unit, onRemove: () -> Unit) = DetailsField(
+    kind = if (row is SplitRowState.Shared || row == SplitRowState.FromDebt) DetailsKind.SPLIT else DetailsKind.EXTRA,
+    button = if (row == SplitRowState.Empty) FieldButton(stringResource(R.string.split_row), AppIcons.People, onOpen) else null,
+) { SplitShelfRow(row, people, onOpen, onRemove) }

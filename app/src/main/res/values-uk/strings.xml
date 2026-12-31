@@ -63,6 +63,20 @@
     <string name="settings_update_action">Відкрити сторінку релізу</string>
     <string name="settings_update_auto_check">Автоматично перевіряти оновлення</string>
     <string name="settings_update_auto_check_help">Раз на день, з нагадуванням про нову версію</string>
+    <string name="settings_theme_auto">Авто</string>
+    <string name="settings_language_own">лише у Finora</string>
+    <string name="settings_language_as_phone">як у системі</string>
+    <string name="settings_currency_short">Валюта підсумків</string>
+    <string name="settings_currency_automatic">автоматично</string>
+    <string name="settings_feedback_short">Відгук</string>
+    <string name="settings_update_checking">Перевіряємо оновлення…</string>
+    <string name="settings_update_latest">Остання версія</string>
+    <string name="settings_update_failed">Не вдалося перевірити</string>
+    <string name="settings_update_unchecked">Оновлення не перевірялися</string>
+    <string name="settings_update_dev">Останній реліз: %1$s</string>
+    <string name="settings_update_available">Доступна %1$s</string>
+    <string name="settings_update_open">Відкрити</string>
+    <string name="settings_update_daily">Перевіряти раз на день</string>
     <string name="update_prompt_title">Вийшла Finora %1$s</string>
     <string name="update_prompt_body">Зараз установлено %1$s. Нову версію можна завантажити на GitHub.</string>
     <string name="update_prompt_later">Пізніше</string>
@@ -74,6 +88,9 @@
     <string name="settings_section_security">Безпека</string>
     <string name="app_lock_title">Блокування застосунку</string>
     <string name="app_lock_help">Відбиток, обличчя або PIN-код телефона</string>
+    <string name="app_lock_short">Блокування</string>
+    <string name="app_lock_note">Відбиток, обличчя або PIN</string>
+    <string name="app_lock_no_lock_note">На телефоні немає блокування</string>
     <string name="app_lock_no_screen_lock">Спершу ввімкніть блокування екрана телефона</string>
     <string name="app_lock_turn_on_title">Увімкнути блокування</string>
     <string name="app_lock_turn_off_title">Вимкнути блокування</string>
@@ -85,6 +102,7 @@
     <string name="payments_section">Google Pay</string>
     <string name="payments_switch">Пропонувати оплати</string>
     <string name="payments_switch_help">Одразу після оплати запропонує її додати</string>
+    <string name="payments_switch_note">Google Pay, одразу після</string>
     <string name="payments_setup_title">Пропонувати оплати</string>
     <string name="payments_setup_text">Коли ви платите телефоном, Finora читає сповіщення Google Гаманця і пропонує додати оплату. Читає лише Google Гаманець, лише на цьому телефоні й нічого не зберігає без вас.</string>
     <string name="payments_setup_access">Доступ до сповіщень</string>
@@ -102,6 +120,14 @@
     <string name="payments_hidden">Нова оплата</string>
     <string name="payments_add">Додати</string>
     <string name="payments_skip">Не додавати</string>
+    <string name="payments_pass">Пропустити</string>
+    <string name="payments_pass_named">Пропустити: %1$s</string>
+    <string name="payments_add_named">Додати: %1$s</string>
+    <string name="payments_count">%1$d з %2$d</string>
+    <string name="payments_card">Картка</string>
+    <string name="payments_looks_recorded">Схоже, уже є</string>
+    <string name="payments_all_sorted">Усе розібрано</string>
+    <string name="payments_bring_forward">Показати цю оплату</string>
     <string name="payments_title">Додати оплати</string>
     <string name="payments_skipped">Оплату прибрано</string>
     <string name="payments_empty_title">Немає чого додавати</string>
@@ -276,6 +302,8 @@
     <string name="account_picker_add">Додати «%1$s»</string>
     <string name="account_picker_new_debt">Новий борг</string>
     <string name="account_picker_search">Пошук або нове ім’я</string>
+    <string name="account_picker_people">Люди</string>
+    <string name="account_picker_new_person">Новий</string>
     <!-- Badge of a person who is created when the transaction is saved. -->
     <string name="account_new_badge">новий</string>
     <string name="picker_archived_badge">В архіві</string>
@@ -407,6 +435,8 @@
     <string name="categories_reorder">Змінити порядок категорій</string>
     <string name="categories_empty">Категорій цього типу поки немає.</string>
     <string name="category_add_subcategory">Додати підкатегорію</string>
+    <string name="category_add_subcategory_to">Додати підкатегорію: %1$s</string>
+    <string name="category_subcategory">Підкатегорія</string>
     <string name="category_form_new_title">Нова категорія</string>
     <string name="category_form_edit_title">Редагування категорії</string>
     <string name="category_form_name">Назва</string>
@@ -457,6 +487,8 @@
     <string name="tag_form_new_title">Новий тег</string>
     <string name="tag_form_edit_title">Редагування тегу</string>
     <string name="tag_form_name">Назва</string>
+    <string name="tag_face_name">Ім’я тегу</string>
+    <string name="tag_face_create">Створити</string>
     <string name="tag_form_no_color">Без кольору</string>
     <string name="tag_form_error_empty">Введіть назву</string>
     <string name="tag_form_error_too_long">Назва задовга (не більше 30 символів)</string>
@@ -501,6 +533,7 @@
     <string name="transactions_summary_expense">−%1$s</string>
     <string name="transactions_day_today">Сьогодні</string>
     <string name="transactions_day_yesterday">Учора</string>
+    <string name="transactions_day_other">Інша</string>
 
     <!-- Transaction Form -->
     <string name="transaction_kind_expense">Витрата</string>
@@ -625,6 +658,13 @@
     <string name="filter_categories_choose">Виберіть категорії</string>
     <string name="filter_type_all">Усі</string>
     <string name="filter_clear">Очистити</string>
+    <string name="filter_category_own">Без підкатегорії</string>
+    <string name="filter_and_more">%1$s і ще %2$d</string>
+    <string name="filter_tag_any">Будь-який</string>
+    <string name="filter_tag_all_at_once">Усі одразу</string>
+    <string name="filter_amount_from">від</string>
+    <string name="filter_amount_to">до</string>
+    <string name="filter_amount_any">будь-яка</string>
     <string name="search_clear">Очистити пошук</string>
     <string name="filter_categories_search">Пошук категорій</string>
     <string name="filter_tags_search">Пошук тегів</string>
@@ -652,6 +692,8 @@
     <string name="filter_amount_short">Сума</string>
     <string name="filter_more">%1$s +%2$d</string>
     <string name="transactions_search_hint">Пошук за описом</string>
+    <string name="transactions_search_hide">Сховати пошук</string>
+    <string name="transactions_filter_total">Підсумок за фільтром</string>
     <string name="transactions_summary_income_label">Доходи</string>
     <string name="transactions_summary_expense_label">Витрати</string>
 
@@ -708,6 +750,9 @@
     <string name="recurring_freq_monthly">Щомісяця</string>
     <string name="recurring_freq_yearly">Щороку</string>
     <string name="recurring_freq_custom">Свій інтервал</string>
+    <!-- Where day, week, month, year and custom share a row; the full words are read out. -->
+    <string name="recurring_freq_day_short">День</string>
+    <string name="recurring_freq_custom_short">Свій</string>
     <string name="recurring_every_day">Щодня</string>
     <string name="recurring_every_week">Щотижня</string>
     <string name="recurring_every_month">Щомісяця</string>
@@ -769,9 +814,11 @@
     <string name="recurring_history_deleted">Операцію видалено</string>
     <string name="recurring_history_skipped">Пропущено</string>
     <string name="recurring_action_pause">Призупинити</string>
+    <string name="recurring_action_pause_short">Пауза</string>
     <string name="recurring_action_resume">Відновити</string>
     <string name="recurring_action_skip_next">Пропустити наступну</string>
     <string name="recurring_action_skip">Пропустити</string>
+    <string name="recurring_action_skip_short">Пропуск</string>
     <string name="recurring_skip_title">Пропустити це повторення?</string>
     <string name="recurring_skip_body">Повторення %1$s буде пропущено. Операцію не буде створено, розклад діятиме далі.</string>
     <string name="recurring_resume_title">Відновити розклад</string>
@@ -832,6 +879,12 @@
     <string name="recurring_form_cta_choose_category">Виберіть категорію</string>
     <string name="recurring_form_cta_fix_errors">Виправте виділені поля</string>
     <string name="recurring_form_cta_loading">Завантаження…</string>
+    <plurals name="recurring_form_due_now">
+        <item quantity="one">%1$d створиться одразу</item>
+        <item quantity="few">%1$d створяться одразу</item>
+        <item quantity="many">%1$d створяться одразу</item>
+        <item quantity="other">%1$d створяться одразу</item>
+    </plurals>
     <plurals name="recurring_form_preview_due">
         <item quantity="one">Зараз буде створено %1$d операцію з датою %2$s.</item>
         <item quantity="few">Зараз буде створено %1$d операції з датою %2$s.</item>
@@ -871,6 +924,10 @@
     <string name="period_custom_range">Свій період…</string>
     <string name="date_range_apply">Застосувати · %1$s</string>
     <string name="date_time_now">Зараз</string>
+    <string name="date_when">Коли</string>
+    <string name="date_calendar">Календар</string>
+    <string name="date_to_time">До часу</string>
+    <string name="wheel_day">День</string>
     <string name="date_time_set">Установити · %1$s</string>
     <string name="date_time_future">Час у майбутньому</string>
     <plurals name="date_range_days">
@@ -968,6 +1025,7 @@
     <string name="stats_drill_share_income">%1$s доходів · %2$s</string>
     <string name="stats_no_subcategory">Без підкатегорії</string>
     <string name="stats_direct_subtitle">%1$s · прямо в %2$s</string>
+    <string name="stats_show_part">Показати на смужці: %1$s</string>
     <plurals name="stats_more_empty">
         <item quantity="one">Ще %1$d без витрат</item>
         <item quantity="few">Ще %1$d без витрат</item>
@@ -984,6 +1042,12 @@
     <string name="stats_all_direct_income">У цьому періоді всі доходи записано прямо в %1$s, без підкатегорій</string>
     <string name="stats_all_direct_children">" (%1$s)."</string>
     <string name="stats_categories">Категорії</string>
+    <string name="stats_peak_day">Найдорожчий день</string>
+    <string name="stats_peak_month">Найдорожчий місяць</string>
+    <string name="stats_peak_day_income">Найприбутковіший день</string>
+    <string name="stats_peak_month_income">Найприбутковіший місяць</string>
+    <string name="stats_went_to">На що пішло</string>
+    <string name="stats_came_from">Звідки надійшло</string>
     <plurals name="stats_subcategories">
         <item quantity="one">%1$d підкатегорія</item>
         <item quantity="few">%1$d підкатегорії</item>
@@ -996,6 +1060,22 @@
     <string name="stats_tags_combine">Об’єднати (%1$d)</string>
     <string name="stats_tags_pick">Вибрати для об’єднання</string>
     <string name="stats_tags_match">Збіг</string>
+    <string name="stats_moved_in">Переказано за %1$s</string>
+    <string name="stats_moved_range">Переказано · %1$s</string>
+    <string name="stats_tags_top">Найбільше: %1$s</string>
+    <string name="stats_tags_others">Інші теги</string>
+    <string name="stats_tags_choose">Вибрати</string>
+    <string name="stats_accounts_total">Усі рахунки · %1$s</string>
+    <string name="stats_accounts_flows">Доходи %1$s · витрати %2$s</string>
+    <string name="stats_account_still">Без руху</string>
+    <string name="stats_account_only_moved">Лише перекази</string>
+    <string name="stats_account_in_archive">В архіві</string>
+    <plurals name="stats_with_tags">
+        <item quantity="one">З цим тегом</item>
+        <item quantity="few">З цими тегами</item>
+        <item quantity="many">З цими тегами</item>
+        <item quantity="other">З цими тегами</item>
+    </plurals>
     <string name="stats_tags_filter_hint">Типи, рахунки, категорії, дати</string>
     <string name="stats_measure_spent">Витрати</string>
     <string name="stats_measure_earned">Доходи</string>
@@ -1024,6 +1104,14 @@
     <string name="stats_account_sheet_title">%1$s · %2$s</string>
     <string name="stats_account_show_categories">Показати категорії</string>
     <string name="stats_account_chart_summary">Баланс від %1$s до %2$s</string>
+    <string name="stats_account_net_change">%1$s за період · було %2$s</string>
+    <string name="stats_account_was">Було %1$s</string>
+    <string name="stats_account_unchanged">Без змін · було %1$s</string>
+    <string name="stats_account_moved_in">На цей рахунок</string>
+    <string name="stats_account_moved_out">З цього рахунку</string>
+    <string name="stats_account_paid_for">Оплачено</string>
+    <string name="stats_account_for_others">За інших</string>
+    <string name="stats_account_for_it">За цей рахунок</string>
     <string name="action_statistics">Статистика</string>
     <string name="action_analyze">Аналіз</string>
 
@@ -1043,6 +1131,21 @@
     <string name="data_database_size">Розмір бази даних</string>
     <string name="data_schema_version">Версія схеми</string>
     <string name="data_app_version">Версія застосунку</string>
+    <string name="data_details">Докладніше</string>
+    <string name="data_details_hint_size">%1$s, версії, період</string>
+    <string name="data_details_hint">Версії, період</string>
+    <string name="data_details_recorded">Записи ведуться</string>
+    <string name="data_details_database">База</string>
+    <string name="data_details_schedules">Розклади</string>
+    <string name="data_details_schema">Схема</string>
+    <string name="data_details_version">Версія</string>
+    <!-- Beside the number of days, which is drawn apart. -->
+    <plurals name="data_details_days">
+        <item quantity="one">день</item>
+        <item quantity="few">дні</item>
+        <item quantity="many">днів</item>
+        <item quantity="other">дня</item>
+    </plurals>
     <string name="data_backup_title">Створити резервну копію</string>
     <string name="data_backup_button">Створити копію</string>
     <string name="data_backup_exporting">Створення копії…</string>
@@ -1051,6 +1154,8 @@
     <string name="data_backup_failed">Не вдалося створити копію: %1$s</string>
     <string name="data_restore_title">Відновити з копії</string>
     <string name="data_restore_button">Вибрати файл</string>
+    <string name="data_to_file">У файл</string>
+    <string name="data_bring_back">Повернути</string>
     <string name="data_restore_validating">Перевірка копії…</string>
     <string name="data_restore_step_copying">Копіювання файлу</string>
     <string name="data_restore_step_checking_structure">Перевірка структури</string>
@@ -1076,6 +1181,9 @@
     <string name="cloud_backup_switch">Зберігати в обліковий запис Google</string>
     <string name="cloud_backup_off">Вимкнено</string>
     <string name="cloud_backup_none_yet">Із цього телефона копії поки немає</string>
+    <string name="cloud_backup_not_made">Ще не зроблена</string>
+    <string name="cloud_backup_no_lock_short">Немає блокування екрана</string>
+    <string name="cloud_backup_no_lock_set">Увімкнути</string>
     <string name="cloud_backup_last">Остання копія: %1$s · %2$s</string>
     <string name="cloud_backup_help">Дані повернуться, коли ви встановите Finora на новий телефон. Android сам робить копію приблизно раз на день, коли телефон заряджається та підключений до Wi-Fi, і шифрує її блокуванням екрана. У налаштуваннях Google на телефоні резервне копіювання теж має бути ввімкнене.</string>
     <string name="cloud_backup_too_large_help">Даних забагато для копії в Google, там залишилася старіша. Збережіть копію у файл нижче.</string>
@@ -1156,6 +1264,16 @@
     <string name="csv_export_details_currencies">Валюти</string>
     <string name="csv_export_details_initial">Початкові баланси</string>
     <string name="csv_export_details_initial_value">Початкові баланси рахунків не потрапляють у файл</string>
+    <string name="csv_export_action">Експортувати</string>
+    <string name="csv_export_any_tags">Будь-які</string>
+    <string name="csv_export_tags_at_once">усі одразу</string>
+    <!-- After a large number that is drawn apart -->
+    <plurals name="csv_export_unit">
+        <item quantity="one">операція</item>
+        <item quantity="few">операції</item>
+        <item quantity="many">операцій</item>
+        <item quantity="other">операції</item>
+    </plurals>
     <plurals name="csv_export_rows">
         <item quantity="one">%d операція</item>
         <item quantity="few">%d операції</item>
@@ -1177,6 +1295,8 @@
     <string name="transactions_export_csv">Експорт у CSV</string>
     <!-- Obsidian shared components -->
     <string name="fab_add">Додати</string>
+    <string name="bar_repeat_last">Повторити останню</string>
+    <string name="bar_choose_period">Обрати період</string>
     <string name="fab_repeat_last">Повторити останню операцію</string>
     <string name="range_title">Виберіть період</string>
     <string name="range_from">З</string>
@@ -1494,6 +1614,13 @@
     <string name="event_for_everybody">На всіх, включно з тими, хто приєднається пізніше</string>
     <string name="event_each">по %1$s</string>
     <string name="event_exact_shares">Точні частки</string>
+    <string name="event_own_shares">Свої частки</string>
+    <string name="event_result_to_get">Вам повернуть</string>
+    <string name="event_result_to_pay">Ви винні</string>
+    <!-- The sum of the debts that are not mine, on a row that opens them. -->
+    <string name="event_between_others">Між іншими %1$s</string>
+    <!-- Under a plus, the last of the people of an event. -->
+    <string name="event_people_add">Ще</string>
     <string name="event_planned_count">на %1$d з %2$d</string>
     <string name="event_split_this">Розділити цю покупку</string>
     <string name="event_balances_title">Хто скільки заплатив і яка в кого частка</string>
@@ -1587,5 +1714,47 @@
         <item quantity="few">Буде видалено %1$d чернетки чужих покупок.</item>
         <item quantity="many">Буде видалено %1$d чернеток чужих покупок.</item>
         <item quantity="other">Буде видалено %1$d чернетки чужих покупок.</item>
+    </plurals>
+    <string name="settings_style">Стиль</string>
+    <string name="accounts_total_bar">Усього | %1$s</string>
+    <string name="account_detail_kind">%1$s | %2$s</string>
+    <string name="account_detail_month">За місяць</string>
+    <string name="account_detail_start">Початковий баланс</string>
+    <string name="category_form_in_parent">у «%1$s»</string>
+    <string name="period_week_short">Тиж</string>
+    <string name="period_month_short">Міс</string>
+    <string name="period_year_short">Рік</string>
+    <string name="home_total">Підсумок</string>
+    <string name="home_on_day">На %1$s</string>
+    <string name="home_spending_by_day">Витрати за днями</string>
+    <string name="home_spending_by_month">Витрати за місяцями</string>
+    <string name="home_most_spent">Найбільше витрачено: %1$s, %2$s</string>
+    <string name="home_average_day">У середньому за день</string>
+    <string name="home_average_month">У середньому за місяць</string>
+    <string name="home_no_spending">Витрат поки немає</string>
+    <string name="home_vs_month">до минулого місяця</string>
+    <string name="home_vs_period">до минулого періоду</string>
+    <string name="home_quiet_days">Днів без витрат</string>
+    <string name="home_quiet_months">Місяців без витрат</string>
+    <string name="home_change_spoken">Витрати %1$s, %2$s</string>
+    <string name="home_change_more">на %1$d%% більше</string>
+    <string name="home_change_less">на %1$d%% менше</string>
+    <string name="home_change_same">без змін</string>
+    <string name="home_change_unknown">нема з чим порівняти</string>
+    <string name="data_backup_plain">Файл без шифрування</string>
+    <string name="data_export_csv_hint">Для Excel та інших програм</string>
+    <string name="details_left">Залишиться</string>
+    <string name="details_becomes">Стане</string>
+    <string name="details_paid_from">Оплата</string>
+    <string name="details_shared">Поділено</string>
+    <string name="calendar_day_spending">%1$s, були витрати</string>
+    <string name="mark_new">Нове: %1$s</string>
+    <string name="widget_next_page">Наступна сторінка</string>
+    <string name="widget_previous_page">Попередня сторінка</string>
+    <plurals name="data_months_a11y">
+        <item quantity="one">від %1$d до %2$d операції на місяць, цього місяця %3$d</item>
+        <item quantity="few">від %1$d до %2$d операцій на місяць, цього місяця %3$d</item>
+        <item quantity="many">від %1$d до %2$d операцій на місяць, цього місяця %3$d</item>
+        <item quantity="other">від %1$d до %2$d операції на місяць, цього місяця %3$d</item>
     </plurals>
 </resources>

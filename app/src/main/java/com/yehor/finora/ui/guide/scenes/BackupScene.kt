@@ -21,8 +21,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import com.yehor.finora.BuildConfig
 import com.yehor.finora.R
 import com.yehor.finora.data.dataio.CsvExportResult
 import com.yehor.finora.data.db.FinoraDatabase
@@ -30,9 +28,8 @@ import com.yehor.finora.designsystem.component.guide.NoraMood
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
-import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
-import com.yehor.finora.designsystem.component.list.TitledSection
+import com.yehor.finora.designsystem.component.navigation.barRoom
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.theme.FinoraSize
@@ -41,15 +38,21 @@ import com.yehor.finora.domain.dataio.BackupFileNames
 import com.yehor.finora.domain.dataio.CsvFormat
 import com.yehor.finora.domain.dataio.DataSummary
 import com.yehor.finora.domain.guide.GuideTopic
+import com.yehor.finora.domain.model.OperationType
+import com.yehor.finora.domain.operation.ExportLine
 import com.yehor.finora.domain.operation.ExportSummary
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.ui.data.BackupDoneNote
 import com.yehor.finora.ui.data.CloudBackupContent
 import com.yehor.finora.ui.data.CsvExportContent
+import com.yehor.finora.ui.data.CsvExportPlaces
 import com.yehor.finora.ui.data.CsvExportUiState
-import com.yehor.finora.ui.data.DataSummaryCard
+import com.yehor.finora.ui.data.DataPlaces
+import com.yehor.finora.ui.data.DataSections
+import com.yehor.finora.ui.data.DataUiState
+import com.yehor.finora.ui.data.ExportState
+import com.yehor.finora.ui.data.MonthCount
 import com.yehor.finora.ui.data.RestorePreviewBody
-import com.yehor.finora.ui.guide.stage.Beat
 import com.yehor.finora.ui.guide.stage.GuideAction
 import com.yehor.finora.ui.guide.stage.GuideChapter
 import com.yehor.finora.ui.guide.stage.GuideScene
@@ -57,9 +60,9 @@ import com.yehor.finora.ui.guide.stage.GuideStep
 import com.yehor.finora.ui.guide.stage.tap
 import com.yehor.finora.ui.guide.stage.wait
 import com.yehor.finora.ui.navigation.LocalShellBottomPadding
-import com.yehor.finora.ui.navigation.ShellContentBottomPaddingDp
 import com.yehor.finora.ui.navigation.Tab
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 
 private const val SUMMARY = "data:summary"
@@ -69,7 +72,8 @@ private const val RESTORE = "data:restore"
 private const val CSV = "data:csv"
 private const val CLOUD = "place:cloud"
 private const val REPLACE = "restore:replace"
-private const val CSV_SCREEN = "csv"
+private const val CSV_ACCOUNTS = "csv:accounts"
+private const val CSV_PERIOD = "csv:period"
 private const val CSV_EXPORT = "csv:export"
 
 /** Steps of the chapter, by what they are about. */
@@ -77,16 +81,12 @@ private const val STEP_BACK_UP = 1
 private const val STEP_RESTORE = 2
 private const val STEP_CSV = 3
 
-/** The Accounts and the Period row of the CSV export, as a part of the screen's height: the screen is drawn whole. */
-private const val CSV_ACCOUNTS_Y = 0.35f
-private const val CSV_PERIOD_Y = 0.25f
-
 /** A copy that isn't on this phone, the way back from it, and the spreadsheet. */
 internal val BackupChapter = GuideChapter(
     topic = GuideTopic.BACKUP,
     title = R.string.guide_backup_title,
     summary = R.string.guide_backup_summary,
-    icon = AppIcons.Data,
+    icon = { AppIcons.Data },
     steps = listOf(
         GuideStep(
             R.string.guide_backup_1_title,
@@ -111,8 +111,8 @@ internal val BackupChapter = GuideChapter(
             R.string.guide_backup_4_text,
             beats = listOf(
                 tap(CSV),
-                Beat.Tap(CSV_SCREEN, y = CSV_ACCOUNTS_Y),
-                Beat.Tap(CSV_SCREEN, y = CSV_PERIOD_Y),
+                tap(CSV_ACCOUNTS),
+                tap(CSV_PERIOD),
                 wait(700),
                 tap(CSV_EXPORT),
             ),
@@ -177,39 +177,27 @@ private fun GuideScene.DataPage(summary: DataSummary, saved: String?) {
     MoreScreen(stringResource(R.string.data_title)) {
         // The figures first, then the file: what is Google's stands between them.
         ScenePage(OWN_COPY.takeIf { reached(STEP_BACK_UP) }, below = FinoraSpacing.lg) {
-            Box(Modifier.anchor(SUMMARY)) { DataSummaryCard(summary, BuildConfig.VERSION_NAME) }
-            CloudBackupContent(sampleCloudBackup(copied = summary.accounts > 0), onEnabledChange = {}, onSetScreenLock = {})
-            TitledSection(stringResource(R.string.data_backup_title), Modifier.anchor(OWN_COPY)) {
-                GroupedCard(Modifier.fillMaxWidth()) {
-                    NavigationRow(AppIcons.Data, stringResource(R.string.data_backup_button), {}, Modifier.anchor(BACK_UP))
-                    Appear(saved != null) {
-                        Column { BackupDoneNote(saved.orEmpty()) }
-                    }
-                }
-            }
-            TitledSection(stringResource(R.string.data_restore_title)) {
-                GroupedCard(Modifier.fillMaxWidth()) {
-                    NavigationRow(AppIcons.Archive, stringResource(R.string.data_restore_button), {}, Modifier.anchor(RESTORE))
-                }
-            }
-            TitledSection(stringResource(R.string.data_export_csv_title)) {
-                GroupedCard(Modifier.fillMaxWidth()) {
-                    NavigationRow(AppIcons.Export, stringResource(R.string.data_export_csv_button), {}, Modifier.anchor(CSV))
-                }
-            }
-            TitledSection(stringResource(R.string.data_wipe_title)) {
-                GroupedCard(Modifier.fillMaxWidth()) {
-                    NavigationRow(
-                        AppIcons.Delete,
-                        stringResource(R.string.data_wipe_button),
-                        {},
-                        subtitle = stringResource(R.string.data_wipe_subtitle),
-                        tint = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
+            DataSections(
+                sampleData(summary, LocalDate.now()).copy(exportState = if (saved == null) ExportState.Idle else ExportState.Done(saved, 0)),
+                onBackup = {},
+                onRestore = {},
+                onOpenCsvExport = {},
+                onDeleteAll = {},
+                cloudBackupSection = { CloudBackupContent(sampleCloudBackup(copied = summary.accounts > 0), it, onEnabledChange = {}, onSetScreenLock = {}) },
+                places = DataPlaces(Modifier.anchor(SUMMARY), Modifier.anchor(OWN_COPY), Modifier.anchor(BACK_UP), Modifier.anchor(RESTORE), Modifier.anchor(CSV)),
+                exportNote = { divided -> Appear(saved != null) { Column { BackupDoneNote(saved.orEmpty(), divided) } } },
+            )
         }
     }
+}
+
+/** The Data page of an app with these records: as many operations a month, a little more or less, up to today. */
+internal fun sampleData(summary: DataSummary, today: LocalDate): DataUiState {
+    val weights = List(2) { listOf(5, 8, 7, 9, 6, 10, 8, 11, 9, 12, 10, 7) }.flatten()
+    val months = weights.mapIndexed { index, weight ->
+        MonthCount(YearMonth.from(today).minusMonths(weights.lastIndex - index.toLong()), summary.transactions * weight / weights.sum())
+    }
+    return DataUiState(summary, months.takeIf { summary.transactions > 0 }.orEmpty())
 }
 
 /** Where the file goes. On a phone this is the system's own window, here only the choice in it. */
@@ -245,14 +233,20 @@ private fun GuideScene.CsvExport(today: LocalDate, zone: ZoneId, now: Long) {
     val month = today.minusMonths(1).withDayOfMonth(1)
     val oneAccount = reached(STEP_CSV, 2)
     val oneMonth = reached(STEP_CSV, 3)
-    val summary = when {
-        oneMonth -> ExportSummary(38, month.millis(), month.plusDays(27).millis(), listOf("EUR"))
-        oneAccount -> ExportSummary(904, today.minusYears(2).millis(), now, listOf("EUR"))
-        else -> ExportSummary(1_380, today.minusYears(2).millis(), now, listOf("EUR", "USD"))
+    val start = if (oneMonth) month else today.minusYears(2)
+    val lines = listOf("groceries" to "-23.40", "taxi" to "-14.00", "salary" to "1920.00").mapIndexed { day, (category, amount) ->
+        val type = if (amount.startsWith("-")) OperationType.EXPENSE else OperationType.INCOME
+        ExportLine(type, start.plusDays(day.toLong()).millis(), sampleCategory(category).name, money(amount))
     }
-    Box(Modifier.fillMaxSize().anchor(CSV_SCREEN)) {
+    val summary = when {
+        oneMonth -> ExportSummary(38, start.millis(), month.plusDays(27).millis(), listOf("EUR"), lines)
+        oneAccount -> ExportSummary(904, start.millis(), now, listOf("EUR"), lines)
+        else -> ExportSummary(1_380, start.millis(), now, listOf("EUR", "USD"), lines)
+    }
+    val fileName = BackupFileNames.csv(now, zone)
+    Box(Modifier.fillMaxSize()) {
         // The tab bar stays under this screen, and the export button above it.
-        CompositionLocalProvider(LocalShellBottomPadding provides ShellContentBottomPaddingDp.dp) {
+        CompositionLocalProvider(LocalShellBottomPadding provides MaterialTheme.barRoom.content) {
             CsvExportContent(
                 CsvExportUiState(
                     filter = TransactionFilter(
@@ -261,14 +255,17 @@ private fun GuideScene.CsvExport(today: LocalDate, zone: ZoneId, now: Long) {
                         toExclusive = month.plusMonths(1).millis().takeIf { oneMonth },
                     ),
                     summary = summary,
-                    exportResult = CsvExportResult(BackupFileNames.csv(now, zone), summary.count).takeIf { reached(STEP_CSV, 5) },
+                    isCounted = true,
+                    exportResult = CsvExportResult(fileName, summary.count).takeIf { reached(STEP_CSV, 5) },
                     accounts = listOf(accounts.card, accounts.cash, accounts.savings, accounts.dollars),
                     listsLoaded = true,
                 ),
                 zone,
+                fileName,
                 onBack = {},
                 onFilterChange = {},
                 onExport = {},
+                places = CsvExportPlaces(accounts = Modifier.anchor(CSV_ACCOUNTS), period = Modifier.anchor(CSV_PERIOD)),
             )
         }
         TabBar(Tab.DASHBOARD)
@@ -278,7 +275,7 @@ private fun GuideScene.CsvExport(today: LocalDate, zone: ZoneId, now: Long) {
             Modifier
                 .align(Alignment.BottomCenter)
                 .padding(horizontal = FinoraSpacing.xl)
-                .padding(bottom = ShellContentBottomPaddingDp.dp + FinoraSpacing.md)
+                .padding(bottom = MaterialTheme.barRoom.content + FinoraSpacing.md)
                 .fillMaxWidth()
                 .height(FinoraSize.button),
         )

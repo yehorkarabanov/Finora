@@ -4,8 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineBreak
+import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.ui.common.NBSP
-import com.yehor.finora.ui.common.isLargeText
 
 /** Lines of about the same length, and no single word on the last one. */
 internal fun TextStyle.forWords(): TextStyle = copy(lineBreak = LineBreak.Paragraph.copy(strategy = LineBreak.Strategy.Balanced))

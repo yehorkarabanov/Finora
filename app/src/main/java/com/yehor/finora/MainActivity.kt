@@ -4,23 +4,30 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import android.view.ViewTreeObserver
+import androidx.activity.viewModels
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.yehor.finora.data.settings.LocaleResolution
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.yehor.finora.data.capture.AppScreen
 import com.yehor.finora.data.security.AppLockRepository
+import com.yehor.finora.designsystem.motion.LookChangeHost
 import com.yehor.finora.ui.navigation.FinoraShell
 import com.yehor.finora.ui.payments.PaymentLinks
 import com.yehor.finora.ui.security.AppLockGate
 import com.yehor.finora.ui.settings.SettingsViewModel
+import com.yehor.finora.ui.settings.StartLook
 import com.yehor.finora.ui.update.UpdatePrompt
 import com.yehor.finora.designsystem.theme.FinoraTheme
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -35,6 +42,11 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var appScreen: AppScreen
+
+    /** Reads the look the app is drawn in. */
+    private val settings: SettingsViewModel by viewModels()
+    private var waitedForLook by mutableStateOf(false)
+    private var lookIsKnown = false
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleResolution.wrap(newBase))
@@ -76,15 +88,39 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch { appLock.locked.collect { showContent(!it) } }
         // With the lock on, the list of recent apps shows no amounts either.
         lifecycleScope.launch { appLock.enabled.collect { setRecentsScreenshotEnabled(!it) } }
+        lifecycleScope.launch {
+            delay(LOOK_WAIT_MS)
+            waitedForLook = true
+        }
+        holdFirstFrame()
         setContent {
-            val settingsViewModel: SettingsViewModel = hiltViewModel()
-            val state by settingsViewModel.state.collectAsStateWithLifecycle()
-            FinoraTheme(themeMode = state.themeMode) {
-                AppLockGate {
-                    FinoraShell()
-                    UpdatePrompt()
+            val read by settings.look.collectAsStateWithLifecycle()
+            val look = read ?: if (waitedForLook) StartLook() else null
+            if (look != null) {
+                SideEffect { lookIsKnown = true }
+                FinoraTheme(look.style, look.theme) {
+                    LookChangeHost {
+                        AppLockGate {
+                            FinoraShell()
+                            UpdatePrompt()
+                        }
+                    }
                 }
             }
         }
     }
+
+    /** The phone's own start screen stays until the look is known, so the app is never seen in another one first. */
+    private fun holdFirstFrame() {
+        val content = findViewById<View>(android.R.id.content)
+        content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (lookIsKnown) content.viewTreeObserver.removeOnPreDrawListener(this)
+                return lookIsKnown
+            }
+        })
+    }
 }
+
+/** A store that does not answer in this time must not keep the app closed: it opens in the first look. */
+private const val LOOK_WAIT_MS = 2_000L

@@ -3,14 +3,11 @@ package com.yehor.finora.ui.guide.scenes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,20 +23,21 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.component.layout.BlurScope
+import com.yehor.finora.designsystem.component.layout.blurSource
 import com.yehor.finora.designsystem.component.dialog.DialogSurface
 import com.yehor.finora.designsystem.component.menu.MenuAction
-import com.yehor.finora.designsystem.component.menu.MenuItems
+import com.yehor.finora.designsystem.component.menu.MenuCard
 import com.yehor.finora.designsystem.component.navigation.AddFab
 import com.yehor.finora.designsystem.component.navigation.FabMode
+import com.yehor.finora.designsystem.component.navigation.barRoom
+import com.yehor.finora.designsystem.component.navigation.rememberBarState
+import com.yehor.finora.designsystem.component.navigation.underBar
 import com.yehor.finora.designsystem.motion.FinoraMotion
-import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.finance
-import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.ui.guide.stage.GuideScene
 import com.yehor.finora.ui.guide.stage.unlessStill
 import com.yehor.finora.ui.navigation.Tab
@@ -50,9 +48,6 @@ import kotlinx.coroutines.flow.first
 /*
  * Ways the app shows more than fits one screen: a screen over a tab, a page that scrolls and a dialog.
  */
-
-/** Room under the last element of a page, so the floating tab bar never covers it. */
-internal val BarRoom = 88.dp
 
 /** Marks the top of the page a [ScenePage] scrolls. */
 private const val PAGE_ANCHOR = "page"
@@ -66,10 +61,12 @@ internal fun GuideScene.MoreScreen(
     fab: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Box(Modifier.fillMaxSize()) {
-        SubScreen(title, actions, content)
-        TabBar(tab)
-        if (fab != null) AddFab(FabMode.EXTENDED, expanded = false, {}, fab, speedDial = null)
+    BlurScope {
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().blurSource().underBar(rememberBarState())) { SubScreen(title, actions, content) }
+            TabBar(tab)
+            if (fab != null) AddFab(FabMode.EXTENDED, expanded = false, {}, fab, speedDial = null)
+        }
     }
 }
 
@@ -97,7 +94,7 @@ internal fun GuideScene.ScenePage(
     }
     Column(modifier.reachBelow(below).verticalScroll(scroll)) {
         Column(Modifier.fillMaxWidth().anchor(PAGE_ANCHOR), verticalArrangement = Arrangement.spacedBy(spacing), content = content)
-        Spacer(Modifier.height(BarRoom))
+        Spacer(Modifier.height(MaterialTheme.barRoom.content))
     }
 }
 
@@ -133,14 +130,5 @@ internal fun GuideScene.SceneDialog(
 /** A `FinoraMenu` that is open: the real one is a window of its own, which the drawn phone cannot show. [tapped] is the item with [anchor]. */
 @Composable
 internal fun GuideScene.SceneMenu(items: List<MenuAction>, tapped: Int? = null, anchor: String = "") {
-    Column(
-        Modifier
-            .width(IntrinsicSize.Max)
-            .clip(FinoraShape.lg)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .border(hairline(MaterialTheme.finance.isDark), FinoraShape.lg)
-            .padding(vertical = FinoraSpacing.sm),
-    ) {
-        MenuItems(items, onChoose = {}) { if (it == tapped) Modifier.anchor(anchor) else Modifier }
-    }
+    MenuCard(items) { if (it == tapped) Modifier.anchor(anchor) else Modifier }
 }

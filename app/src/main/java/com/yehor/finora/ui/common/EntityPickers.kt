@@ -7,12 +7,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,29 +31,33 @@ import com.yehor.finora.data.repo.CategoryRepository
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.list.FinoraDivider
-import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
+import com.yehor.finora.designsystem.component.list.LocalBareRows
+import com.yehor.finora.designsystem.component.list.PickExpander
+import com.yehor.finora.designsystem.component.list.PickMark
+import com.yehor.finora.designsystem.component.list.PickerGroup
 import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.list.ThreadedRow
+import com.yehor.finora.designsystem.component.list.bareWeight
+import com.yehor.finora.designsystem.component.list.fadesBelow
+import com.yehor.finora.designsystem.component.list.levelStyle
+import com.yehor.finora.designsystem.component.list.pickInk
+import com.yehor.finora.designsystem.component.list.threadsOf
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.hasDots
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.CategoryType
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import javax.inject.Inject
-
-/** Mint check shown on the chosen row. */
-@Composable
-internal fun SelectedMark() {
-    Icon(AppIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-}
 
 // ---- Category tree picker ----
 
@@ -64,6 +69,9 @@ class CategoryTreeViewModel @Inject constructor(
         .map { CategoryTree(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CategoryTree(emptyList()))
 }
+
+/** How many rows stay over the chosen category when the picker opens on it. */
+private const val ROWS_ABOVE_CHOSEN = 3
 
 /** How far each category level is shifted to the right, in every list that shows the tree. */
 internal val CategoryLevelIndent = FinoraSpacing.lg
@@ -93,9 +101,13 @@ fun CategoryTreePickerContent(
     onCreate: (() -> Unit)? = null,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    var expanded by rememberSaveable { mutableStateOf(emptyList<Long>()) }
+    // What the chosen one is in. Where the look has dots, the picker opens on it.
+    val way = remember(tree, selectedId) { selectedId?.let { id -> tree.ancestorsOf(id).map { it.id } }.orEmpty() }
+    val opened = if (hasDots()) way else emptyList()
+    var expanded by rememberSaveable(opened) { mutableStateOf(opened) }
     val rows = CategoryPickerModel.rows(tree, type, mode, expanded.toSet(), query)
     val showNoParent = mode is PickerMode.Parent && query.isBlank()
+    val list = rememberLazyListState(if (opened.isEmpty()) 0 else (rows.indexOfFirst { it.category.id == selectedId } - ROWS_ABOVE_CHOSEN).coerceAtLeast(0))
 
     Column(modifier) {
         SearchField(
@@ -104,15 +116,16 @@ fun CategoryTreePickerContent(
             placeholder = stringResource(R.string.action_search),
             modifier = Modifier.padding(bottom = FinoraSpacing.sm),
         )
-        GroupedCard(Modifier.fillMaxWidth().weight(1f, fill = false)) {
-            LazyColumn {
+        PickerGroup(Modifier.fillMaxWidth().weight(1f, fill = false)) {
+            LazyColumn(Modifier.fadesBelow { list.canScrollForward }, list) {
                 if (showNoParent) {
                     item(key = "no-parent") {
                         ListRow(
                             icon = { RoundIcon(AppIcons.Category, MaterialTheme.colorScheme.onSurfaceVariant) },
                             title = stringResource(R.string.picker_no_parent),
                             subtitle = null,
-                            trailing = { if (selectedId == null) SelectedMark() },
+                            trailing = { PickMark(selectedId == null) },
+                            titleColor = pickInk(selectedId == null),
                             onClick = { onSelect(null) },
                             modifier = Modifier.semantics { selected = selectedId == null },
                         )
@@ -120,38 +133,43 @@ fun CategoryTreePickerContent(
                 }
                 if (rows.isEmpty()) {
                     item(key = "empty") {
-                        Text(
-                            stringResource(R.string.picker_no_results),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(FinoraSpacing.lg),
-                        )
+                        NoMatches()
                     }
                 }
+                val threads = threadsOf(rows.map { it.level })
                 itemsIndexed(rows, key = { _, row -> row.category.id }) { index, row ->
                     val c = row.category
                     if (index > 0 || showNoParent) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-                    ListRow(
-                        icon = { IconBadge(c.icon, c.color, ColorPalette.defaultFor(c.type)) },
-                        title = if (query.isBlank()) c.name else row.path,
-                        subtitle = null,
-                        trailing = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (row.hasChildren && query.isBlank()) {
-                                    RoundIconButton(
-                                        if (row.expanded) AppIcons.Collapse else AppIcons.Expand,
-                                        stringResource(if (row.expanded) R.string.action_collapse else R.string.action_expand),
-                                        { expanded = if (row.expanded) expanded - c.id else expanded + c.id },
-                                    )
+                    ThreadedRow(threads[index], open = row.hasChildren && row.expanded && query.isBlank()) {
+                        val bare = LocalBareRows.current
+                        val chosen = c.id == selectedId
+                        ListRow(
+                            icon = { if (!bare || row.level == 0) IconBadge(c.icon, c.color, ColorPalette.defaultFor(c.type)) },
+                            title = if (query.isBlank()) c.name else row.path,
+                            subtitle = null,
+                            trailing = {
+                                val expand = { expanded = if (row.expanded) expanded - c.id else expanded + c.id }
+                                if (bare) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
+                                    PickMark(row.selectable && chosen)
+                                    PickExpander(row.expanded.takeIf { row.hasChildren && query.isBlank() }, expand)
+                                } else Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (row.hasChildren && query.isBlank()) {
+                                        RoundIconButton(
+                                            if (row.expanded) AppIcons.Collapse else AppIcons.Expand,
+                                            stringResource(if (row.expanded) R.string.action_collapse else R.string.action_expand),
+                                            expand,
+                                        )
+                                    }
+                                    PickMark(row.selectable && chosen)
                                 }
-                                if (row.selectable && c.id == selectedId) SelectedMark()
-                            }
-                        },
-                        modifier = Modifier
-                            .padding(start = CategoryLevelIndent * row.level)
-                            .semantics { selected = c.id == selectedId },
-                        onClick = if (row.selectable) ({ onSelect(c.id) }) else null,
-                    )
+                            },
+                            modifier = Modifier.semantics { selected = chosen },
+                            titleColor = pickInk(chosen || (query.isBlank() && c.id in way)),
+                            titleWeight = bareWeight(strong = row.level == 0 || chosen || c.id in way),
+                            titleStyle = levelStyle(row.level),
+                            onClick = if (row.selectable) ({ onSelect(c.id) }) else null,
+                        )
+                    }
                 }
                 if (onCreate != null) {
                     item(key = "create-category") {
@@ -162,6 +180,7 @@ fun CategoryTreePickerContent(
                             subtitle = null,
                             trailing = {},
                             onClick = onCreate,
+                            titleColor = pickInk(false),
                         )
                     }
                 }
@@ -215,20 +234,23 @@ private fun previewTree() = CategoryTree(
         com.yehor.finora.domain.category.Category(1, "Food", "restaurant", null, CategoryType.EXPENSE, null, 0),
         com.yehor.finora.domain.category.Category(2, "Groceries", "shopping_cart", null, CategoryType.EXPENSE, 1, 0),
         com.yehor.finora.domain.category.Category(3, "Transport", "directions_bus", null, CategoryType.EXPENSE, null, 0),
+        com.yehor.finora.domain.category.Category(4, "Vegetables", "shopping_cart", null, CategoryType.EXPENSE, 2, 0),
+        com.yehor.finora.domain.category.Category(5, "Cheese", "shopping_cart", null, CategoryType.EXPENSE, 2, 1),
+        com.yehor.finora.domain.category.Category(6, "Bakery", "shopping_cart", null, CategoryType.EXPENSE, 1, 1),
     ),
 )
 
 @Composable
-private fun PickerSheetPreview(dark: Boolean) {
+private fun PickerSheetPreview(dark: Boolean, selected: Long = 1L) {
     com.yehor.finora.designsystem.theme.PreviewTheme(dark) {
         androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
             Column(Modifier.padding(FinoraSpacing.xl), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xl)) {
                 CategoryTreePickerContent(
                     tree = previewTree(),
                     type = CategoryType.EXPENSE,
-                    mode = PickerMode.Parent(),
+                    mode = if (selected == 1L) PickerMode.Parent() else PickerMode.Assign(),
                     onSelect = {},
-                    selectedId = 1L,
+                    selectedId = selected,
                     onCreate = {},
                 )
             }
@@ -238,10 +260,20 @@ private fun PickerSheetPreview(dark: Boolean) {
 
 @androidx.compose.ui.tooling.preview.Preview(showBackground = true, heightDp = 900, name = "Category picker light")
 @Composable
-private fun PickerSheetPreviewLight() = PickerSheetPreview(dark = false)
+internal fun PickerSheetPreviewLight() = PickerSheetPreview(dark = false)
 
 @androidx.compose.ui.tooling.preview.Preview(
     showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 900, name = "Category picker dark",
 )
 @Composable
 private fun PickerSheetPreviewDark() = PickerSheetPreview(dark = true)
+
+@androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 360, heightDp = 600, name = "Category picker, a subcategory chosen")
+@Composable
+private fun PickerSheetSubcategoryPreview() = PickerSheetPreview(dark = false, selected = 6L)
+
+@androidx.compose.ui.tooling.preview.Preview(
+    showBackground = true, backgroundColor = 0xFF0F1412, widthDp = 360, heightDp = 600, name = "Category picker, the third level chosen",
+)
+@Composable
+private fun PickerSheetThirdLevelPreview() = PickerSheetPreview(dark = true, selected = 4L)

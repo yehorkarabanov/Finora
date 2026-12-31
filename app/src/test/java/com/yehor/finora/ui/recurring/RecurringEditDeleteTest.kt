@@ -80,7 +80,7 @@ class RecurringEditDeleteTest {
         vm.onDeleteRequest()
         vm.onConfirmDelete()
 
-        assertTrue(vm.state.first { it.saved }.saved)
+        assertTrue(vm.state.first { it.saved }.deleted)
         assertNull(vm.state.value.deleteCount)
         coVerify(exactly = 1) { repository.delete(5) }
     }

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,49 +33,20 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.component.navigation.LocalOnDrawnPhone
+import com.yehor.finora.designsystem.theme.Corners
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
-import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 
-/** Width the drawn screen is laid out at: a common phone, so the app's own components look as they do for real. */
-val PhoneScreenWidth: Dp = 360.dp
-
-/** Height the drawn screen is laid out at. */
-val PhoneScreenHeight: Dp = 740.dp
-
-/** The dark rim around the screen. */
-private val Bezel = 10.dp
-
-/** The status bar above the drawn screen. */
-val PhoneStatusBarHeight: Dp = 36.dp
-
-/** The camera hole in the middle of the status bar. */
-private val CameraHole = 12.dp
-
-/** The battery in the status bar. */
-private val BatteryWidth = 22.dp
-
-/** The battery in the status bar. */
-private val BatteryHeight = 11.dp
-
-/** The battery's charge, inside its outline. */
-private val BatteryInset = 2.dp
-
-/** The gesture line at the bottom of the screen. */
-private val GestureLineWidth = 108.dp
-
-/** The gesture line at the bottom of the screen. */
-private val GestureLineHeight = 4.dp
-
 /** What [PhoneFrame] measures for a given room: used by callers that place something beside it. */
-fun phoneFrameWidth(height: Dp): Dp = height * ((PhoneScreenWidth + Bezel * 2) / (PhoneScreenHeight + Bezel * 2))
+fun phoneFrameWidth(height: Dp): Dp = height * ((Dimens.Guide.PhoneScreenWidth + Dimens.Guide.Bezel * 2) / (Dimens.Guide.PhoneScreenHeight + Dimens.Guide.Bezel * 2))
 
 /**
  * A phone with a live [content] on its screen, as large as the given room allows. The content is laid out at
- * [PhoneScreenWidth] x [PhoneScreenHeight] and scaled through the density, so real components keep their
+ * [Dimens.Guide.PhoneScreenWidth] x [Dimens.Guide.PhoneScreenHeight] and scaled through the density, so real components keep their
  * proportions and stay sharp, whatever the phone's own font scale is.
  *
  * It is a picture: it takes no touches and a screen reader gets [description] only (nothing when null).
@@ -89,18 +61,18 @@ fun PhoneFrame(
     val outer = LocalDensity.current
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val scale = minOf(
-            maxWidth / (PhoneScreenWidth + Bezel * 2),
-            maxHeight / (PhoneScreenHeight + Bezel * 2),
+            maxWidth / (Dimens.Guide.PhoneScreenWidth + Dimens.Guide.Bezel * 2),
+            maxHeight / (Dimens.Guide.PhoneScreenHeight + Dimens.Guide.Bezel * 2),
         )
         if (scale <= 0f) return@BoxWithConstraints
-        CompositionLocalProvider(LocalDensity provides Density(outer.density * scale, fontScale = 1f)) {
+        CompositionLocalProvider(LocalDensity provides Density(outer.density * scale, fontScale = 1f), LocalOnDrawnPhone provides true) {
             Box(
                 Modifier
-                    .requiredSize(PhoneScreenWidth + Bezel * 2, PhoneScreenHeight + Bezel * 2)
+                    .requiredSize(Dimens.Guide.PhoneScreenWidth + Dimens.Guide.Bezel * 2, Dimens.Guide.PhoneScreenHeight + Dimens.Guide.Bezel * 2)
                     .clip(PhoneShape)
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest, PhoneShape)
                     .border(FinoraSize.hairline, MaterialTheme.colorScheme.outlineVariant, PhoneShape)
-                    .padding(Bezel)
+                    .padding(Dimens.Guide.Bezel)
                     .clip(ScreenShape)
                     .background(MaterialTheme.colorScheme.background, ScreenShape)
                     // The real phone's bars are not part of the picture: components must not pad for them.
@@ -108,7 +80,7 @@ fun PhoneFrame(
                     .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier),
             ) {
                 Box(Modifier.fillMaxSize().clearAndSetSemantics {}) {
-                    Box(Modifier.fillMaxSize().padding(top = PhoneStatusBarHeight), content = content)
+                    Box(Modifier.fillMaxSize().padding(top = Dimens.Guide.PhoneStatusBarHeight), content = content)
                     StatusBar()
                     GestureLine(Modifier.align(Alignment.BottomCenter))
                     overlay()
@@ -121,30 +93,29 @@ fun PhoneFrame(
     }
 }
 
-/** Outer corners of the phone: the screen's corner plus the rim. */
-private val PhoneShape = FinoraShape.phone
+// The phone is a drawing: its corners are its own.
 
-/** Corners of the drawn screen. */
-private val ScreenShape = FinoraShape.sheet
+private val PhoneShape = RoundedCornerShape(Corners.phone)
+private val ScreenShape = RoundedCornerShape(Corners.sheet)
 
 @Composable
 private fun StatusBar() {
     Row(
         Modifier
             .fillMaxWidth()
-            .height(PhoneStatusBarHeight)
+            .height(Dimens.Guide.PhoneStatusBarHeight)
             .padding(horizontal = FinoraSpacing.xl),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         val ink = MaterialTheme.colorScheme.onSurface
         Text("9:41", style = MaterialTheme.typography.labelMedium, color = ink)
-        Box(Modifier.size(CameraHole).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest))
+        Box(Modifier.size(Dimens.Guide.CameraHole).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest))
         Box(
             Modifier
-                .size(BatteryWidth, BatteryHeight)
+                .size(Dimens.Guide.BatteryWidth, Dimens.Guide.BatteryHeight)
                 .border(FinoraSize.hairline, ink.copy(alpha = FinoraAlpha.MUTED), PillShape)
-                .padding(BatteryInset),
+                .padding(Dimens.Guide.BatteryInset),
         ) {
             Box(Modifier.fillMaxSize().clip(PillShape).background(ink))
         }
@@ -156,8 +127,8 @@ private fun GestureLine(modifier: Modifier) {
     Box(
         modifier
             .padding(bottom = FinoraSpacing.xs)
-            .width(GestureLineWidth)
-            .height(GestureLineHeight)
+            .width(Dimens.Guide.GestureLineWidth)
+            .height(Dimens.Guide.GestureLineHeight)
             .clip(PillShape)
             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = FinoraAlpha.MUTED)),
     )

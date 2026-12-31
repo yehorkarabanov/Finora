@@ -14,6 +14,7 @@ import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.CurrencySummary
+import com.yehor.finora.domain.operation.ExportLine
 import com.yehor.finora.domain.operation.ExportSummary
 import com.yehor.finora.domain.operation.FilterScope
 import com.yehor.finora.domain.operation.RepeatSource
@@ -23,6 +24,7 @@ import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.domain.operation.TransactionSort
+import com.yehor.finora.domain.operation.exportedEntry
 import com.yehor.finora.domain.payment.PartWrite
 import com.yehor.finora.domain.split.ShareRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -169,14 +171,24 @@ class TransactionRepository @Inject constructor(
         return db.operationDao().count(query)
     }
 
-    /** What a CSV export of [filter] would contain: row count, date span and currencies. */
+    /** What a CSV export of [filter] would contain: row count, date span, currencies and how the file begins. */
     suspend fun exportSummary(filter: TransactionFilter): ExportSummary {
         val tree = CategoryTree(categoryRepository.observeAll().first())
         val closure = categoryClosure(filter, tree)
         val span = db.operationDao().exportSpan(TransactionQuery.buildExportSpan(filter, closure))
         if (span.count == 0) return ExportSummary.EMPTY
         val currencies = db.operationDao().exportCurrencies(TransactionQuery.buildExportCurrencies(filter, closure))
-        return ExportSummary(span.count, span.firstAt, span.lastAt, currencies)
+        val first = db.operationDao().listWithDetails(TransactionQuery.buildExportPage(filter, closure, after = null, ExportSummary.SHOWN_LINES)).first()
+        val lines = first.map { (operation, entries) ->
+            val entry = entries.sortedBy { it.id }.exportedEntry(operation.type) { it.amountMinor }
+            ExportLine(
+                operation.type,
+                operation.occurredAt,
+                operation.categoryId?.let(tree::category)?.name,
+                entry?.let { Money(it.amountMinor, CurrencyRegistry.get(it.currencyCode)) },
+            )
+        }
+        return ExportSummary(span.count, span.firstAt, span.lastAt, currencies, lines)
     }
 
     /** [summarize] again whenever operations, ledger entries, tags or categories change. */

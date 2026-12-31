@@ -61,7 +61,7 @@ internal val TransferChapter = GuideChapter(
     topic = GuideTopic.TRANSFER,
     title = R.string.guide_transfer_title,
     summary = R.string.guide_transfer_summary,
-    icon = AppIcons.Transfer,
+    icon = { AppIcons.Transfer },
     steps = listOf(
         GuideStep(
             R.string.guide_transfer_1_title,

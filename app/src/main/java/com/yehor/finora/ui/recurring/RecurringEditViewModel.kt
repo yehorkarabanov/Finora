@@ -62,7 +62,9 @@ data class RecurringEditUiState(
     val gate: SaveGate? = null,
     val showOpeningOrderDialog: Boolean = false,
     val showArchivedError: Boolean = false,
+    /** The form is finished: written, or [deleted]. */
     val saved: Boolean = false,
+    val deleted: Boolean = false,
     /** The display currency, used while no account is selected. */
     val displayCurrency: Currency? = null,
     /** Occurrences the schedule generated; non-null while the delete confirmation shows. */
@@ -111,6 +113,7 @@ class RecurringEditViewModel @AssistedInject constructor(
         val openingOrder: Boolean = false,
         val archivedError: Boolean = false,
         val saved: Boolean = false,
+        val deleted: Boolean = false,
     )
 
     /** Confirmations the user has given since the last edit of the form. Nothing is written before all pass. */
@@ -166,6 +169,7 @@ class RecurringEditViewModel @AssistedInject constructor(
             showOpeningOrderDialog = fl.openingOrder,
             showArchivedError = fl.archivedError,
             saved = fl.saved,
+            deleted = fl.deleted,
             deleteCount = deleting,
             hasUnsavedChanges = RecurringFormLogic.hasUnsavedChanges(effective, base),
         )
@@ -344,7 +348,7 @@ class RecurringEditViewModel @AssistedInject constructor(
         viewModelScope.launch {
             try {
                 repository.delete(id)
-                flags.update { it.copy(saved = true) }
+                flags.update { it.copy(saved = true, deleted = true) }
             } catch (_: ScheduleBlockedException) {
                 flags.update { it.copy(archivedError = true) }
             } catch (_: MoneyOverflowException) {

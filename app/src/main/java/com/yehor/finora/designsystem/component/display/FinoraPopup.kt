@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -33,16 +34,16 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.yehor.finora.designsystem.gesture.rubberBand
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.nothing.LocalOnSheet
 import com.yehor.finora.designsystem.theme.hairline
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -50,12 +51,6 @@ import kotlin.math.roundToInt
 
 /** Time to read a line and decide. Android lengthens it for people who asked for more time. */
 const val POPUP_MS = 8_000L
-
-/** A flick down this fast closes the popup whatever the distance. */
-private val FlingVelocity = 400.dp
-
-/** How far the popup can be pulled up, where there is nothing to reach. */
-private val PullLimit = 24.dp
 
 /**
  * A small card over the screen that asks for nothing: no scrim, everything around it still works, and it goes away by
@@ -102,8 +97,8 @@ private fun PopupCard(onHeld: (Boolean) -> Unit, onSwipedAway: () -> Unit, conte
     val back = remember { Animatable(0f) }
     var travel by remember { mutableFloatStateOf(0f) }
     var height by remember { mutableIntStateOf(0) }
-    val pullLimit = with(density) { PullLimit.toPx() }
-    val fling = with(density) { FlingVelocity.toPx() }
+    val pullLimit = with(density) { Dimens.Display.PopupPullLimit.toPx() }
+    val fling = with(density) { Dimens.Display.PopupFlingVelocity.toPx() }
     PopupSurface(
         Modifier
             .offset { IntOffset(0, back.value.roundToInt()) }
@@ -136,11 +131,12 @@ private fun PopupCard(onHeld: (Boolean) -> Unit, onSwipedAway: () -> Unit, conte
 internal fun PopupSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val shape = FinoraShape.lg
     Surface(
-        modifier = modifier.border(hairline(MaterialTheme.finance.isDark), shape),
+        modifier = modifier.border(hairline(), shape),
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,
         shadowElevation = FinoraSpacing.sm,
-        content = content,
-    )
+    ) {
+        CompositionLocalProvider(LocalOnSheet provides true, content = content)
+    }
 }

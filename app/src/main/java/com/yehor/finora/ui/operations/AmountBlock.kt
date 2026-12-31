@@ -31,21 +31,25 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.display.CaretMap
+import com.yehor.finora.designsystem.component.display.ErrorNote
+import com.yehor.finora.designsystem.component.display.FigureMotion
+import com.yehor.finora.designsystem.component.display.FigureSize
+import com.yehor.finora.designsystem.component.display.MainFigure
+import com.yehor.finora.designsystem.component.display.TextCaretMap
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.lineHeight
+import com.yehor.finora.designsystem.theme.mark
 import java.text.DecimalFormatSymbols
 import kotlinx.coroutines.delay
 
@@ -125,12 +129,7 @@ internal fun AmountBlock(
             {
                 Box(contentAlignment = Alignment.Center) {
                     if (error != null) {
-                        Text(
-                            error,
-                            style = errorStyle,
-                            color = MaterialTheme.colorScheme.error,
-                            autoSize = TextAutoSize.StepBased(MinErrorSize, errorStyle.fontSize),
-                        )
+                        ErrorNote(error, errorStyle, autoSize = TextAutoSize.StepBased(Dimens.Editor.MinErrorSize, errorStyle.fontSize))
                     }
                 }
             },
@@ -159,21 +158,18 @@ internal fun AmountBlock(
     }
 }
 
-/** Smallest error text, used only when a large font scale meets a short screen: still about 16dp there. */
-private val MinErrorSize = 8.sp
-
 /** The calculator's expression with its caret; tapping it places the caret. */
 @Composable
 internal fun ExpressionLine(calculator: AmountCalculatorState, symbols: DecimalFormatSymbols) {
     val expression = calculator.expression
-    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    var map by remember { mutableStateOf<CaretMap?>(null) }
     Text(
         AmountExpression.format(expression, symbols.groupingSeparator, symbols.decimalSeparator),
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
         softWrap = false,
-        onTextLayout = { layout = it },
+        onTextLayout = { map = TextCaretMap(it) },
         modifier = Modifier
             .endClipped()
             .textCaret(
@@ -192,29 +188,23 @@ internal fun ExpressionLine(calculator: AmountCalculatorState, symbols: DecimalF
                         )
                     )
                 },
-            ) { layout },
+            ) { map },
     )
 }
-
-/** Step for up to 11 characters ("−12 345.67 $"). */
-private val LongAmountSize = 46.sp
-
-/** Step for up to 14 characters. */
-private val LongerAmountSize = 38.sp
-
-/** The last step, for the longest numbers. */
-private val LongestAmountSize = 30.sp
 
 /** Big-amount size that keeps long numbers on one line, capped at [max]. */
 private fun amountFontSize(length: Int, max: TextUnit): TextUnit {
     val step = when {
-        length <= 8 -> LargeAmountSize
-        length <= 11 -> LongAmountSize
-        length <= 14 -> LongerAmountSize
-        else -> LongestAmountSize
+        length <= 8 -> Dimens.Editor.LargeAmountSize
+        length <= 11 -> Dimens.Editor.LongAmountSize
+        length <= 14 -> Dimens.Editor.LongerAmountSize
+        else -> Dimens.Editor.LongestAmountSize
     }
     return if (step.value > max.value) max else step
 }
+
+/** An amount lights up as it is typed; over the details it is not typed, it is opened. */
+internal fun amountMotion(figure: FigureSize?): FigureMotion = if (figure == FigureSize.Details) FigureMotion.None else FigureMotion.Typed
 
 /**
  * The huge amount: a muted sign, the typed number with small decimals, then the symbol ("−1 234.50 $").
@@ -229,13 +219,15 @@ internal fun EditorAmount(
     currencySymbol: String,
     symbols: DecimalFormatSymbols,
     isError: Boolean,
-    maxFontSize: TextUnit = LargeAmountSize,
+    maxFontSize: TextUnit = Dimens.Editor.LargeAmountSize,
+    figure: FigureSize? = FigureSize.Keypad,
     caret: AmountCaret? = null,
 ) {
     val formatted = editorAmountDisplay(amountText, currencySymbol, symbols)
     // The space before the symbol does not count towards the size steps.
     val size = amountFontSize(sign.length + formatted.length - 1, maxFontSize)
     val style = MaterialTheme.typography.displayLarge.copy(fontSize = size, lineHeight = size * AMOUNT_LINE_HEIGHT)
+    val motion = amountMotion(figure)
     val color = when {
         isError -> MaterialTheme.colorScheme.error
         amountText.isEmpty() -> MaterialTheme.colorScheme.onSurfaceVariant
@@ -245,22 +237,23 @@ internal fun EditorAmount(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.shrinkToFit().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
     ) {
-        if (sign.isNotEmpty()) Text(sign, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (sign.isNotEmpty()) MainFigure(sign, figure, style, MaterialTheme.colorScheme.onSurfaceVariant)
         if (caret == null) {
-            AmountText(formatted, style = style, color = color, animate = false)
+            MainFigure(formatted, figure, style, color, motion = motion)
         } else {
-            var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-            AmountText(
+            var map by remember { mutableStateOf<CaretMap?>(null) }
+            MainFigure(
                 formatted,
-                style = style,
-                color = color,
-                animate = false,
-                onTextLayout = { layout = it },
+                figure,
+                style,
+                color,
+                motion = motion,
+                onCaretMap = { map = it },
                 modifier = Modifier.textCaret(
                     shown = caret.shown,
                     displayOffset = AmountKeypad.rawToDisplay(amountText, caret.indexIn(amountText)),
                     onTap = { caret.place(amountText, AmountKeypad.displayToRaw(amountText, it)) },
-                ) { layout },
+                ) { map },
             )
         }
     }
@@ -277,9 +270,9 @@ private fun Modifier.endClipped(): Modifier = this
     }
 
 /**
- * Tap-to-place and drawing of a keypad caret on one line of text (the amount, or the calculator's expression).
- * [displayOffset] is the caret's offset in the laid-out text; [onTap] gets the display offset nearest to a tap and
- * maps it back to the caller's raw text. The caret is a 2dp primary bar, drawn only while [shown], that blinks
+ * Tap-to-place and drawing of a keypad caret on one line (the amount, or the calculator's expression), whose places [map]
+ * knows. [displayOffset] is the caret's offset in the displayed text; [onTap] gets the display offset nearest to a tap and
+ * maps it back to the caller's raw text. The caret is a 2dp bar in the colour of a text cursor, drawn only while [shown], that blinks
  * (static with reduce motion) and stays solid for a moment after each move.
  */
 @Composable
@@ -287,7 +280,7 @@ private fun Modifier.textCaret(
     shown: Boolean,
     displayOffset: Int,
     onTap: (Int) -> Unit,
-    layout: () -> TextLayoutResult?,
+    map: () -> CaretMap?,
 ): Modifier {
     val tap by rememberUpdatedState(onTap)
     val reduceMotion = rememberReduceMotion()
@@ -300,30 +293,25 @@ private fun Modifier.textCaret(
             visible = !visible
         }
     }
-    val color = MaterialTheme.colorScheme.primary
+    val color = MaterialTheme.mark
     return this
         .pointerInput(Unit) {
             detectTapGestures { position ->
-                val result = layout() ?: return@detectTapGestures
-                tap(result.getOffsetForPosition(position))
+                val places = map() ?: return@detectTapGestures
+                tap(places.offsetAt(position.x))
             }
         }
         .drawWithContent {
             drawContent()
-            val result = layout()
-            if (!shown || !visible || result == null) return@drawWithContent
-            val rect =
-                result.getCursorRect(displayOffset.coerceIn(0, result.layoutInput.text.length))
-            val width = CaretWidth.toPx()
+            val places = map()
+            if (!shown || !visible || places == null) return@drawWithContent
+            val width = Dimens.Editor.CaretWidth.toPx()
             drawRect(
                 color,
-                topLeft = Offset(rect.left - width / 2, rect.top),
-                size = Size(width, rect.height)
+                topLeft = Offset(places.xOf(displayOffset) - width / 2, 0f),
+                size = Size(width, places.height)
             )
         }
 }
 
 private const val CaretBlinkMillis = 530L
-
-/** Width of the keypad caret. */
-private val CaretWidth = 2.dp

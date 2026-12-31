@@ -42,7 +42,7 @@ class StatisticsAccountsTest {
         PreviewTheme(dark = false) {
             plain = androidx.compose.material3.MaterialTheme.colorScheme.onSurface
             income = androidx.compose.material3.MaterialTheme.finance.income
-            LazyColumn { accountItems(rows.toList(), layout, onOpen = { opened += it }) }
+            LazyColumn { accountItems(rows.toList(), layout, inWidgets = false, onOpen = { opened += it }) }
         }
     }
 

@@ -19,7 +19,7 @@ import numpy as np
 from PIL import Image
 
 sys.dont_write_bytecode = True  # no __pycache__ among the scripts
-from repair import REPAIRED, repair, without_hands
+from repair import REPAIRED, repair
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "app/src/main/res/drawable-nodpi"
@@ -31,9 +31,8 @@ X0, Y0, X1, Y1 = -200, -70, 1430, 1230
 PX = 0.7
 # How much of her suit is stretched when the picture ends too early, in units: all of it below her chin and tie.
 REACH = 330
-MINT = (0, 229, 153, 255)
-# The avatar, a square in units: left, top, side. The classic one, cut from the app's icon, shows her in the same size.
-AVATAR = 148, 52, 700
+# The avatar, a square in units: left, top, side. All of her head fits in a circle in it; the app draws what is behind her.
+AVATAR = -39, -56, 971
 
 
 def cut_out(image):
@@ -149,11 +148,11 @@ def main():
     drawing = frame(alpha, clean_rim(alpha, colour), matrix)
     drawing = repair(name, drawing)
     drawing.save(OUT / f"nora_{name}.webp", quality=86, method=6, alpha_quality=95)
-    if pose == "hello" and personality != "classic":  # the classic one has the face of the icon
+    if pose == "hello":
         left, top, side = round((AVATAR[0] - X0) * PX), round((AVATAR[1] - Y0) * PX), round(AVATAR[2] * PX)
-        avatar = Image.new("RGBA", (side, side), MINT)
-        avatar.alpha_composite(without_hands(personality, drawing).crop((left, top, left + side, top + side)))
-        avatar.convert("RGB").resize((264, 264), Image.LANCZOS).save(OUT / f"nora_{personality}_avatar.webp", quality=90, method=6)
+        avatar = drawing.crop((left, top, left + side, top + side)).resize((264, 264), Image.LANCZOS)
+        file = "nora_avatar.webp" if personality == "classic" else f"nora_{personality}_avatar.webp"
+        avatar.save(OUT / file, quality=90, method=6, alpha_quality=95)
     print(f"nora_{name}.webp ({found} matches). Next, closed eyes and mouths, unless hers are closed or covered in it:")
     print(f"    uv run scripts/nora/eyes.py {name}")
     print(f"    uv run scripts/nora/mouth.py {name}")

@@ -1,0 +1,79 @@
+package com.yehor.finora.designsystem.component.widget
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextOverflow
+import com.yehor.finora.designsystem.component.layout.shrinkToFit
+import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.list.TileIconShape
+import com.yehor.finora.designsystem.component.list.pressableCard
+import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.nothing.LocalOnSheet
+import com.yehor.finora.designsystem.theme.nothing.Squares
+
+/**
+ * An account on a card of its own: [icon] in [tint] and [name] on one line, the [balance] under them, and what has changed
+ * at the bottom with the [thread] of the last weeks at the right. The name is cut when it is too long, the balance is
+ * scaled down. A screen reader says [spoken], which also names what the square leaves out.
+ */
+@Composable
+fun AccountSquare(
+    icon: ImageVector,
+    tint: Color,
+    name: String,
+    spoken: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
+    change: @Composable () -> Unit,
+    thread: @Composable (Modifier) -> Unit,
+    balance: @Composable () -> Unit,
+) {
+    Box(
+        modifier.pressableCard(onClick, onLongClickLabel = onLongClickLabel, onLongClick = onLongClick),
+        propagateMinConstraints = true,
+    ) {
+        CompositionLocalProvider(LocalOnSheet provides true) {
+            Column(
+                Modifier
+                    .clearAndSetSemantics { contentDescription = spoken }
+                    .heightIn(min = Squares.AccountHeight)
+                    .padding(FinoraSpacing.md),
+                Arrangement.SpaceBetween,
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                    RoundIcon(icon, tint, size = Squares.AccountIcon, shape = TileIconShape)
+                    Text(
+                        name,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Box(Modifier.shrinkToFit()) { balance() }
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(FinoraSpacing.xs), Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { Box(Modifier.shrinkToFit()) { change() } }
+                    thread(Modifier.size(Squares.TrendWidth, Squares.TrendHeight))
+                }
+            }
+        }
+    }
+}

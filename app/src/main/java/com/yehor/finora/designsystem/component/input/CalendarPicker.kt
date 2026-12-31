@@ -58,19 +58,20 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.finance
-import kotlinx.coroutines.launch
+import com.yehor.finora.designsystem.theme.hasDots
+import com.yehor.finora.designsystem.theme.mark
+import com.yehor.finora.designsystem.theme.selection
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -78,17 +79,10 @@ import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 private val CellHeight = FinoraSize.touch
 
-/** Circle of the selected day and height of the range band, inside a [CellHeight] cell. */
-private val MarkSize = 40.dp
-
-/** The row of weekday letters above the grid. */
-private val WeekdayRowHeight = 32.dp
-
-/** Outline of today: heavier than a hairline, lighter than a selection ring. */
-private val TodayRing = 1.5.dp
 private const val MAX_WEEKS = 6
 
 /** Which part of a cell the range band covers. */
@@ -170,7 +164,7 @@ fun CalendarPicker(
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(WeekdayRowHeight + CellHeight * MAX_WEEKS),
+                .height(Dimens.Input.CalendarWeekdays + CellHeight * MAX_WEEKS),
             label = "calendarGrid",
         ) { months ->
             if (months) {
@@ -255,7 +249,7 @@ private fun CalendarHeader(
 @Composable
 private fun WeekdayRow(locale: Locale) {
     val labels = remember(locale) { CalendarLogic.weekdayLabels(locale) }
-    Row(Modifier.fillMaxWidth().height(WeekdayRowHeight), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(Dimens.Input.CalendarWeekdays), verticalAlignment = Alignment.CenterVertically) {
         labels.forEach { label ->
             Text(
                 label,
@@ -283,6 +277,7 @@ private fun MonthDays(
     val weeks = remember(month, firstDay) { CalendarLogic.weeks(month, firstDay) }
     val formatter = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale) }
     val haptics = LocalHapticFeedback.current
+    val marks = if (hasDots()) LocalDayMarks.current?.of(month).orEmpty() else emptyMap()
     Column(Modifier.fillMaxWidth()) {
         weeks.forEach { week ->
             Row(Modifier.fillMaxWidth().height(CellHeight)) {
@@ -293,6 +288,7 @@ private fun MonthDays(
                         DayCell(
                             day = date.dayOfMonth.toString(),
                             description = date.format(formatter),
+                            mark = marks[date] ?: 0f,
                             selected = isEndpoint(mode, date),
                             band = bandOf(mode, date),
                             today = date == today,
@@ -347,6 +343,8 @@ private fun bandOf(mode: CalendarMode, date: LocalDate): Band {
 private fun DayCell(
     day: String,
     description: String,
+    /** Strength of the dot under it; 0 for none. */
+    mark: Float,
     selected: Boolean,
     band: Band,
     today: Boolean,
@@ -355,8 +353,10 @@ private fun DayCell(
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val bandColor = scheme.primary.copy(alpha = FinoraAlpha.SOFT)
+    val selection = MaterialTheme.selection
+    val bandColor = selection.soft
     val interaction = remember { MutableInteractionSource() }
+    val spoken = if (mark > 0f) stringResource(R.string.calendar_day_spending, description) else description
     Box(
         modifier = modifier
             .height(CellHeight)
@@ -364,30 +364,31 @@ private fun DayCell(
             .alpha(if (enabled) 1f else FinoraAlpha.DISABLED)
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics {
-                contentDescription = description
+                contentDescription = spoken
                 this.selected = selected
             },
         contentAlignment = Alignment.Center,
     ) {
-        val mark = Modifier
-            .sizeIn(maxWidth = MarkSize, maxHeight = MarkSize)
+        val circle = Modifier
+            .sizeIn(maxWidth = Dimens.Input.CalendarDay, maxHeight = Dimens.Input.CalendarDay)
             .pressScale(interaction)
             .aspectRatio(1f)
             .clip(CircleShape)
             .let {
                 when {
-                    selected -> it.background(scheme.primaryContainer, CircleShape)
-                    today -> it.border(TodayRing, scheme.primary, CircleShape)
+                    selected -> it.background(selection.solid, CircleShape)
+                    today -> it.border(Dimens.Input.CalendarTodayRing, MaterialTheme.mark, CircleShape)
                     else -> it
                 }
             }
+            .dayMark(mark, if (selected) selection.onSolid else scheme.onSurface)
             .indication(interaction, ripple())
-        Box(mark, contentAlignment = Alignment.Center) {
+        Box(circle, contentAlignment = Alignment.Center) {
             Text(
                 day,
                 style = MaterialTheme.typography.bodyLarge,
                 color = when {
-                    selected -> MaterialTheme.finance.onMint
+                    selected -> selection.onSolid
                     today -> scheme.primary
                     else -> scheme.onSurface
                 },
@@ -401,7 +402,7 @@ private fun DayCell(
 /** The band is as tall as the mark; endpoints carry the half facing the range, so neighbours join without gaps. */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawBand(band: Band, color: Color) {
     if (band == Band.None) return
-    val height = MarkSize.toPx().coerceAtMost(size.height)
+    val height = Dimens.Input.CalendarDay.toPx().coerceAtMost(size.height)
     val top = (size.height - height) / 2
     val half = size.width / 2
     val trailingIsRight = layoutDirection == LayoutDirection.Ltr
@@ -492,17 +493,17 @@ private fun MonthCell(
             Modifier
                 .padding(horizontal = FinoraSpacing.xs)
                 .fillMaxWidth()
-                .height(MarkSize)
+                .height(Dimens.Input.CalendarDay)
                 .pressScale(interaction)
                 .clip(PillShape)
-                .let { if (selected) it.background(scheme.primaryContainer, PillShape) else it }
+                .let { if (selected) it.background(MaterialTheme.selection.solid, PillShape) else it }
                 .indication(interaction, ripple()),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 label,
                 style = MaterialTheme.typography.bodyLarge,
-                color = if (selected) MaterialTheme.finance.onMint else scheme.onSurface,
+                color = if (selected) MaterialTheme.selection.onSolid else scheme.onSurface,
                 maxLines = 1,
             )
         }

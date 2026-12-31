@@ -6,6 +6,7 @@ import com.yehor.finora.data.search.IcuNameMatcher
 import com.yehor.finora.di.DefaultDispatcher
 import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.account.AccountUsage
+import com.yehor.finora.domain.account.Balance
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.RecentCurrencies
 import com.yehor.finora.domain.search.NameMatcher
@@ -27,7 +28,11 @@ class AccountPickerData(
     /** For the currency of a new person. */
     val recentCurrencies: List<Currency> = emptyList(),
     val names: NameMatcher = NameMatcher(),
-)
+    /** Of every account, by its id; empty until it is known. */
+    val balances: Map<Long, Balance> = emptyMap(),
+) {
+    fun with(layout: AccountLayout) = AccountPickerData(layout, usage, recentCurrencies, names, balances)
+}
 
 /**
  * Loads [AccountPickerData] for a form while it is open, off the main thread, so the picker opens ready. It starts with
@@ -45,7 +50,7 @@ class AccountPickerSource @Inject constructor(
         accounts.observeCurrencyUsage(),
         names(),
     ) { layout, usage, currencies, names ->
-        AccountPickerData(layout, usage, RecentCurrencies.ordered(currencies, settings.regionCurrencyCode()), names)
+        AccountPickerData(layout, usage, RecentCurrencies.ordered(currencies, settings.regionCurrencyCode()), names, layout.balances)
     }
         .onStart { emit(AccountPickerData()) }
         .flowOn(dispatcher)

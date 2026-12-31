@@ -13,6 +13,7 @@ import com.yehor.finora.domain.analytics.BucketUnit
 import com.yehor.finora.domain.analytics.Cell
 import com.yehor.finora.domain.analytics.CurrencyScope
 import com.yehor.finora.domain.analytics.Measure
+import com.yehor.finora.domain.analytics.NativeAmount
 import com.yehor.finora.domain.analytics.Period
 import com.yehor.finora.domain.analytics.PeriodCalculator
 import com.yehor.finora.domain.analytics.PeriodKind
@@ -20,6 +21,7 @@ import com.yehor.finora.domain.analytics.PeriodState
 import com.yehor.finora.domain.analytics.Reports
 import com.yehor.finora.domain.analytics.ResolvedPeriod
 import com.yehor.finora.domain.analytics.ScopeConverter
+import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.FilterCodec
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
@@ -35,6 +37,8 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
+import java.time.YearMonth
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -49,8 +53,6 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.update
-import java.time.LocalDate
-import java.time.YearMonth
 
 /** Kept: an argument of the `StatisticsPreset` navigation key. */
 @Keep
@@ -88,6 +90,9 @@ data class TagsTab(
 
 data class AccountPeriodView(val account: Account, val row: AccountPeriodRow)
 
+/** What all accounts together came to: the change, and the income and expenses in it. The rest of it is transfers and corrections. */
+data class AccountsTotal(val net: Cell, val income: Cell, val expense: Cell)
+
 sealed interface StatsContent {
     data class Flows(val tab: FlowTab) : StatsContent
     data class Tags(val tab: TagsTab) : StatsContent
@@ -95,7 +100,7 @@ sealed interface StatsContent {
     /** The Tags tab while no tag is picked: every tag of the period, largest first. */
     data class TagRanking(val rows: List<TagRankRow>, val measure: Measure) : StatsContent
 
-    data class Accounts(val rows: List<AccountPeriodView>) : StatsContent
+    data class Accounts(val rows: List<AccountPeriodView>, val total: AccountsTotal) : StatsContent
 }
 
 data class StatisticsUiState(
@@ -276,6 +281,12 @@ class StatisticsViewModel @AssistedInject constructor(
         change { it.copy(path = emptyList()) }
     }
 
+    /** This month, or one [monthsBack] from it. */
+    fun showMonth(monthsBack: Int) {
+        selectPeriod(PeriodKind.MONTH)
+        if (monthsBack > 0) periodHolder.shift(-monthsBack)
+    }
+
     fun setCustomPeriod(start: LocalDate, end: LocalDate) {
         preview.value = null
         periodHolder.setCustom(start, end)
@@ -319,12 +330,13 @@ class StatisticsViewModel @AssistedInject constructor(
 
     /**
      * Applies the filter sheet. The sheet's date range becomes the shared period (as a Custom
-     * range); everything else is kept in the Tags filter. The tags themselves are picked on screen.
+     * range) when it was changed there; everything else is kept in the Tags filter. The tags themselves are picked on screen.
      */
     fun applyTagSheet(filter: TransactionFilter, period: ResolvedPeriod) {
         val from = filter.from?.let { dateOf(it) }
         val to = filter.toExclusive?.let { dateOf(it - 1) }
-        if (from != null || to != null) {
+        val changed = filter.from != period.from || filter.toExclusive != period.toExclusive
+        if (changed && (from != null || to != null)) {
             val start = from ?: period.fromDate
             val end = to ?: period.toDateInclusive
             periodHolder.setCustom(start, end)
@@ -334,6 +346,8 @@ class StatisticsViewModel @AssistedInject constructor(
                 types = filter.types,
                 accountIds = filter.accountIds,
                 categoryIds = filter.categoryIds,
+                exactCategoryIds = filter.exactCategoryIds,
+                categoryExact = filter.categoryExact,
                 includeUncategorized = filter.includeUncategorized,
             )
         }
@@ -546,7 +560,8 @@ class StatisticsViewModel @AssistedInject constructor(
         analytics.observeAccountsOverview(env.period).map { rows ->
             // The Accounts tab has no account filter button, so it always lists every account.
             val views = accountPeriodViews(env.accounts.map { it.account }, rows)
-            StatsContent.Accounts(views) to emptyList()
+            val scope = resolveScope(emptySet(), env.allAccounts, env.display)
+            StatsContent.Accounts(views, accountsTotal(views, ScopeConverter(scope, env.table, env.now))) to emptyList()
         }
 
     private fun cellsOf(report: FlowReport): List<Cell> =
@@ -566,6 +581,11 @@ class StatisticsViewModel @AssistedInject constructor(
         private const val DEFAULT_DAYS = 30
         private const val PREVIEW_THROTTLE_MS = 50L
     }
+}
+
+internal fun accountsTotal(views: List<AccountPeriodView>, converter: ScopeConverter): AccountsTotal {
+    fun sum(of: (AccountPeriodRow) -> Money) = converter.cell(views.map { NativeAmount(of(it.row), 0) })
+    return AccountsTotal(sum { it.netChange }, sum { it.income }, sum { it.expense })
 }
 
 /** Pairs each account with its period row, in the order given (the stored order); accounts without a row are dropped. */

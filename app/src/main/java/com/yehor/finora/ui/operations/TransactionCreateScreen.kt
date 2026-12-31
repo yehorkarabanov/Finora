@@ -20,7 +20,7 @@ fun TransactionCreateScreen(
     onNavigateCreateCategory: ((String) -> Unit)? = null,
     viewModel: TransactionEditViewModel,
     transferViewModel: TransferEditViewModel,
-    /** After a save, before the form closes. */
+    /** At once after a save, before the form closes. */
     onSaved: () -> Unit = {},
     filledIn: Boolean = false,
 ) {
@@ -28,10 +28,8 @@ fun TransactionCreateScreen(
         isEdit = false,
         viewModel = viewModel,
         transferViewModel = transferViewModel,
-        onSaved = {
-            onSaved()
-            onBack()
-        },
+        onSaved = onSaved,
+        onDone = { onBack() },
         filledIn = filledIn,
     )
     val guard = rememberCloseGuard()

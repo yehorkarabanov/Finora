@@ -6,15 +6,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextInput
@@ -22,21 +25,30 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.LabeledFigure
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountDetail
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.AccountWithBalance
 import com.yehor.finora.domain.account.Balance
+import com.yehor.finora.domain.account.OpeningBalance
 import com.yehor.finora.domain.analytics.BucketUnit
 import com.yehor.finora.domain.analytics.Cell
 import com.yehor.finora.domain.model.AccountStatus
+import com.yehor.finora.domain.model.OperationType
+import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.domain.money.EstimateBasis
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.operation.ExportLine
+import com.yehor.finora.domain.operation.ExportSummary
+import com.yehor.finora.ui.accounts.AccountHeaderCard
 import com.yehor.finora.ui.accounts.AccountRow
 import com.yehor.finora.ui.accounts.AccountTrend
 import com.yehor.finora.ui.accounts.AccountsTotalHeader
@@ -52,9 +64,14 @@ import com.yehor.finora.ui.analytics.StatsSectionTitle
 import com.yehor.finora.ui.common.AccountPickerContent
 import com.yehor.finora.ui.common.AccountPickerData
 import com.yehor.finora.ui.common.NewDebtOption
+import com.yehor.finora.ui.data.CsvExportContent
+import com.yehor.finora.ui.data.CsvExportUiState
 import com.yehor.finora.ui.operations.AccountSelectorPill
+import com.yehor.finora.ui.payments.PaymentSuggestionsContent
+import com.yehor.finora.ui.payments.sampleStack
 import java.text.DecimalFormatSymbols
 import java.time.LocalDate
+import java.time.ZoneOffset
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -81,17 +98,17 @@ class LargeFontScreensTest {
         Balance.Value(Money(11_469_625, uah)),
     )
 
-    private fun show(content: @Composable () -> Unit) = rule.setContent {
-        PreviewTheme(dark = false) {
+    private fun show(style: StyleId = StyleId.FINORA, content: @Composable () -> Unit) = rule.setContent {
+        PreviewTheme(dark = false, style = style) {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
                 Column(Modifier.requiredWidth(SCREEN).testTag(SCREEN_TAG)) { content() }
             }
         }
     }
 
-    private fun layoutOf(text: String): TextLayoutResult {
+    private fun layoutOf(text: String, whole: Boolean = false): TextLayoutResult {
         val results = mutableListOf<TextLayoutResult>()
-        val node = rule.onNodeWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNode()
+        val node = rule.onNodeWithText(text, substring = !whole, useUnmergedTree = true).fetchSemanticsNode()
         node.config[SemanticsActions.GetTextLayoutResult].action!!(results)
         return results.single()
     }
@@ -112,12 +129,20 @@ class LargeFontScreensTest {
         val total = Estimate(18_528_086, uah, EstimateBasis.NATIVE)
         val card = ValuationCardState(total, emptyList(), null, countedAccounts = 3, allAccounts = 8)
         show { AccountsTotalHeader(AccountsUiState(active = List(8) { account }), card, onOpenTypes = {}, onRestore = {}) }
-        assertWholeAmount("185280.86")
+        assertWholeAmount("185\u00A0280.86")
+    }
+
+    @Test
+    fun theOpeningBalanceIsNotBrokenIntoLetters() {
+        val opened = OpeningBalance(1, Money(11_145_625, uah), 1_780_000_000_000)
+        show { AccountHeaderCard(AccountDetail(account.account, account.balance, opened, null), archived = false, AccountTrend(emptyList(), 324_000)) }
+        val lines = layoutOf("111\u00A0456.25").lineCount
+        assertTrue("$lines lines", lines <= 3)
     }
 
     @Test
     fun threeFiguresInARowAreWhole() {
-        val amounts = listOf("+1234.50 ₴", "−123456.78 ₴", "−122222.28 ₴")
+        val amounts = listOf("+1\u00A0234.50 ₴", "−123\u00A0456.78 ₴", "−122\u00A0222.28 ₴")
         show {
             Row {
                 amounts.forEach { amount ->
@@ -160,9 +185,9 @@ class LargeFontScreensTest {
         fun cell(minor: Long) = Cell(Estimate(minor, uah, EstimateBasis.NATIVE), 3, emptySet(), overflowed = false, oldestFetchedAt = null)
         val chart = HomeChart(BucketUnit.DAY, emptyList(), emptyList(), cell(1_234_567_890), cell(1_333_333_333), cell(98_765_443), currencyApprox = false)
         show { HomeHero(HomePeriod.current(HomeMode.DAYS, today), today, chart) {} }
-        assertWholeAmount("12345678")
-        assertFalse(layoutOf("987654").isLineEllipsized(0))
-        assertWholeAmount("987654")
+        assertWholeAmount("12\u00A0345\u00A0678")
+        assertFalse(layoutOf("987\u00A0654").isLineEllipsized(0))
+        assertWholeAmount("987\u00A0654")
     }
 
     @Test
@@ -189,7 +214,7 @@ class LargeFontScreensTest {
         val investments = TypeTotal(AccountType.INVESTMENT, Estimate(1_200_000, uah, EstimateBasis.NATIVE), emptyList(), hasBalance = true, counted = false)
         show { TotalTypesContent(listOf(investments), onShowNow = {}, onByDefault = {}) }
         assertOneLine("Investments")
-        assertOneLine("12000.00 ₴")
+        assertOneLine("12\u00A0000.00 ₴")
     }
 
     @Test
@@ -212,5 +237,42 @@ class LargeFontScreensTest {
             assertTrue("broken inside a word at $end", end == text.length || text[end - 1] == ' ')
         }
         rule.onNodeWithText("UAH").assertIsDisplayed()
+    }
+
+    /** Each word of a button is whole, and both can be pressed. */
+    @Test
+    fun theButtonsOfAPaymentAreWhole() {
+        show(StyleId.NOTHING) { PaymentSuggestionsContent(sampleStack(), emptyMap(), remember { SnackbarHostState() }, {}, {}, {}) }
+        rule.onNodeWithContentDescription("Skip: Biedronka").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Add: Biedronka").assertIsDisplayed()
+        assertOneLine("Skip")
+    }
+
+    @Test
+    fun theExportShowsItsWordsWhole() {
+        val file = "Finora-transactions-2026-12-31.csv"
+        val line = ExportLine(OperationType.EXPENSE, 0, "Groceries", Money(-31_840, uah))
+        val state = CsvExportUiState(summary = ExportSummary(1, 0, 0, listOf("UAH"), listOf(line)), isCounted = true, listsLoaded = true)
+        rule.setContent {
+            PreviewTheme(dark = false, style = StyleId.NOTHING) {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                    CsvExportContent(state, ZoneOffset.UTC, file, onBack = {}, onFilterChange = {}, onExport = {})
+                }
+            }
+        }
+        val resources = InstrumentationRegistry.getInstrumentation().targetContext.resources
+        val words = listOf(
+            R.string.filter_type_expenses, R.string.filter_type_income, R.string.filter_type_transfers,
+            R.string.filter_period, R.string.csv_export_all_time, R.string.filter_categories, R.string.csv_export_any_tags, R.string.csv_export_action,
+        ).map(resources::getString) + listOf(file, "Groceries", "318.40")
+        words.forEach { word ->
+            val shown = layoutOf(word, whole = word == resources.getString(R.string.csv_export_action))
+            // Not hasVisualOverflow: a word that does not wrap is laid out in all the room there is, which is wider than the word.
+            val lines = 0 until shown.lineCount
+            assertFalse("$word is shortened", lines.any(shown::isLineEllipsized))
+            assertTrue("$word is wider than its place", lines.all { shown.getLineRight(it) - shown.getLineLeft(it) <= shown.size.width + 1 })
+            assertTrue("$word is higher than its place", shown.multiParagraph.height <= shown.size.height + 1)
+        }
+        rule.onNodeWithText(resources.getString(R.string.csv_export_action)).assertIsDisplayed()
     }
 }

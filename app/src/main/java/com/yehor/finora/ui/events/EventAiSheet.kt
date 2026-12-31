@@ -261,7 +261,7 @@ private fun AiStepsPreview(dark: Boolean) = PreviewTheme(dark) {
 
 @Preview(name = "Split with AI · light", heightDp = 1100)
 @Composable
-private fun AiStepsLightPreview() = AiStepsPreview(false)
+internal fun AiStepsLightPreview() = AiStepsPreview(false)
 
 @Preview(name = "Split with AI · dark", heightDp = 1100)
 @Composable
@@ -269,7 +269,7 @@ private fun AiStepsDarkPreview() = AiStepsPreview(true)
 
 @Preview(name = "Unknown names · dark", heightDp = 640)
 @Composable
-private fun UnknownNamesPreview() = PreviewTheme(true) {
+internal fun UnknownNamesPreview() = PreviewTheme(true) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.padding(FinoraSpacing.xl)) {
             UnknownNames(listOf("Денис", "Kate"), previewEvent(), "Me", emptyList(), AccountPickerData(), { _, _ -> }, {})

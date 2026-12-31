@@ -1,11 +1,5 @@
 package com.yehor.finora.designsystem.chart
 
-import android.graphics.BlurMaskFilter
-import android.os.SystemClock
-import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
@@ -13,61 +7,24 @@ import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.asAndroidPath
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
-import com.yehor.finora.designsystem.motion.FinoraMotion
-import com.yehor.finora.designsystem.motion.rememberReduceMotion
-import com.yehor.finora.designsystem.theme.FinoraAlpha
-import com.yehor.finora.designsystem.theme.FinoraShape
-import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.GrainBrush
-import com.yehor.finora.designsystem.theme.SpaceGrotesk
-import com.yehor.finora.designsystem.theme.drawGrain
-import com.yehor.finora.designsystem.theme.finance
-import com.yehor.finora.designsystem.theme.hairline
-import com.yehor.finora.designsystem.theme.rememberGrainAlpha
-import kotlinx.coroutines.launch
+import androidx.compose.ui.unit.Dp
+import com.yehor.finora.designsystem.finora.chart.SmoothWave
+import com.yehor.finora.designsystem.nothing.chart.DotBoard
+import com.yehor.finora.designsystem.nothing.chart.DotColumns
+import com.yehor.finora.designsystem.nothing.chart.DotThread
+import com.yehor.finora.designsystem.nothing.chart.board
+import com.yehor.finora.designsystem.theme.ChartLook
+import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -86,15 +43,20 @@ data class WaveGestures(
     val canPan: (forward: Boolean) -> Boolean = { true },
 )
 
-/** Draw-in progress to start from: 1f (fully drawn) when it is skipped or these values were already drawn. */
-internal fun drawInStart(instant: Boolean, following: Boolean, lastDrawnKey: Int?, valuesKey: Int): Float =
-    if (instant || following || lastDrawnKey == valuesKey) 1f else 0f
+/** What the values of a chart are, where a style draws them differently. */
+enum class ChartValues {
+    /** How much there is: a line, or a board. */
+    Balance,
 
-/** Extra drawing room around the chart so the glow, halos and round caps are never clipped at its edges. */
-private val Bleed = 16.dp
+    /** How much went out in every bucket; the largest is marked where they are columns. */
+    Spending,
+
+    /** How much came in in every bucket. */
+    Income,
+}
 
 /**
- * Smooth area chart. Tap or hold-and-drag scrubs to the nearest index ([onSelect]); tapping the
+ * Area chart of money over time. Tap or hold-and-drag scrubs to the nearest index ([onSelect]); tapping the
  * selected index again clears it. [sparkline] draws only a 2dp line (no glow, fill, live point, scrub
  * or bubble). With [gestures], a plain horizontal drag pans and two fingers pinch; vertical drags stay
  * with the parent scroll, and values that change while (or right after) the fingers move redraw at once
@@ -103,10 +65,8 @@ private val Bleed = 16.dp
  * data updates. The live point breathes only while [live] (e.g. only on a pager's settled page), so an
  * idle or off-screen chart stops asking for frames.
  *
- * All paths are built once per (values, compare, size, zeroLine) and drawn into a cached offscreen
- * layer; animation frames only move the draw-in clip around that layer, the selection marker and the
- * live-point pulse. The canvas extends [Bleed] beyond the chart's bounds
- * so glow and halos can spill over the edges instead of being cut off.
+ * In a style with [ChartLook.Dots] it is a board of dots, for money per bucket ([kind]) columns of them, and [sparkline] a
+ * dotted thread: no [compare], nothing breathes.
  */
 @Composable
 fun WaveChart(
@@ -124,271 +84,82 @@ fun WaveChart(
     live: Boolean = true,
     /** Uptime of the caller's last move of the window without the fingers (a pan's glide): counts as a gesture step. */
     movedAt: () -> Long = { Long.MIN_VALUE / 2 },
+    kind: ChartValues = ChartValues.Balance,
 ) {
-    val finance = MaterialTheme.finance
-    val scheme = MaterialTheme.colorScheme
-    val lineColor = color ?: finance.income
-    val grainAlpha = rememberGrainAlpha()
-    val reduceMotion = rememberReduceMotion()
-    val instant = reduceMotion || LocalInspectionMode.current
-
-    // Key of the values already drawn in: the same values coming back (tab return) do not draw in again.
-    val lastDrawn = rememberSaveable { mutableStateOf<Int?>(null) }
-    val valuesKey = values.hashCode()
-    val progress = remember { Animatable(drawInStart(instant, false, lastDrawn.value, valuesKey)) }
-    // Uptime of the last pan/pinch step: data arriving for a moving window must not replay the draw-in.
-    val lastGestureAt = remember { longArrayOf(Long.MIN_VALUE / 2) }
-    LaunchedEffect(values) {
-        // Fingers or the caller's glide moved the window lately: new values follow it, they do not draw in again.
-        val following = SystemClock.uptimeMillis() - maxOf(lastGestureAt[0], movedAt()) < GESTURE_SETTLE_MS
-        val start = drawInStart(instant, following, lastDrawn.value, valuesKey)
-        progress.snapTo(start)
-        if (start == 0f) progress.animateTo(1f, FinoraMotion.chartDraw())
-        lastDrawn.value = valuesKey
-    }
-    // Runs only while live: a paused chart settles back to the resting dot and requests no frames.
-    val pulse = remember { Animatable(0f) }
-    val pulsing = live && !sparkline && !instant
-    LaunchedEffect(pulsing) {
-        if (pulsing) {
-            pulse.animateTo(1f, FinoraMotion.livePulse())
-        } else if (pulse.value != 0f) {
-            if (instant) pulse.snapTo(0f) else pulse.animateTo(0f, FinoraMotion.pulseRest())
-        }
-    }
-
-    var size by remember { mutableStateOf(IntSize.Zero) }
-    val currentValues by rememberUpdatedState(values)
-    val currentSelected by rememberUpdatedState(selectedIndex)
-    val currentOnSelect by rememberUpdatedState(onSelect)
-    val currentGestures by rememberUpdatedState(gestures)
-
-    val density = LocalDensity.current
-    val padTop = with(density) { (if (sparkline) 4.dp else 30.dp).toPx() }
-    val padBottom = with(density) { 4.dp.toPx() }
-    val bleedPx = with(density) { Bleed.toPx() }
-    val strokePx = with(density) { (if (sparkline) 2.dp else 2.75.dp).toPx() }
-    val w = size.width.toFloat()
-    val h = size.height.toFloat()
-
-    val geometry = remember(values, compare, w, h, zeroLine, padTop, padBottom, sparkline) {
-        WaveGeometryCache.build(values, compare, w, h, padTop, padBottom, zeroLine, sparkline)
-    }
-    val below = finance.negative
-    val glowAbove = if (color == null) finance.accentGlow else lineColor.copy(alpha = finance.accentGlow.alpha)
-    val paints = remember(geometry, lineColor, below, glowAbove, scheme.onSurfaceVariant, strokePx, density) {
-        WavePaints(geometry, lineColor, below, glowAbove, scheme.onSurfaceVariant, strokePx, density.density)
-    }
-
-    // Selection marker glides between tapped indices on a critically damped spring: it marks a money
-    // value, so it never overshoots. During a hold-and-drag scrub it follows the finger with no lag.
-    // Instant (no animation) under reduce motion.
-    val scrubbing = remember { booleanArrayOf(false) }
-    val target = selectedIndex?.takeIf { !sparkline }?.let { geometry.pointAt(it) }
-    val selX = remember { Animatable(0f) }
-    val selY = remember { Animatable(0f) }
-    var animatedIndex by remember { mutableStateOf<Int?>(null) }
-    LaunchedEffect(target, selectedIndex) {
-        if (target == null) {
-            animatedIndex = null
-            return@LaunchedEffect
-        }
-        val glide =
-            !instant && !scrubbing[0] && animatedIndex != null && animatedIndex != selectedIndex
-        animatedIndex = selectedIndex
-        if (glide) {
-            launch { selX.animateTo(target.x, FinoraMotion.settle()) }
-            selY.animateTo(target.y, FinoraMotion.settle())
-        } else {
-            selX.snapTo(target.x)
-            selY.snapTo(target.y)
-        }
-    }
-    val showSelection = target != null && (instant || animatedIndex != null)
-    fun markerX(): Float = if (instant) target?.x ?: 0f else selX.value
-    fun markerY(): Float = if (instant) target?.y ?: 0f else selY.value
-
-    val panZoom = if (sparkline || gestures == null) {
-        Modifier
-    } else {
-        Modifier.pointerInput(Unit) {
-            panZoomGestures(
-                gestures = { currentGestures },
-                onStep = { lastGestureAt[0] = SystemClock.uptimeMillis() },
-            )
-        }
-    }
-    val scrub = if (sparkline) {
-        Modifier
-    } else {
-        Modifier
-            .pointerInput(Unit) {
-                detectTapGestures { offset ->
-                    val i = nearestIndex(currentValues, offset.x, this.size.width.toFloat())
-                    currentOnSelect(if (i != null && i == currentSelected) null else i)
-                }
-            }
-            .pointerInput(Unit) {
-                // Hold, then drag: vertical drags before the long press stay with the parent scroll.
-                detectDragGesturesAfterLongPress(
-                    onDragStart = { offset ->
-                        scrubbing[0] = true
-                        nearestIndex(
-                            currentValues,
-                            offset.x,
-                            this.size.width.toFloat()
-                        )?.let { currentOnSelect(it) }
-                    },
-                    onDrag = { change, _ ->
-                        nearestIndex(currentValues, change.position.x, this.size.width.toFloat())
-                            ?.let { currentOnSelect(it) }
-                        change.consume()
-                    },
-                    onDragEnd = { scrubbing[0] = false },
-                    onDragCancel = { scrubbing[0] = false },
-                )
-            }
-    }
-
-    val surface = scheme.surface
-    val onSurface = scheme.onSurface
-    // Draw-only: the touch handlers stay put, so finger deltas are not skewed by the slide.
-    val slideLayer = if (slide == null) Modifier else Modifier.graphicsLayer { translationX = slide() * w }
-    // The draw-in clip and the (unclipped) zero line sit outside the offscreen layer: the layer's content
-    // never reads progress, so its fill, grain and blur glow are rendered once and only the clip moves.
-    val reveal = Modifier.drawWithContent {
-        val p = progress.value
-        if (p >= 1f) drawContent() else clipRect(right = p * size.width) { this@drawWithContent.drawContent() }
-        val zeroY = geometry.zeroY
-        if (zeroLine && zeroY != null && !sparkline && w > 0f && h > 0f) {
-            drawLine(
-                onSurface.copy(alpha = 0.22f),
-                Offset(bleedPx, bleedPx + zeroY),
-                Offset(bleedPx + w, bleedPx + zeroY),
-                strokeWidth = 1.dp.toPx(),
-                pathEffect = paints.zeroDash,
-            )
-        }
-    }
-    // Pan/zoom is outside the scrub handlers: they see each event first, so a long-press scrub consumes
-    // its drag before the pan handler could claim it.
-    Box(modifier
-        .then(panZoom)
-        .then(scrub)
-        .onSizeChanged { size = it }) {
-        Canvas(
-            Modifier
-                .fillMaxSize()
-                .then(slideLayer)
-                .bleed(bleedPx.roundToInt())
-                .then(reveal)
-                .graphicsLayer(compositingStrategy = if (sparkline) CompositingStrategy.Auto else CompositingStrategy.Offscreen),
-        ) {
-            if (w <= 0f || h <= 0f) return@Canvas
-            translate(bleedPx, bleedPx) {
-                val b = bleedPx
-                val splitY = if (zeroLine) geometry.zeroY else null
-                geometry.compare.forEach { drawPath(it, paints.compareColor, style = paints.compareStroke) }
-                if (!sparkline) {
-                    geometry.runs.forEach { run ->
-                        val fill = run.fill ?: return@forEach
-                        sides(splitY, w, h, b) { aboveZero ->
-                            drawPath(fill, if (aboveZero) paints.fillAbove else paints.fillBelow)
-                            drawGrain(GrainBrush, grainAlpha, fill)
-                        }
-                    }
-                    if (!reduceMotion) {
-                        drawIntoCanvas { canvas ->
-                            geometry.runs.forEach { run ->
-                                val native = run.line.asAndroidPath()
-                                sides(splitY, w, h, b) { aboveZero ->
-                                    canvas.nativeCanvas.drawPath(native, if (aboveZero) paints.glowAbove else paints.glowBelow)
-                                }
-                            }
-                        }
-                    }
-                }
-                geometry.runs.forEach { run ->
-                    sides(splitY, w, h, b) { aboveZero ->
-                        drawPath(run.line, if (aboveZero) paints.strokeAbove else paints.strokeBelow, style = paints.stroke)
-                    }
-                }
-                geometry.dots.forEach { p ->
-                    drawCircle(colorAt(p.y, splitY, lineColor, below), strokePx, Offset(p.x, p.y))
-                }
-            }
-        }
-        // Per-frame animation (live-point pulse, selection springs) draws here, outside the offscreen
-        // layer above, so it never forces the fill, grain and blur glow to re-render.
-        if (!sparkline) {
-            // Own (non-offscreen) layer: redrawing it re-records only this node.
-            Canvas(Modifier
-                .fillMaxSize()
-                .then(slideLayer)
-                .bleed(bleedPx.roundToInt())
-                .graphicsLayer()) {
-                if (w <= 0f || h <= 0f) return@Canvas
-                translate(bleedPx, bleedPx) {
-                    val splitY = if (zeroLine) geometry.zeroY else null
-                    val latest = geometry.latest
-                    if (latest != null && geometry.latestIndex != selectedIndex) {
-                        val appear = ((progress.value - 0.85f) / 0.15f).coerceIn(0f, 1f)
-                        if (appear > 0f) {
-                            val t = pulse.value
-                            val c = colorAt(latest.y, splitY, lineColor, below)
-                            val center = Offset(latest.x, latest.y)
-                            drawCircle(c.copy(alpha = (0.35f + (0.10f - 0.35f) * t) * appear), 8.dp.toPx() * (1f + 0.6f * t), center)
-                            drawCircle(surface.copy(alpha = appear), 6.dp.toPx(), center)
-                            drawCircle(c.copy(alpha = appear), 4.dp.toPx(), center)
-                        }
-                    }
-                    if (showSelection) {
-                        val x = markerX()
-                        val y = markerY()
-                        val c = colorAt(y, splitY, lineColor, below)
-                        drawLine(
-                            scheme.onSurfaceVariant.copy(alpha = FinoraAlpha.MUTED),
-                            Offset(x, padTop),
-                            Offset(x, h),
-                            strokeWidth = 1.dp.toPx(),
-                            pathEffect = paints.guideDash,
-                        )
-                        drawCircle(c.copy(alpha = 0.22f), 9.dp.toPx(), Offset(x, y))
-                        drawCircle(onSurface, 5.dp.toPx(), Offset(x, y))
-                        drawCircle(c, 5.dp.toPx(), Offset(x, y), style = paints.ring)
-                    }
-                }
-            }
-        }
-        val sel = selectedIndex
-        if (showSelection && w > 0f) {
-            val shape = FinoraShape.md
-            Text(
-                label(sel),
-                style = MaterialTheme.typography.labelLarge.copy(fontFamily = SpaceGrotesk, fontFeatureSettings = "tnum"),
-                color = onSurface,
-                modifier = Modifier
-                    .then(slideLayer)
-                    .layout { measurable, constraints ->
-                        val p = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
-                        layout(p.width, p.height) {
-                            val px = (markerX() - p.width / 2f).roundToInt()
-                                .coerceIn(0, (w.roundToInt() - p.width).coerceAtLeast(0))
-                            p.place(px, 0)
-                        }
-                    }
-                    .background(scheme.surfaceContainerHighest, shape)
-                    .border(hairline(finance.isDark), shape)
-                    .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.xs),
-            )
+    when (LocalFinoraStyle.current.charts) {
+        ChartLook.Smooth -> SmoothWave(
+            values, modifier, compare, zeroLine, selectedIndex, onSelect, label, gestures, sparkline, color, slide, live, movedAt,
+        )
+        ChartLook.Dots -> when {
+            sparkline -> DotThread(values, modifier, color, movedAt)
+            kind == ChartValues.Balance -> DotBoard(values, modifier, zeroLine, selectedIndex, onSelect, label, gestures, color, slide, movedAt)
+            else -> DotColumns(values, modifier, kind == ChartValues.Spending, selectedIndex, onSelect, label, gestures, slide, movedAt)
         }
     }
 }
 
-/** One half-breath of the live point (it eases out and back over twice this). */
+/** The height a chart needs in this style: a board of dots needs more than a line to tell values apart. */
+@Composable
+fun chartHeight(smooth: Dp, dots: Dp): Dp = when (LocalFinoraStyle.current.charts) {
+    ChartLook.Smooth -> smooth
+    ChartLook.Dots -> dots
+}
 
-/** Data that arrives this soon after a pan/pinch step is following the fingers: no draw-in. */
-private const val GESTURE_SETTLE_MS = 1_000L
+/**
+ * Touches of a chart: a tap or a hold-and-drag picks the nearest index with a value, a tap on the picked one clears it;
+ * [gestures] add pan and zoom. [onGestureStep] hears each pan or pinch step, [onScrub] the start and the end of a hold.
+ */
+@Composable
+internal fun Modifier.waveTouch(
+    values: List<Long?>,
+    selectedIndex: Int?,
+    onSelect: (Int?) -> Unit,
+    gestures: WaveGestures?,
+    onGestureStep: () -> Unit,
+    onScrub: (Boolean) -> Unit,
+): Modifier {
+    val currentValues by rememberUpdatedState(values)
+    val currentSelected by rememberUpdatedState(selectedIndex)
+    val currentOnSelect by rememberUpdatedState(onSelect)
+    val currentGestures by rememberUpdatedState(gestures)
+    val currentOnStep by rememberUpdatedState(onGestureStep)
+    val currentOnScrub by rememberUpdatedState(onScrub)
+    val panZoom = if (gestures == null) {
+        Modifier
+    } else {
+        Modifier.pointerInput(Unit) { panZoomGestures(gestures = { currentGestures }, onStep = { currentOnStep() }) }
+    }
+    // Pan/zoom is outside the scrub handlers: they see each event first, so a long-press scrub consumes
+    // its drag before the pan handler could claim it.
+    return this
+        .then(panZoom)
+        .pointerInput(Unit) {
+            detectTapGestures { offset ->
+                val i = nearestIndex(currentValues, offset.x, this.size.width.toFloat())
+                currentOnSelect(if (i != null && i == currentSelected) null else i)
+            }
+        }
+        .pointerInput(Unit) {
+            // Hold, then drag: vertical drags before the long press stay with the parent scroll.
+            detectDragGesturesAfterLongPress(
+                onDragStart = { offset ->
+                    currentOnScrub(true)
+                    nearestIndex(
+                        currentValues,
+                        offset.x,
+                        this.size.width.toFloat()
+                    )?.let { currentOnSelect(it) }
+                },
+                onDrag = { change, _ ->
+                    nearestIndex(currentValues, change.position.x, this.size.width.toFloat())
+                        ?.let { currentOnSelect(it) }
+                    change.consume()
+                },
+                onDragEnd = { currentOnScrub(false) },
+                onDragCancel = { currentOnScrub(false) },
+            )
+        }
+}
 
 /**
  * One-finger horizontal drag pans, two fingers pinch (and pan by their centroid). A single finger is
@@ -466,158 +237,6 @@ private suspend fun PointerInputScope.panZoomGestures(gestures: () -> WaveGestur
         }
     }
 }
-
-/** Grows the node by [px] on every side without changing the size it reports to its parent. */
-private fun Modifier.bleed(px: Int): Modifier = layout { measurable, constraints ->
-    val width = if (constraints.hasBoundedWidth) constraints.maxWidth else 0
-    val height = if (constraints.hasBoundedHeight) constraints.maxHeight else 0
-    val p = measurable.measure(Constraints.fixed(width + 2 * px, height + 2 * px))
-    layout(width, height) { p.place(-px, -px) }
-}
-
-/** Cached geometry for one (values, compare, size, zeroLine) combination. */
-private class WaveGeometryCache(
-    val runs: List<WaveRun>,
-    val dots: List<WavePoint>,
-    val compare: List<Path>,
-    val zeroY: Float?,
-    val baseline: Float,
-    val peakY: Float,
-    val troughY: Float,
-    private val points: Array<WavePoint?>,
-    val width: Float,
-) {
-    /** The last drawn point (trailing nulls are future buckets), so "today" carries the live point. */
-    val latestIndex: Int? = points.indexOfLast { it != null }.takeIf { it >= 0 }
-    val latest: WavePoint? = latestIndex?.let { points[it] }
-
-    fun pointAt(index: Int): WavePoint? = points.getOrNull(index)
-
-    class WaveRun(val line: Path, val fill: Path?)
-
-    companion object {
-        fun build(
-            values: List<Long?>,
-            compare: List<Long?>?,
-            w: Float,
-            h: Float,
-            padTop: Float,
-            padBottom: Float,
-            zeroLine: Boolean,
-            sparkline: Boolean,
-        ): WaveGeometryCache {
-            val layout = WaveGeometry.layout(values, w, h, padTop, padBottom, zeroLine, compare.orEmpty())
-            val zeroY = layout.zeroY
-            val baseline = if (zeroLine && zeroY != null) zeroY else h
-            val runs = mutableListOf<WaveRun>()
-            val dots = mutableListOf<WavePoint>()
-            layout.runs.forEach { run ->
-                if (run.size < 2) {
-                    dots += run
-                    return@forEach
-                }
-                val line = smoothPath(run, zeroY, h)
-                val fill = if (sparkline) {
-                    null
-                } else {
-                    Path().apply {
-                        addPath(line)
-                        lineTo(run.last().x, baseline)
-                        lineTo(run.first().x, baseline)
-                        close()
-                    }
-                }
-                runs += WaveRun(line, fill)
-            }
-            val comparePaths = compare?.let { WaveGeometry.layout(it, w, h, padTop, padBottom, zeroLine, values) }
-                ?.runs?.filter { it.size >= 2 }?.map { smoothPath(it, null, h) }.orEmpty()
-            val flat = layout.runs.flatten()
-            // Points come out in index order, so the n-th present value owns the n-th point.
-            val points = arrayOfNulls<WavePoint>(values.size)
-            var k = 0
-            values.forEachIndexed { i, v -> if (v != null) points[i] = flat[k++] }
-            return WaveGeometryCache(
-                runs = runs,
-                dots = dots,
-                compare = comparePaths,
-                zeroY = zeroY,
-                baseline = baseline,
-                peakY = flat.minOfOrNull { it.y } ?: 0f,
-                troughY = flat.maxOfOrNull { it.y } ?: h,
-                points = points,
-                width = w,
-            )
-        }
-
-        private fun smoothPath(run: List<WavePoint>, zeroY: Float?, h: Float): Path = Path().apply {
-            moveTo(run[0].x, run[0].y)
-            WaveGeometry.smooth(run, zeroY, 0f, h).forEach { cubicTo(it.c1.x, it.c1.y, it.c2.x, it.c2.y, it.to.x, it.to.y) }
-        }
-    }
-}
-
-/** Brushes, strokes and blur paints for one geometry + palette; built once, reused every frame. */
-private class WavePaints(
-    g: WaveGeometryCache,
-    line: Color,
-    below: Color,
-    glow: Color,
-    variant: Color,
-    strokePx: Float,
-    density: Float,
-) {
-    val strokeAbove: Brush = Brush.horizontalGradient(listOf(line.copy(alpha = 0.7f), line), 0f, g.width.coerceAtLeast(1f))
-    val strokeBelow: Brush = Brush.horizontalGradient(listOf(below.copy(alpha = 0.7f), below), 0f, g.width.coerceAtLeast(1f))
-    val fillAbove: Brush = easedFade(line, g.peakY, g.baseline)
-    val fillBelow: Brush = easedFade(below, g.troughY, g.zeroY ?: g.baseline)
-    val stroke = Stroke(strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round)
-    val ring = Stroke(2.5f * density)
-    val zeroDash = PathEffect.dashPathEffect(floatArrayOf(4f * density, 5f * density))
-    val guideDash = PathEffect.dashPathEffect(floatArrayOf(3f * density, 3f * density))
-    val glowAbove = blurPaint(glow, strokePx * 2f, 10f * density)
-    val glowBelow = blurPaint(below.copy(alpha = 0.3f), strokePx * 2f, 10f * density)
-    val compareColor = variant.copy(alpha = 0.55f)
-    val compareStroke = Stroke(
-        1.5f * density,
-        cap = StrokeCap.Round,
-        pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f * density, 5f * density)),
-    )
-
-    private fun easedFade(color: Color, from: Float, to: Float): Brush {
-        // Keep the gradient non-degenerate when the curve touches its own baseline.
-        val end = if (abs(to - from) < 1f) from + (if (to >= from) 1f else -1f) else to
-        return Brush.verticalGradient(
-            0f to color.copy(alpha = 0.32f),
-            0.45f to color.copy(alpha = 0.14f),
-            0.8f to color.copy(alpha = 0.04f),
-            1f to color.copy(alpha = 0f),
-            startY = from,
-            endY = end,
-        )
-    }
-
-    private fun blurPaint(color: Color, width: Float, radius: Float) = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        style = android.graphics.Paint.Style.STROKE
-        strokeWidth = width
-        strokeCap = android.graphics.Paint.Cap.ROUND
-        strokeJoin = android.graphics.Paint.Join.ROUND
-        this.color = color.toArgb()
-        maskFilter = BlurMaskFilter(radius, BlurMaskFilter.Blur.NORMAL)
-    }
-}
-
-/** Runs [block] once (no split) or twice, clipped above and below [zeroY]; the flag says which side. */
-private inline fun DrawScope.sides(zeroY: Float?, w: Float, h: Float, b: Float, block: DrawScope.(aboveZero: Boolean) -> Unit) {
-    if (zeroY == null) {
-        block(true)
-    } else {
-        clipRect(-b, -b, w + b, zeroY) { block(true) }
-        clipRect(-b, zeroY, w + b, h + b) { block(false) }
-    }
-}
-
-private fun colorAt(y: Float, zeroY: Float?, above: Color, below: Color): Color =
-    if (zeroY != null && y > zeroY) below else above
 
 private fun nearestIndex(values: List<Long?>, x: Float, width: Float): Int? {
     if (values.isEmpty() || width <= 0f) return null

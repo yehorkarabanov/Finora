@@ -1,24 +1,10 @@
 package com.yehor.finora.ui.operations
 
-import androidx.compose.foundation.layout.Spacer
-import com.yehor.finora.designsystem.component.button.RoundIconButton
-import com.yehor.finora.designsystem.component.input.FilterPill
-import com.yehor.finora.designsystem.component.input.SearchField
-import com.yehor.finora.designsystem.component.layout.trimTarget
-import com.yehor.finora.designsystem.component.list.RoundIcon
-import com.yehor.finora.designsystem.component.list.SelectableRow
-import com.yehor.finora.designsystem.component.list.sliceShape
-import com.yehor.finora.designsystem.theme.FinoraShape
-import com.yehor.finora.designsystem.theme.FinoraSize
-import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.finance
-import com.yehor.finora.designsystem.theme.hairline
-import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.icon.IconSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -26,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -42,16 +27,30 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.button.RoundIconButton
+import com.yehor.finora.designsystem.component.display.EmptyCard
+import com.yehor.finora.designsystem.component.input.FilterPill
+import com.yehor.finora.designsystem.component.input.SearchField
+import com.yehor.finora.designsystem.component.input.SegmentedPill
+import com.yehor.finora.designsystem.component.layout.trimTarget
+import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.list.SelectableRow
+import com.yehor.finora.designsystem.component.list.SheetCard
+import com.yehor.finora.designsystem.component.list.sliceShape
+import com.yehor.finora.designsystem.component.sheet.FinoraSheet
+import com.yehor.finora.designsystem.component.sheet.SheetHeader
+import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.FinoraSize
+import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
+import com.yehor.finora.designsystem.theme.dividerBrush
+import com.yehor.finora.designsystem.theme.hairline
+import com.yehor.finora.designsystem.theme.hasDots
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.category.CategoryNode
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.CategoryType
-import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.operation.TransactionFilter
-import com.yehor.finora.designsystem.component.display.EmptyCard
-import com.yehor.finora.designsystem.component.input.SegmentedPill
-import com.yehor.finora.designsystem.component.sheet.FinoraSheet
-import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.ui.common.CategoryLevelIndent
 import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.IconBadge
@@ -104,12 +103,14 @@ fun CategoryFilterSheet(
     onDismiss: () -> Unit,
 ) {
     val tree = remember(categories) { CategoryTree(categories) }
+    if (hasDots()) {
+        FinoraSheet(onDismiss) { CategoryChecksPage(filter, tree, onFilterChange, onDismiss) }
+        return
+    }
     val hasIncome = tree.rootsOf(CategoryType.INCOME).isNotEmpty()
     val hasExpense = tree.rootsOf(CategoryType.EXPENSE).isNotEmpty()
     var tab by rememberSaveable {
-        mutableStateOf(
-            if (!hasExpense || (filter.types == setOf(OperationType.INCOME) && hasIncome)) CategoryType.INCOME else CategoryType.EXPENSE,
-        )
+        mutableStateOf(filter.firstKind(tree))
     }
     var query by rememberSaveable { mutableStateOf("") }
     // Parents open when something under them is selected.
@@ -185,14 +186,7 @@ fun CategoryFilterSheet(
             }
             FilterSheetFooter(
                 onReset = {
-                    onFilterChange(
-                        filter.copy(
-                            categoryIds = emptySet(),
-                            exactCategoryIds = emptySet(),
-                            categoryExact = false,
-                            includeUncategorized = false,
-                        ),
-                    )
+                    onFilterChange(filter.withoutCategories())
                 },
                 resetEnabled = selectedCount > 0,
                 onDone = onDismiss,
@@ -242,22 +236,20 @@ private fun KindTabs(
 
 @Composable
 private fun UncategorizedRow(checked: Boolean, onToggle: () -> Unit) {
-    Surface(shape = FinoraShape.xl, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+    SheetCard(Modifier.fillMaxWidth()) {
         SelectableRow(
             title = stringResource(R.string.picker_uncategorized),
             selected = checked,
             onClick = onToggle,
             controlAtStart = true,
-            icon = {
-                RoundIcon(
-                    AppIcons.Help,
-                    MaterialTheme.colorScheme.onSurfaceVariant,
-                    container = MaterialTheme.colorScheme.surfaceContainer,
-                )
-            },
+            icon = { UncategorizedIcon() },
         )
     }
 }
+
+@Composable
+internal fun UncategorizedIcon() =
+    RoundIcon(AppIcons.Help, MaterialTheme.colorScheme.onSurfaceVariant, container = MaterialTheme.colorScheme.surfaceContainer)
 
 /**
  * One category in the tree: a checkbox row at full contrast, indented by depth with a hairline lead
@@ -280,8 +272,8 @@ private fun CategoryTreeRow(
     val childCount = row.node.children.size
     val hasChildren = childCount > 0
     val parentName = row.parentName
-    Surface(shape = shape, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
-        val line = hairline(MaterialTheme.finance.isDark).brush
+    SheetCard(Modifier.fillMaxWidth(), shape) {
+        val line = dividerBrush()
         Row(
             Modifier
                 .drawBehind { if (row.depth > 0) drawRect(line, size = Size(FinoraSize.hairline.toPx(), size.height)) }

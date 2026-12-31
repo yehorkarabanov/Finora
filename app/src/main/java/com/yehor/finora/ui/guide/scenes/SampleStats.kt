@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.domain.analytics.Cell
 import com.yehor.finora.domain.analytics.DrillRow
 import com.yehor.finora.domain.analytics.Measure
@@ -20,11 +20,13 @@ import com.yehor.finora.domain.analytics.delta
 import com.yehor.finora.domain.analytics.share
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.operation.TransactionFilter
+import com.yehor.finora.ui.analytics.BRIEF_LINES
 import com.yehor.finora.ui.analytics.CategoryCard
 import com.yehor.finora.ui.analytics.CategoryLine
 import com.yehor.finora.ui.analytics.CategoryReport
 import com.yehor.finora.ui.analytics.StatsHero
 import com.yehor.finora.ui.analytics.StatsPeriodBlock
+import com.yehor.finora.ui.analytics.statsInWidgets
 import com.yehor.finora.ui.guide.stage.Beat
 import com.yehor.finora.ui.guide.stage.GuideScene
 import java.time.DayOfWeek
@@ -145,9 +147,6 @@ internal val Cell.minor: Long get() = estimate?.amountMinor ?: 0L
 /** The anchor of line [index] of a [SpentCard]. */
 internal fun spentAnchor(index: Int): String = "spent:$index"
 
-/** Height of a line with its amount and share. */
-private val SpentLineHeight = 72.dp
-
 /**
  * The category report of Stats over [lines], the biggest first, or [open]'s subcategories with the way back above them.
  * With [compare] each line says what has changed.
@@ -176,12 +175,13 @@ internal fun GuideScene.SpentCard(lines: List<Spent>, open: Spent? = null, compa
         allDirect = false,
         drillShare = if (open == null) null else levelTotal.partOf(total),
     )
+    val brief = statsInWidgets
     // The card counts a category's children by their parent.
     val categories = lines.flatMap { line -> listOf(line.category) + line.inside.map { it.category.copy(parentId = line.category.id) } }
     Box {
-        CategoryCard(report, Measure.EXPENSE, TransactionFilter(), compare, categories, {}, {}, {})
+        CategoryCard(report, Measure.EXPENSE, TransactionFilter(), compare, categories, {}, {}, {}, brief = brief)
         Column(Modifier.matchParentSize(), verticalArrangement = Arrangement.Bottom) {
-            level.indices.forEach { StandIn(spentAnchor(it), Modifier.fillMaxWidth().height(SpentLineHeight)) }
+            (if (brief && open == null) level.take(BRIEF_LINES) else level).indices.forEach { StandIn(spentAnchor(it), Modifier.fillMaxWidth().height(Dimens.Guide.SpentLineHeight)) }
         }
     }
 }

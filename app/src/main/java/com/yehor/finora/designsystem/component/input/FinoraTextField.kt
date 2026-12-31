@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import com.yehor.finora.designsystem.theme.FinoraShape
+import com.yehor.finora.designsystem.theme.mark
 
 /**
  * Boxed text field with a floating [label], for a field that stands on its own (a filter range, a name in a sheet).
@@ -54,6 +55,7 @@ fun FinoraTextField(
         shape = FinoraShape.lg,
         colors = TextFieldDefaults.colors(
             focusedContainerColor = container,
+            cursorColor = MaterialTheme.mark,
             unfocusedContainerColor = container,
             errorContainerColor = container,
             focusedIndicatorColor = Color.Transparent,

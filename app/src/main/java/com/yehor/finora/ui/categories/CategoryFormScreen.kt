@@ -24,17 +24,22 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.component.display.TintedBadge
+import com.yehor.finora.designsystem.component.display.Badge
+import com.yehor.finora.designsystem.component.input.FormTextRow
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
+import com.yehor.finora.designsystem.component.list.ShelfIcon
+import com.yehor.finora.designsystem.component.list.ShelfRow
+import com.yehor.finora.designsystem.component.list.ShelfValue
 import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconKeys
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.widgets
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.category.CategoryRules.ParentCheck
 import com.yehor.finora.domain.category.CategoryTree
@@ -45,14 +50,10 @@ import com.yehor.finora.ui.common.ColorPicker
 import com.yehor.finora.ui.common.FieldNote
 import com.yehor.finora.ui.common.FormCtaBar
 import com.yehor.finora.ui.common.FormScreen
-import com.yehor.finora.ui.common.FormTextRow
 import com.yehor.finora.ui.common.IconBadge
 import com.yehor.finora.ui.common.IconPicker
 import com.yehor.finora.ui.common.PickerMode
 import com.yehor.finora.ui.common.errorOutline
-import com.yehor.finora.ui.operations.ShelfIcon
-import com.yehor.finora.ui.operations.ShelfRow
-import com.yehor.finora.ui.operations.ShelfValue
 
 @Composable
 fun CategoryEditScreen(
@@ -115,6 +116,18 @@ internal fun CategoryFormContent(
         },
     )
 
+    val parentError = rejection?.let {
+        stringResource(
+            when (it) {
+                ParentCheck.SELF -> R.string.category_form_error_self
+                ParentCheck.CYCLE -> R.string.category_form_error_cycle
+                ParentCheck.TYPE_MISMATCH -> R.string.category_form_error_type
+                ParentCheck.TOO_DEEP -> R.string.category_form_error_deep
+                ParentCheck.OK -> R.string.category_form_error_generic
+            },
+        )
+    }
+
     FormScreen(
         title = stringResource(if (state.isEdit) R.string.category_form_edit_title else R.string.category_form_new_title),
         onBack = onBack,
@@ -127,6 +140,10 @@ internal fun CategoryFormContent(
             )
         },
     ) {
+        if (MaterialTheme.widgets) {
+            CategoryFace(state, parentError, onName, onIcon, onColor, onPickParent)
+            return@FormScreen
+        }
         NameGroup(state, onName)
 
         GroupedCard(Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm).errorOutline(rejection != null)) {
@@ -141,17 +158,7 @@ internal fun CategoryFormContent(
                 },
                 label = stringResource(R.string.category_form_parent_title),
                 onClick = onPickParent,
-                supporting = rejection?.let {
-                    stringResource(
-                        when (it) {
-                            ParentCheck.SELF -> R.string.category_form_error_self
-                            ParentCheck.CYCLE -> R.string.category_form_error_cycle
-                            ParentCheck.TYPE_MISMATCH -> R.string.category_form_error_type
-                            ParentCheck.TOO_DEEP -> R.string.category_form_error_deep
-                            ParentCheck.OK -> R.string.category_form_error_generic
-                        },
-                    )
-                },
+                supporting = parentError,
                 supportingIsError = true,
                 trailing = {
                     ShelfValue(parentName ?: stringResource(R.string.picker_no_parent), muted = parentName == null)
@@ -181,10 +188,7 @@ internal fun CategoryFormContent(
 /** Name with the live icon badge and its counter, then the fixed type row. */
 @Composable
 private fun NameGroup(state: CategoryFormState, onName: (String) -> Unit) {
-    val error = state.nameError
-    val showError = error == CategoryFormLogic.NameError.TOO_LONG ||
-        (error == CategoryFormLogic.NameError.EMPTY && state.name.isNotEmpty())
-    GroupedCard(Modifier.fillMaxWidth().errorOutline(showError)) {
+    GroupedCard(Modifier.fillMaxWidth().errorOutline(state.showsNameError)) {
         FormTextRow(
             icon = { IconBadge(state.icon, state.color, ColorPalette.defaultFor(state.type)) },
             label = stringResource(R.string.category_form_name),
@@ -193,37 +197,43 @@ private fun NameGroup(state: CategoryFormState, onName: (String) -> Unit) {
             hint = stringResource(R.string.category_form_name),
             textStyle = MaterialTheme.typography.titleMedium,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-            notes = {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    FieldNote(
-                        when {
-                            error == CategoryFormLogic.NameError.TOO_LONG -> stringResource(R.string.category_form_error_name_long)
-                            showError -> stringResource(R.string.category_form_error_name_empty)
-                            else -> ""
-                        },
-                        isError = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                    FieldNote(
-                        stringResource(R.string.category_form_name_counter, state.name.trim().length, CategoryFormLogic.NAME_MAX),
-                        isError = error == CategoryFormLogic.NameError.TOO_LONG,
-                    )
-                }
-            },
+            notes = { NameNotes(state) },
         )
         FinoraDivider(start = ListRowIconInset, end = ListRowInset)
         ShelfRow(
             icon = { ShelfIcon(AppIcons.Tag) },
             label = stringResource(R.string.account_form_type),
             onClick = null,
-            trailing = { TintedBadge(stringResource(state.type.labelRes()), state.type.kindColor()) },
+            trailing = { Badge(stringResource(state.type.labelRes()), tint = state.type.kindColor()) },
         )
+    }
+}
+
+/** A new category is not wrong yet for having no name. */
+private val CategoryFormState.showsNameError: Boolean
+    get() = nameError == CategoryFormLogic.NameError.TOO_LONG || (nameError == CategoryFormLogic.NameError.EMPTY && name.isNotEmpty())
+
+/** Under the name: what is wrong with it, and how long it is. */
+@Composable
+internal fun NameNotes(state: CategoryFormState) {
+    val tooLong = state.nameError == CategoryFormLogic.NameError.TOO_LONG
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        FieldNote(
+            when {
+                tooLong -> stringResource(R.string.category_form_error_name_long)
+                state.showsNameError -> stringResource(R.string.category_form_error_name_empty)
+                else -> ""
+            },
+            isError = true,
+            modifier = Modifier.weight(1f),
+        )
+        FieldNote(stringResource(R.string.category_form_name_counter, state.name.trim().length, CategoryFormLogic.NAME_MAX), isError = tooLong)
     }
 }
 
 // ---- Previews ----
 
-private fun previewFormState(name: String, parentId: Long? = 1L, saveFailed: Boolean = false) = CategoryFormState(
+internal fun previewFormState(name: String, parentId: Long? = 1L, saveFailed: Boolean = false) = CategoryFormState(
     categoryId = null,
     loaded = true,
     name = name,
@@ -244,7 +254,7 @@ private fun FormPreview(dark: Boolean, state: CategoryFormState) {
 
 @Preview(showBackground = true, heightDp = 800, name = "Category form light")
 @Composable
-private fun FormPreviewLight() = FormPreview(dark = false, state = previewFormState("Cafes"))
+internal fun FormPreviewLight() = FormPreview(dark = false, state = previewFormState("Cafes"))
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 800, name = "Category form dark")
 @Composable
@@ -252,7 +262,7 @@ private fun FormPreviewDark() = FormPreview(dark = true, state = previewFormStat
 
 @Preview(showBackground = true, heightDp = 800, name = "Category form empty light")
 @Composable
-private fun FormEmptyPreviewLight() = FormPreview(dark = false, state = previewFormState("", parentId = null))
+internal fun FormEmptyPreviewLight() = FormPreview(dark = false, state = previewFormState("", parentId = null))
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 800, name = "Category form too long dark")
 @Composable

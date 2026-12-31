@@ -64,7 +64,8 @@ object PeriodCalculator {
         return !next.fromDate.isAfter(today)
     }
 
-    private fun dates(period: Period, firstDayOfWeek: DayOfWeek): Pair<LocalDate, LocalDate> {
+    /** First and last day of [period]. */
+    fun dates(period: Period, firstDayOfWeek: DayOfWeek): Pair<LocalDate, LocalDate> {
         val anchor = period.anchor
         return when (period.kind) {
             PeriodKind.TODAY -> anchor to anchor

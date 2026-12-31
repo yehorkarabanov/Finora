@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
@@ -22,17 +25,17 @@ import androidx.compose.ui.unit.height
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.input.AmountPill
 import com.yehor.finora.designsystem.component.input.FilterPill
+import com.yehor.finora.designsystem.component.input.FormTextRow
 import com.yehor.finora.designsystem.component.input.SmallPill
+import com.yehor.finora.designsystem.component.list.ChipsRow
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.ReorderHandle
 import com.yehor.finora.designsystem.component.list.RowChip
-import com.yehor.finora.designsystem.component.list.ChipsRow
 import com.yehor.finora.designsystem.component.list.SectionHeader
+import com.yehor.finora.designsystem.component.list.ShelfRow
+import com.yehor.finora.designsystem.component.list.ShelfValue
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.PreviewTheme
-import com.yehor.finora.ui.common.FormTextRow
-import com.yehor.finora.ui.operations.ShelfRow
-import com.yehor.finora.ui.operations.ShelfValue
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -138,5 +141,13 @@ class TouchTargetGapsTest {
             SectionHeader("Debts", Modifier.testTag("handle"), trailing = { ReorderHandle() })
         }
         assertEquals(bounds("plain").height.value, bounds("handle").height.value, 0.5f)
+    }
+
+    @Test
+    fun pillsCanAllGoAway() {
+        var some by mutableStateOf(true)
+        show { PillFlow(Modifier.testTag("pills")) { if (some) FilterPill("Holiday", active = false, onClick = {}) } }
+        rule.runOnIdle { some = false }
+        assertEquals(0f, bounds("pills").height.value, 0.5f)
     }
 }

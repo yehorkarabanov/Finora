@@ -1,29 +1,26 @@
 package com.yehor.finora.ui.analytics
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import com.yehor.finora.designsystem.component.display.FinoraBadge
+import com.yehor.finora.designsystem.chart.AnimatedSplitBar
+import com.yehor.finora.designsystem.chart.SplitMemory
+import com.yehor.finora.designsystem.chart.SplitPart
+import com.yehor.finora.designsystem.chart.rememberSplitMemory
+import com.yehor.finora.designsystem.component.display.Badge
+import com.yehor.finora.designsystem.component.display.labelDot
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.analytics.Measure
 import com.yehor.finora.domain.category.Category
-
-/** Color dot before a legend entry. */
-private val LegendDotSize = 8.dp
 
 /** The first [top] legend lines of a split and how many more there are. */
 data class SplitLegend(val top: List<CategoryLine>, val more: Int, val indices: List<Int> = emptyList())
@@ -47,6 +44,7 @@ internal fun CategorySplit(
     categories: List<Category>,
     modifier: Modifier = Modifier,
     legend: Int = 0,
+    memory: SplitMemory = rememberSplitMemory(),
 ) {
     val byId = remember(categories) { categories.associateBy { it.id } }
     val type = measure.categoryType
@@ -55,7 +53,7 @@ internal fun CategorySplit(
         if (row.cell.isEmpty) null else SplitPart(row.key(), splitWeight(row.cell), rowTint(row, index, type, byId))
     }
     Column(modifier) {
-        AnimatedSplitBar(parts)
+        AnimatedSplitBar(parts, memory = memory)
         val entries = if (legend > 0) splitLegend(report, legend) else null
         if (entries != null && entries.top.isNotEmpty()) {
             FlowRow(
@@ -65,19 +63,18 @@ internal fun CategorySplit(
             ) {
                 entries.top.forEachIndexed { at, line ->
                     val index = entries.indices[at]
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-                        Box(Modifier.size(LegendDotSize).background(rowTint(line.row, index, type, byId), CircleShape))
-                        val share = line.share?.let { " " + percentLabel(it) }.orEmpty()
-                        Text(
-                            rowLabel(line.row) + share,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    val share = line.share?.let { " " + percentLabel(it) }.orEmpty()
+                    val style = MaterialTheme.typography.labelSmall
+                    Text(
+                        rowLabel(line.row) + share,
+                        Modifier.labelDot(rowTint(line.row, index, type, byId), style, size = Dimens.Analytics.LegendDotSize),
+                        style = style,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
-                if (entries.more > 0) FinoraBadge("+${entries.more}")
+                if (entries.more > 0) Badge("+${entries.more}")
             }
         }
     }

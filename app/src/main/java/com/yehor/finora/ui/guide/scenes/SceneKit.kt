@@ -40,24 +40,32 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.RoundIconButton
-import com.yehor.finora.designsystem.component.guide.PhoneStatusBarHeight
+import com.yehor.finora.designsystem.component.display.Wordmark
+import com.yehor.finora.designsystem.component.layout.BlurScope
+import com.yehor.finora.designsystem.component.layout.blurSource
+import com.yehor.finora.designsystem.component.layout.pageBackground
+import com.yehor.finora.designsystem.component.menu.MoreButton
 import com.yehor.finora.designsystem.component.navigation.AddFab
-import com.yehor.finora.designsystem.component.navigation.AddFabBottomOffsetDp
-import com.yehor.finora.designsystem.component.navigation.AddFabHeightDp
+import com.yehor.finora.designsystem.component.navigation.BarAction
+import com.yehor.finora.designsystem.component.navigation.BarState
 import com.yehor.finora.designsystem.component.navigation.FabMode
 import com.yehor.finora.designsystem.component.navigation.FinoraNavBar
 import com.yehor.finora.designsystem.component.navigation.SpeedDialItem
 import com.yehor.finora.designsystem.component.navigation.TopBar
+import com.yehor.finora.designsystem.component.navigation.barRoom
+import com.yehor.finora.designsystem.component.navigation.rememberBarState
+import com.yehor.finora.designsystem.component.navigation.underBar
+import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.FinoraMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.WordmarkStyle
+import com.yehor.finora.designsystem.theme.pageGap
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.ui.guide.stage.GuideScene
@@ -81,18 +89,6 @@ import kotlinx.coroutines.delay
  * what the marker touches; it never copies a component that exists.
  */
 
-/** Keys of the drawn keypad: the smallest the app itself uses, so an amount and its button fit below each other. */
-private val SceneKeyHeight = 52.dp
-
-/** The grab handle of a drawn sheet. */
-private val HandleWidth = 32.dp
-
-/** The grab handle of a drawn sheet. */
-private val HandleHeight = 4.dp
-
-/** How much wider the open tab is than the others; the bar itself grows it the same way. */
-private const val OPEN_TAB_WEIGHT = 2.1f
-
 /** A typed letter follows the one before it at this pace. */
 private const val TYPE_MS = 110L
 
@@ -111,21 +107,32 @@ private val LocalOwnTabBar = compositionLocalOf { true }
  * to the left when the tab was [swiped] away.
  */
 @Composable
-internal fun GuideScene.SceneTabs(tab: Tab, swiped: Boolean = false, content: @Composable (Tab) -> Unit) {
+internal fun GuideScene.SceneTabs(tab: Tab, swiped: Boolean = false, menu: Tab? = null, content: @Composable (Tab) -> Unit) {
     val kind = if (swiped) NavTransitions.Kind.SLIDE_FROM_END else NavTransitions.Kind.CROSSFADE
-    Box(Modifier.fillMaxSize()) {
-        AnimatedContent(
-            tab,
-            transitionSpec = {
-                unlessStill(NavTransitions.transform(kind, reduceMotion = false))
-            },
-            label = "sceneTab",
-        ) { shown ->
-            CompositionLocalProvider(LocalOwnTabBar provides false) { content(shown) }
+    BlurScope {
+        Box(Modifier.fillMaxSize()) {
+            // One state for the page and the bar, so the page steps back under the menu as in the app.
+            val bar = rememberBarState()
+            AnimatedContent(
+                tab,
+                transitionSpec = {
+                    unlessStill(NavTransitions.transform(kind, reduceMotion = false))
+                },
+                label = "sceneTab",
+            ) { shown ->
+                CompositionLocalProvider(LocalOwnTabBar provides false, LocalSceneBar provides bar) { content(shown) }
+            }
+            TabBar(tab, menu, bar)
         }
-        TabBar(tab)
     }
 }
+
+/** The bar state of [SceneTabs], or null on a screen with its own bar. */
+private val LocalSceneBar = compositionLocalOf<BarState?> { null }
+
+/** The bar of a screen that has its own blurs it; inside [SceneTabs] the one bar of all of them does. */
+@Composable
+private fun OwnBlurScope(content: @Composable () -> Unit) = if (LocalOwnTabBar.current) BlurScope(content) else content()
 
 /**
  * One of the four tabs: its title (the wordmark on Home), round [actions], the [content] below and the tab bar.
@@ -140,39 +147,48 @@ internal fun GuideScene.TabScreen(
     dialOpen: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Box(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.fillMaxSize().padding(horizontal = FinoraSpacing.xl),
-            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
-        ) {
-            Row(Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
-                val home = tab == Tab.DASHBOARD
-                Text(
-                    if (home) stringResource(R.string.app_name).uppercase() else stringResource(tab.label),
-                    style = if (home) WordmarkStyle else MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                actions()
+    val bar = LocalSceneBar.current ?: rememberBarState()
+    OwnBlurScope {
+        Box(Modifier.fillMaxSize()) {
+            Column(
+                Modifier.fillMaxSize().blurSource().underBar(bar).padding(horizontal = FinoraSpacing.xl),
+                verticalArrangement = Arrangement.spacedBy(pageGap),
+            ) {
+                Row(Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) {
+                        if (tab == Tab.DASHBOARD) {
+                            Wordmark()
+                        } else {
+                            Text(
+                                stringResource(tab.label),
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    actions()
+                }
+                content()
             }
-            content()
-        }
-        if (LocalOwnTabBar.current) TabBar(tab)
-        if (fab != null) {
-            AddFab(FabMode.EXTENDED, dialOpen, {}, fab, dial, Modifier.underStatusBar())
-            StandIn(
-                FAB_ANCHOR,
-                Modifier.align(Alignment.BottomEnd).padding(end = FinoraSpacing.xl, bottom = AddFabBottomOffsetDp.dp).size(AddFabHeightDp.dp),
-            )
+            if (LocalOwnTabBar.current) TabBar(tab, state = bar)
+            if (fab != null) {
+                AddFab(FabMode.EXTENDED, dialOpen, {}, fab, dial, Modifier.underStatusBar(), bar = bar)
+                StandIn(
+                    FAB_ANCHOR,
+                    Modifier.align(Alignment.BottomEnd).padding(end = FinoraSpacing.xl, bottom = MaterialTheme.barRoom.buttonBottom).size(MaterialTheme.barRoom.buttonHeight),
+                )
+            }
         }
     }
 }
 
 /** The round buttons beside a title. */
 @Composable
-internal fun RoundActions(vararg icons: ImageVector) = icons.forEach { RoundIconButton(it, null, {}) }
+internal fun RoundActions(vararg icons: ImageVector) = icons.forEach {
+    if (it == AppIcons.More) MoreButton(null) {} else RoundIconButton(it, null, {})
+}
 
 /**
  * An unseen stand-in for a part of a real component that cannot be marked itself. Its [modifier] puts it where that part
@@ -183,34 +199,36 @@ internal fun GuideScene.StandIn(anchor: String, modifier: Modifier) = Spacer(mod
 
 /** Lets what fills the picture fill the status bar above it too: the dimming under the open add button. */
 internal fun Modifier.underStatusBar() = layout { measurable, constraints ->
-    val bar = PhoneStatusBarHeight.roundToPx()
+    val bar = Dimens.Guide.PhoneStatusBarHeight.roundToPx()
     val placeable = measurable.measure(constraints.copy(maxHeight = constraints.maxHeight + bar))
     layout(placeable.width, constraints.maxHeight) { placeable.place(0, -bar) }
 }
 
 @Composable
-internal fun GuideScene.TabBar(selected: Tab) {
+internal fun GuideScene.TabBar(selected: Tab, menu: Tab? = null, state: BarState = rememberBarState()) {
+    // As if [menu]'s tab were held: a bar that raises actions grows into them.
+    LaunchedEffect(menu) { if (menu != null) state.hold.begin(menu.ordinal) else state.hold.end() }
+    // The words on the drawn rows; nothing on the drawn phone is picked.
+    val entries = listOf(
+        BarAction(stringResource(R.string.transaction_kind_expense), AppIcons.Expense) {},
+        BarAction(stringResource(R.string.transaction_kind_income), AppIcons.Income) {},
+        BarAction(stringResource(R.string.transaction_kind_transfer), AppIcons.Transfer) {},
+    )
+    // Home's rows are there also when closed, so the glass has them while it closes.
+    val items = navBarItems(mapOf(Tab.DASHBOARD to entries))
     Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {
-        FinoraNavBar(navBarItems(), selected.ordinal, {})
-        Row(Modifier.fillMaxWidth().padding(horizontal = FinoraSpacing.xxl).padding(bottom = FinoraSpacing.lg)) {
-            Tab.entries.forEach {
-                StandIn(tabAnchor(it), Modifier.weight(if (it == selected) OPEN_TAB_WEIGHT else 1f).height(NavBarHeight))
-            }
-        }
+        FinoraNavBar(items, selected.ordinal, {}, state = state, tabModifier = { Modifier.anchor(tabAnchor(Tab.entries[it])) })
     }
 }
-
-/** Height of the floating tab bar. */
-private val NavBarHeight = 56.dp
 
 /** A screen opened from "More" or a row: the back button and [title], then the [content]. */
 @Composable
 internal fun SubScreen(title: String, actions: @Composable RowScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Column(Modifier.fillMaxSize().pageBackground()) {
         TopBar(title, onBack = {}, actions = actions)
         Column(
             Modifier.fillMaxWidth().padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.lg),
-            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(pageGap),
             content = content,
         )
     }
@@ -244,7 +262,7 @@ internal fun GuideScene.SceneSheet(open: Boolean, title: String? = null, content
                 Box(
                     Modifier
                         .padding(top = FinoraSpacing.md)
-                        .size(HandleWidth, HandleHeight)
+                        .size(Dimens.Guide.SheetHandleWidth, Dimens.Guide.SheetHandleHeight)
                         .clip(PillShape)
                         .background(MaterialTheme.colorScheme.outlineVariant)
                         .align(Alignment.CenterHorizontally),
@@ -265,7 +283,7 @@ internal fun SceneScrim() {
     Box(
         Modifier.fillMaxSize().drawBehind {
             // The picture starts below the status bar; the dimming covers that as well, as on a real phone.
-            val bar = PhoneStatusBarHeight.toPx()
+            val bar = Dimens.Guide.PhoneStatusBarHeight.toPx()
             drawRect(scrim, Offset(0f, -bar), Size(size.width, size.height + bar))
         },
     )
@@ -290,7 +308,7 @@ internal fun GuideScene.Over(visible: Boolean, content: @Composable BoxScope.() 
         enter = unlessStill(fadeIn(FinoraMotion.fade())),
         exit = unlessStill(fadeOut(FinoraMotion.fade())),
     ) {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), content = content)
+        Box(Modifier.fillMaxSize().pageBackground(), content = content)
     }
 }
 
@@ -317,7 +335,7 @@ internal fun GuideScene.SceneKeypad(anchor: String = KEYPAD_ANCHOR, calculator: 
         onKey = {},
         onClear = {},
         modifier = Modifier.anchor(anchor),
-        keyHeight = SceneKeyHeight,
+        keyHeight = Dimens.Guide.SceneKeyHeight,
         calculator = calculator,
     )
 }
@@ -353,7 +371,7 @@ internal fun GuideScene.AmountStage(
     Column(
         modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .pageBackground()
             .padding(horizontal = FinoraSpacing.lg)
             .padding(top = FinoraSpacing.sm, bottom = FinoraSpacing.xxl),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -390,10 +408,4 @@ internal fun ColumnScope.Push() = Spacer(Modifier.weight(1f))
 /** Marks the first category of a `RecentCategoriesRow`. */
 @Composable
 internal fun GuideScene.FirstRecentAnchor(name: String) =
-    StandIn(name, Modifier.padding(top = RecentTop).size(RecentItem))
-
-/** How far the icons of `RecentCategoriesRow` are below its top: its gap, its label and the gap under it. */
-private val RecentTop = 40.dp
-
-/** The room of one category in `RecentCategoriesRow`. */
-private val RecentItem = 68.dp
+    StandIn(name, Modifier.padding(top = Dimens.Guide.RecentTop).size(Dimens.Guide.RecentItem))

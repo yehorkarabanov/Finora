@@ -1,6 +1,7 @@
 package com.yehor.finora.ui.accounts
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,13 +16,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.SecondaryButton
 import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.display.FigureSize
+import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.layout.EqualColumns
+import com.yehor.finora.designsystem.component.layout.isTight
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowInset
@@ -34,14 +39,16 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.hasDots
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.DEBT_ICON
+import com.yehor.finora.domain.money.AmountSigns
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.domain.money.EstimateBasis
+import com.yehor.finora.domain.money.shownAmount
 import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.IconBadge
-import com.yehor.finora.ui.common.isLargeText
 
 /** The type's name for all of its accounts together: "Debts", "Investments". */
 @StringRes
@@ -83,7 +90,7 @@ internal fun TotalTypesContent(
     onByDefault: (Set<AccountType>) -> Unit,
 ) {
     var chosenNames by rememberSaveable { mutableStateOf(types.filter { it.counted }.map { it.type.name }) }
-    val largeText = isLargeText()
+    val tight = isTight()
     val listed = types.map { it.type }
     val chosen = listed.filterTo(LinkedHashSet()) { it.name in chosenNames }
     val all = when (chosen.size) {
@@ -100,6 +107,7 @@ internal fun TotalTypesContent(
                 onClick = { chosenNames = if (all == ToggleableState.On) emptyList() else listed.map { it.name } },
                 control = RowControl.TriState(all),
                 icon = { RoundIcon(AppIcons.Account, MaterialTheme.colorScheme.primary) },
+                value = if (hasDots() && !tight) ({ ChosenCount(chosen.size, listed.size) }) else null,
             )
             FinoraDivider(start = ListRowInset, end = ListRowInset)
             types.forEach { item ->
@@ -111,14 +119,14 @@ internal fun TotalTypesContent(
                     icon = { IconBadge(item.type.iconKey, ColorPalette.forType(item.type), ColorPalette.ACCOUNT_DEFAULT) },
                     subtitle = listOfNotNull(
                         // Beside the name there is no room for it.
-                        if (largeText) typeAmountText(item)?.let { "$it ${item.total?.currency?.symbol}" } ?: "—" else null,
+                        if (tight) typeAmountText(item)?.let { "$it ${item.total?.currency?.symbol}" } ?: "—" else null,
                         if (item.excluded.isEmpty()) {
                             null
                         } else {
                             stringResource(R.string.valuation_not_included, item.excluded.joinToString(", ") { it.code })
                         },
                     ).joinToString(" · ").ifEmpty { null },
-                    value = if (largeText) null else ({ TypeAmount(item) }),
+                    value = if (tight) null else ({ TypeAmount(item, counted = item.type in chosen) }),
                 )
             }
         }
@@ -133,19 +141,25 @@ internal fun TotalTypesContent(
     }
 }
 
-/** "3200.00"; a debt keeps its sign, a converted sum its "≈"; null when nothing could be converted. */
+/** "3 200.00"; a debt keeps its sign, a converted sum its "≈"; null when nothing could be converted. */
 private fun typeAmountText(item: TypeTotal): String? = item.total?.let { total ->
-    val approx = if (total.basis.usesConversion) "≈ " else ""
-    val plus = if (item.type == AccountType.DEBT && total.amountMinor > 0) "+" else ""
-    approx + plus + total.toPlainString()
+    val signs = if (item.type == AccountType.DEBT) AmountSigns.Both else AmountSigns.Minus
+    shownAmount(total.amountMinor, total.currency, signs, converted = total.basis.usesConversion, symbol = false)
 }
 
+/** "3/5" in dots over the sums. A screen reader hears it from the ticks. */
 @Composable
-private fun TypeAmount(item: TypeTotal) {
+private fun ChosenCount(chosen: Int, all: Int) = Box(Modifier.clearAndSetSemantics {}) {
+    MainFigure("$chosen/$all", FigureSize.Pair, AmountSmallStyle, MaterialTheme.colorScheme.onSurface)
+}
+
+/** In dots the sums that count are brighter than the rest. */
+@Composable
+private fun TypeAmount(item: TypeTotal, counted: Boolean) {
     AmountText(
         typeAmountText(item) ?: "—",
         AmountSmallStyle,
-        MaterialTheme.colorScheme.onSurfaceVariant,
+        if (counted && hasDots()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
         animate = false,
         symbol = item.total?.currency?.symbol,
     )
@@ -179,7 +193,7 @@ private fun TotalTypesPreview(dark: Boolean) = PreviewTheme(dark) {
 
 @Preview(showBackground = true, heightDp = 640)
 @Composable
-private fun TotalTypesLightPreview() = TotalTypesPreview(dark = false)
+internal fun TotalTypesLightPreview() = TotalTypesPreview(dark = false)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 640)
 @Composable

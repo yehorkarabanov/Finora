@@ -71,18 +71,18 @@ class PaymentSheetTest {
     @Test
     fun aQuarterFromTheCard() {
         show()
-        text("Pay 4000 zł").assertExists()
+        text("Pay 4\u00A0000 zł").assertExists()
         tick("My card")
         assertEquals(2, count("equally"))
-        rule.onAllNodesWithText("2000.00 zł").fetchSemanticsNodes().let { assertEquals(2, it.size) }
-        rule.onNode(hasText("2000.00 zł") and isButton and inRowOf("My card")).performClick()
+        rule.onAllNodesWithText("2\u00A0000.00 zł").fetchSemanticsNodes().let { assertEquals(2, it.size) }
+        rule.onNode(hasText("2\u00A0000.00 zł") and isButton and inRowOf("My card")).performClick()
         text("From My card").assertExists()
         press("¼")
-        text("3000.00 zł").assertExists()
+        text("3\u00A0000.00 zł").assertExists()
         done.performClick()
         text("the rest").assertExists()
         text("Taken from accounts").assertExists()
-        text("4000.00 zł").assertExists()
+        text("4\u00A0000.00 zł").assertExists()
         done.performClick()
         rule.runOnIdle { assertEquals(PaymentDraft(1, quarter), result) }
     }
@@ -94,10 +94,10 @@ class PaymentSheetTest {
     @Test
     fun whatIsLeftFollowsTheParts() {
         show(quarter, balances = mapOf(1L to Money(850_000, pln), 2L to Money(80_000, pln), 3L to Money(10_000, pln)))
-        text("5500.00 zł left").assertExists()
+        text("5\u00A0500.00 zł left").assertExists()
         text("below zero: -200.00 zł").assertExists()
         assertEquals("nothing about an account that doesn't pay", 1, count("below zero", substring = true))
-        rule.onNode(hasText("1000.00 zł") and isButton).performClick()
+        rule.onNode(hasText("1\u00A0000.00 zł") and isButton).performClick()
         press("⅓")
         text("below zero: -533.33 zł").assertExists()
     }
@@ -114,7 +114,7 @@ class PaymentSheetTest {
     fun whatTheMainAccountPaidGoesToTheNext() {
         show(quarter)
         tick("Parents")
-        assertEquals("on its pill and in the footer", 2, count("4000.00 zł"))
+        assertEquals("on its pill and in the footer", 2, count("4\u00A0000.00 zł"))
         done.performClick()
         rule.runOnIdle { assertEquals(PaymentDraft(2, SplitDraft(ShareRule.Equal, emptyList())), result) }
     }
@@ -133,7 +133,7 @@ class PaymentSheetTest {
     fun oneForeignAccountPaysWhatIsShown() {
         show(quarter, listOf(PickableAccount(account(2, "Revolut", eur), false)))
         tick("Parents")
-        rule.onNodeWithText("1000.00 € will be taken", substring = true).assertExists()
+        rule.onNodeWithText("1\u00A0000.00 € will be taken", substring = true).assertExists()
         done.performClick()
         rule.runOnIdle { assertEquals(PaymentDraft(2, SplitDraft(ShareRule.Equal, emptyList()), Money(100_000, eur)), result) }
     }
@@ -159,7 +159,7 @@ class PaymentSheetTest {
         tick("My card")
         tick("Parents")
         tick("My card")
-        assertEquals("Parents pay again", 2, count("4000.00 zł"))
+        assertEquals("Parents pay again", 2, count("4\u00A0000.00 zł"))
     }
 
     @Test
@@ -200,7 +200,7 @@ class PaymentSheetTest {
     fun aForeignAccountShowsWhatIsTaken() {
         show(quarter, listOf(PickableAccount(account(2, "Revolut", eur), false)))
         rule.onNodeWithText("250.00 € will be taken, rate 0.25", substring = true).assertExists()
-        rule.onNode(hasText("1000.00 zł") and isButton).performClick()
+        rule.onNode(hasText("1\u00A0000.00 zł") and isButton).performClick()
         text("Taken in its currency").assertExists()
         done.assertIsEnabled()
     }

@@ -8,6 +8,9 @@ import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -18,10 +21,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -30,7 +38,10 @@ import com.yehor.finora.data.security.AppLockRepository
 import com.yehor.finora.data.security.AppLockStore
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.withAnimations
+import com.yehor.finora.domain.model.StyleId
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,15 +60,15 @@ class AppLockGateTest {
     private val lockedTitle = context.getString(R.string.app_lock_locked_title)
     private val unlock = context.getString(R.string.app_lock_unlock)
 
-    private fun show(enabled: Boolean): AppLockRepository {
+    private fun show(enabled: Boolean, style: StyleId = StyleId.FINORA): AppLockRepository {
         val store = object : AppLockStore { override var enabled = enabled }
         val lock = AppLockRepository(store, { true }, { now })
         val viewModel = AppLockViewModel(lock)
         rule.setContent {
-            PreviewTheme(dark = true) {
+            PreviewTheme(dark = true, style = style) {
                 AppLockGate(viewModel, authentication = { _, onPassed -> asked++; pass = onPassed }) {
                     var count by remember { mutableIntStateOf(0) }
-                    Text("count $count", Modifier.clickable { count++ })
+                    Box(Modifier.fillMaxSize().background(Color.Black)) { Text("count $count", Modifier.clickable { count++ }) }
                 }
             }
         }
@@ -80,6 +91,32 @@ class AppLockGateTest {
         rule.runOnIdle { pass() }
         rule.onNodeWithText("count 0").assertIsDisplayed()
         rule.onNodeWithText(lockedTitle).assertDoesNotExist()
+    }
+
+    /** The padlock flies apart over an app that can be used; nothing of the app is there before it is unlocked. */
+    @Test
+    fun theOpeningPadlockIsNotInTheWay() = withAnimations(on = true) {
+        show(enabled = true, StyleId.NOTHING)
+        rule.onNodeWithText(lockedTitle).assertIsDisplayed()
+        rule.mainClock.advanceTimeBy(2_000)
+        rule.onNodeWithText("count 0").assertDoesNotExist()
+
+        rule.mainClock.autoAdvance = false
+        rule.runOnIdle { pass() }
+        repeat(5) { rule.mainClock.advanceTimeByFrame() }
+        rule.onNodeWithText(lockedTitle).assertDoesNotExist()
+        val opening = padlockPixels()
+        assertTrue("the padlock is over the app", opening > 100)
+        rule.onNodeWithText("count 0").performTouchInput { down(center); up() }
+        repeat(3) { rule.mainClock.advanceTimeByFrame() }
+        rule.onNodeWithText("count 1").assertIsDisplayed()
+        assertEquals("the touch has ended it", 0, padlockPixels())
+    }
+
+    /** Light pixels in the middle of the window, where the test's content has none. */
+    private fun padlockPixels(): Int {
+        val pixels = rule.onRoot().captureToImage().toPixelMap()
+        return (pixels.height / 4 until pixels.height).sumOf { y -> (0 until pixels.width).count { x -> pixels[x, y].let { it.alpha > 0.5f && it.red > 0.4f } } }
     }
 
     @Test

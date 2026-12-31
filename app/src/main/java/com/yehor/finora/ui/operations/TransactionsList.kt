@@ -2,8 +2,6 @@ package com.yehor.finora.ui.operations
 
 import android.text.format.DateFormat
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,24 +14,31 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.EmptyState
 import com.yehor.finora.designsystem.component.display.LabeledFigure
 import com.yehor.finora.designsystem.component.display.Overline
+import com.yehor.finora.designsystem.component.layout.BlurScope
+import com.yehor.finora.designsystem.component.layout.StickyBar
+import com.yehor.finora.designsystem.component.layout.blurSource
 import com.yehor.finora.designsystem.component.list.FinoraVerticalDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.list.sliceShape
+import com.yehor.finora.designsystem.component.list.ListSlice
+import com.yehor.finora.designsystem.component.list.SliceHeader
+import com.yehor.finora.designsystem.component.widget.WidgetGap
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.listItemMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
@@ -41,10 +46,11 @@ import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
-import com.yehor.finora.designsystem.theme.hairline
-import com.yehor.finora.domain.model.OperationType
+import com.yehor.finora.designsystem.theme.widgets
+import com.yehor.finora.domain.money.AmountSigns
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.money.shownAmount
 import com.yehor.finora.domain.operation.CurrencySummary
 import com.yehor.finora.domain.operation.DayGroup
 import com.yehor.finora.domain.operation.TransactionItem
@@ -53,9 +59,9 @@ import com.yehor.finora.ui.accounts.NotIncludedLine
 import com.yehor.finora.ui.accounts.formatDate
 import com.yehor.finora.ui.common.TransactionRow
 import com.yehor.finora.ui.navigation.ShellFabClearance
+import com.yehor.finora.ui.navigation.shellBottomPadding
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import com.yehor.finora.ui.navigation.shellBottomPadding
 
 private const val MINUS = "−"
 
@@ -125,63 +131,86 @@ internal fun TransactionsList(
     listState: LazyListState,
     onOpenTransaction: (TransactionItem) -> Unit,
     modifier: Modifier = Modifier,
+    /** What the top says without a filter, in a look that always has totals there. */
+    month: MonthSummary? = null,
 ) {
+    val inWidgets = MaterialTheme.widgets
     // Keyed on the source's identity: TransactionsScreen builds a new RowSource on every recomposition (an in-place edit
     // included), so sections are rebuilt then and a day net never goes stale. Recompositions of this list alone reuse them.
     val accountIds = state.filter.accountIds
     val sections = remember(source, accountIds) { buildSections(source, accountIds = accountIds) }
     val reduceMotion = rememberReduceMotion()
-    LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(top = FinoraSpacing.xs, bottom = shellBottomPadding + FinoraSpacing.sm + ShellFabClearance)) {
-        if (state.filter.isActive && state.summary.isNotEmpty()) {
-            item(key = "summary", contentType = "summary") {
-                SummaryCard(state, listItemMotion(reduceMotion).padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.sm))
+    BlurScope {
+        LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(top = FinoraSpacing.xs, bottom = shellBottomPadding + FinoraSpacing.sm + ShellFabClearance)) {
+            if (inWidgets) {
+                // Always there, if only empty: the list keeps its first item in place, and totals that come later would be above it.
+                item(key = "summary", contentType = "summary") {
+                    SummaryWidget(state, month, listItemMotion(reduceMotion).padding(horizontal = FinoraSpacing.xl).blurSource())
+                }
+            } else if (state.filter.isActive && state.summary.isNotEmpty()) {
+                item(key = "summary", contentType = "summary") {
+                    SummaryCard(state, listItemMotion(reduceMotion).padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.sm).blurSource())
+                }
             }
-        }
-        sections.forEach { section ->
-            if (section.group != null) {
-                stickyHeader(key = section.key, contentType = "dayHeader") { DayHeader(section.group, section.net) }
-            }
-            val start = section.start
-            val rowCount = section.endExclusive - start
-            items(
-                count = rowCount,
-                key = { source.peek(start + it)?.key ?: "row_${start + it}" },
-                contentType = { "txRow" },
-            ) { i ->
-                // get() (not peek) so Paging prefetches around the rows that are actually composed.
-                val entry = source.get(start + i) as? TransactionListRow.Entry ?: return@items
-                SegmentedRow(
-                    index = i,
+            sections.forEach { section ->
+                if (section.group != null) {
+                    stickyHeader(key = section.key, contentType = "dayHeader") {
+                        if (inWidgets) {
+                            val pinned by remember(listState, section.key) { derivedStateOf { listState.isPinned(section.key) } }
+                            SliceHeader(pinned, Modifier.padding(horizontal = FinoraSpacing.xl).padding(top = WidgetGap)) {
+                                DayFigure(section.group.date(), section.net)
+                            }
+                        } else {
+                            DayHeader(section.group, section.net)
+                        }
+                    }
+                }
+                val start = section.start
+                val rowCount = section.endExclusive - start
+                // The day itself is the first slice of its card.
+                val above = if (inWidgets && section.group != null) 1 else 0
+                items(
                     count = rowCount,
-                    // Added, deleted or moved rows slide their neighbours into place instead of jumping. No fade-in:
-                    // a paged placeholder that loads gets a new key without being a new row.
-                    modifier = listItemMotion(reduceMotion, fadeIn = false)
-                        .fillMaxWidth()
-                        .padding(horizontal = FinoraSpacing.xl)
-                        .padding(top = if (i > 0) FinoraSpacing.xs else if (section.group == null) FinoraSpacing.sm else 0.dp),
-                ) {
-                    TransactionRow(item = entry.item, onClick = { onOpenTransaction(entry.item) }, accountIds = accountIds, showShares = true)
+                    key = { source.peek(start + it)?.key ?: "row_${start + it}" },
+                    contentType = { "txRow" },
+                ) { i ->
+                    // get() (not peek) so Paging prefetches around the rows that are actually composed.
+                    val entry = source.get(start + i) as? TransactionListRow.Entry ?: return@items
+                    ListSlice(
+                        index = i + above,
+                        count = rowCount + above,
+                        divided = !inWidgets,
+                        // Added, deleted or moved rows slide their neighbours into place instead of jumping. No fade-in:
+                        // a paged placeholder that loads gets a new key without being a new row.
+                        modifier = listItemMotion(reduceMotion, fadeIn = false)
+                            .fillMaxWidth()
+                            .padding(horizontal = FinoraSpacing.xl)
+                            .padding(top = if (i == 0 && section.group == null) (if (inWidgets) WidgetGap else FinoraSpacing.sm) else 0.dp),
+                    ) {
+                        TransactionRow(item = entry.item, onClick = { onOpenTransaction(entry.item) }, accountIds = accountIds, showShares = true, brief = inWidgets)
+                    }
                 }
             }
         }
     }
 }
 
-/** One row of a day's list: its own [sliceShape] slice (fill and hairline), 2dp from its neighbours. */
-@Composable
-private fun SegmentedRow(index: Int, count: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val shape = sliceShape(index, count)
-    Column(
-        modifier
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainer, shape)
-            .border(hairline(MaterialTheme.finance.isDark), shape),
-    ) {
-        content()
-    }
+/** Whether the header with [key] is held at the top while its rows pass under it. */
+private fun LazyListState.isPinned(key: String): Boolean {
+    val items = layoutInfo.visibleItemsInfo
+    val header = items.find { it.key == key } ?: return false
+    val next = items.filter { it.index > header.index }.minByOrNull { it.index }
+    return header.offset <= 0 && (next == null || next.offset < header.offset + header.size)
 }
 
 // ---- Day header ----
+
+/** The day a group is about. */
+internal fun DayGroup.date(today: LocalDate = LocalDate.now()): LocalDate = when (this) {
+    DayGroup.Today -> today
+    DayGroup.Yesterday -> today.minusDays(1)
+    is DayGroup.Date -> localDate
+}
 
 @Composable
 private fun DayHeader(group: DayGroup, net: Money?) {
@@ -196,27 +225,17 @@ private fun DayHeader(group: DayGroup, net: Money?) {
         is DayGroup.Date ->
             group.localDate.format(if (group.localDate.year == today.year) format else yearFormat)
     }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(start = FinoraSpacing.xxl, end = FinoraSpacing.xxl, top = FinoraSpacing.lg, bottom = FinoraSpacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Overline(text, Modifier.weight(1f), heading = true)
+    StickyBar {
+        Overline(text, Modifier.weight(1f), heading = true, quiet = true)
         if (net != null) {
             val minor = net.amountMinor
-            val amount = when {
-                minor > 0 -> "+" + net.format()
-                minor < 0 -> MINUS + Money(-minor, net.currency).format()
-                else -> net.format()
-            }
+            val amount = shownAmount(minor, net.currency, AmountSigns.LongMinus)
             AmountText(
                 amount,
                 AmountSmallStyle,
                 when {
-                    minor > 0 -> MaterialTheme.finance.income
-                    minor < 0 -> MaterialTheme.finance.expense
+                    minor > 0 -> MaterialTheme.finance.dayIncome
+                    minor < 0 -> MaterialTheme.finance.dayExpense
                     else -> MaterialTheme.colorScheme.onSurfaceVariant
                 },
                 animate = false,
@@ -293,23 +312,24 @@ private fun SummaryRow(summary: CurrencySummary, showCurrency: Boolean) {
 
 /** What was paid for others under a currency's figures: neither spending nor income, so in a plain color. */
 @Composable
-private fun PaidForLines(summary: CurrencySummary, state: TransactionsUiState) {
+internal fun PaidForLines(summary: CurrencySummary, state: TransactionsUiState, inset: Dp = FinoraSpacing.md) {
     if (summary.paidForOthers.amountMinor > 0) {
-        PaidForLine(stringResource(R.string.paid_for_others), MINUS + summary.paidForOthers.format())
+        PaidForLine(stringResource(R.string.paid_for_others), MINUS + summary.paidForOthers.format(), inset)
     }
     if (summary.paidForDebts.amountMinor > 0) {
         val debt = state.accounts.singleOrNull { it.id in state.filter.accountIds }
         PaidForLine(
             if (debt != null) stringResource(R.string.paid_for_account, debt.name) else stringResource(R.string.paid_for_debts),
             "+" + summary.paidForDebts.format(),
+            inset,
         )
     }
 }
 
 @Composable
-private fun PaidForLine(label: String, amount: String) {
+private fun PaidForLine(label: String, amount: String, inset: Dp) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = FinoraSpacing.md).semantics(mergeDescendants = true) {},
+        Modifier.fillMaxWidth().padding(horizontal = inset).semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
     ) {
@@ -321,12 +341,7 @@ private fun PaidForLine(label: String, amount: String) {
 /** Income, expenses and net side by side under an optional [label]; a missing figure shows a dash. */
 @Composable
 private fun SummaryFigures(label: String?, currency: Currency, income: Long?, expense: Long?, net: Long?) {
-    val netText = when {
-        net == null -> DASH
-        net > 0 -> "+" + Money(net, currency).format()
-        net < 0 -> MINUS + Money(-net, currency).format()
-        else -> Money(0, currency).format()
-    }
+    val netText = net?.let { shownAmount(it, currency, AmountSigns.LongMinus) } ?: DASH
     val netColor = when {
         net == null || net == 0L -> MaterialTheme.colorScheme.onSurface
         net > 0 -> MaterialTheme.finance.income
@@ -384,5 +399,6 @@ internal fun TransactionsEmptyState(filtered: Boolean, onClearFilters: () -> Uni
         modifier = modifier,
         actionLabel = stringResource(if (filtered) R.string.transactions_clear_filters else R.string.transactions_add),
         onAction = if (filtered) onClearFilters else onAdd,
+        actionIcon = if (filtered) AppIcons.Close else AppIcons.Add,
     )
 }

@@ -28,22 +28,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 
 /** The selection mark of a [SelectableRow]. */
 sealed interface RowControl {
@@ -68,6 +71,7 @@ internal fun rowLook(enabled: Boolean, locked: Boolean): RowLook = when {
  * amount, a button). The whole row is clickable. When
  * [enabled] is false or the row is [locked], a tap does not call [onClick]; it reveals
  * [disabledReason] under the row, and the reason then stays.
+ * In a [PickerGroup] that has no card every control is a check mark at the end, a dash for a part, and nothing for what is not chosen.
  */
 @Composable
 fun SelectableRow(
@@ -87,7 +91,14 @@ fun SelectableRow(
     subtitleColor: Color = Color.Unspecified,
     /** See [ListRow]. */
     below: (@Composable ColumnScope.() -> Unit)? = null,
+    /** See [ListRow]. */
+    titleStyle: TextStyle? = null,
+    /** After the control: the arrow that opens what is under a bare row. */
+    end: (@Composable () -> Unit)? = null,
 ) {
+    val bare = LocalBareRows.current
+    val part = (control as? RowControl.TriState)?.state == ToggleableState.Indeterminate
+    val controlFirst = controlAtStart && !bare
     val look = rowLook(enabled, locked)
     var reasonShown by rememberSaveable { mutableStateOf(false) }
     val interaction = remember { MutableInteractionSource() }
@@ -98,23 +109,23 @@ fun SelectableRow(
     val controlAlpha = look.controlAlpha / look.titleAlpha
     // Width of the leading slot (0 when empty), so the reason lines up with the title.
     var leadingWidthPx by remember { mutableIntStateOf(0) }
-    val hasLeading = controlAtStart || icon != null
-    val reasonStart = ListRowInset + if (hasLeading) with(LocalDensity.current) { leadingWidthPx.toDp() } + FinoraSpacing.md else 0.dp
+    val hasLeading = controlFirst || icon != null
+    val reasonStart = rowInset + if (hasLeading) with(LocalDensity.current) { leadingWidthPx.toDp() } + FinoraSpacing.md else 0.dp
     val controlSlot: @Composable () -> Unit = {
         Box(Modifier
-            .size(IconSize.Default)
-            .alpha(controlAlpha), Alignment.Center) { RowControlMark(control, selected) }
+            .size(if (bare) IconSize.Medium else IconSize.Default)
+            .alpha(controlAlpha), Alignment.Center) { if (bare) PickMark((control as? RowControl.TriState)?.state ?: ToggleableState(selected)) else RowControlMark(control, selected) }
     }
     Column(modifier) {
         ListRow(
             icon = {
-                if (controlAtStart || icon != null) {
+                if (controlFirst || icon != null) {
                     Row(
                         modifier = Modifier.onSizeChanged { leadingWidthPx = it.width },
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
                     ) {
-                        if (controlAtStart) controlSlot()
+                        if (controlFirst) controlSlot()
                         icon?.invoke()
                     }
                 }
@@ -127,10 +138,14 @@ fun SelectableRow(
                     horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
                 ) {
                     value?.invoke()
-                    if (!controlAtStart) controlSlot()
+                    if (!controlFirst) controlSlot()
+                    end?.invoke()
                 }
             },
-            titleColor = titleColor,
+            titleColor = titleColor.takeOrElse { pickInk(selected || part) },
+            titleStyle = titleStyle,
+            // A child is lighter than its parent until it is chosen.
+            titleWeight = bareWeight(strong = titleStyle == null || selected || part),
             subtitleColor = subtitleColor,
             below = below,
             modifier = Modifier
@@ -145,6 +160,7 @@ fun SelectableRow(
                 }
                 .semantics {
                     this.selected = selected
+                    if (part) toggleableState = ToggleableState.Indeterminate
                     if (!look.toggles && disabledReason != null) stateDescription = disabledReason
                 },
         )
@@ -158,7 +174,7 @@ fun SelectableRow(
                     disabledReason,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = reasonStart, end = ListRowInset, bottom = FinoraSpacing.md),
+                    modifier = Modifier.padding(start = reasonStart, end = rowInset, bottom = FinoraSpacing.md),
                 )
             }
         }

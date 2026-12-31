@@ -38,34 +38,29 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.emphasis
+import com.yehor.finora.designsystem.theme.nothing.CapsuleBar
+import com.yehor.finora.designsystem.theme.onAccent
 import kotlinx.coroutines.delay
 
 data class SpeedDialItem(val label: String, val icon: ImageVector, val onClick: () -> Unit)
-
-private const val STAGGER_MS = 50L
-
-/** The FAB sits this far above the system nav inset: the nav bar (16dp margin + 56dp) and a 12dp gap. */
-const val AddFabBottomOffsetDp = 84
-
-/** Minimum height of the FAB pill. */
-const val AddFabHeightDp = 52
 
 /**
  * Floating add button above the nav bar. Fills its parent so the scrim can dim the whole screen;
@@ -83,7 +78,10 @@ fun AddFab(
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     longClickLabel: String? = null,
+    /** The bar under the button: it goes down with a bar that folds, and leaves while a tab is held. */
+    bar: BarState? = null,
 ) {
+    val room = MaterialTheme.barRoom
     val reduce = rememberReduceMotion()
     val haptics = LocalHapticFeedback.current
     val hasDial = !speedDial.isNullOrEmpty()
@@ -118,12 +116,13 @@ fun AddFab(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .navigationBarsPadding()
-                .padding(end = FinoraSpacing.xl, bottom = AddFabBottomOffsetDp.dp),
+                .padding(end = FinoraSpacing.xl, bottom = room.buttonBottom)
+                .followsBar(bar),
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
         ) {
             speedDial?.forEachIndexed { index, item ->
-                DialRow(item, visible = open, delayMs = (speedDial.lastIndex - index) * STAGGER_MS, reduce = reduce) {
+                DialRow(item, visible = open, delayMs = (speedDial.lastIndex - index) * FinoraMotion.DIAL_STEP_MS, reduce = reduce) {
                     item.onClick()
                 }
             }
@@ -132,6 +131,7 @@ fun AddFab(
                 open = open,
                 label = label,
                 reduce = reduce,
+                height = room.buttonHeight,
                 onLongClick = onLongClick,
                 longClickLabel = longClickLabel,
                 onClick = onToggle,
@@ -146,6 +146,7 @@ private fun Fab(
     open: Boolean,
     label: String,
     reduce: Boolean,
+    height: Dp,
     onLongClick: (() -> Unit)?,
     longClickLabel: String?,
     onClick: () -> Unit,
@@ -164,36 +165,38 @@ private fun Fab(
     )
     // Stays mint while open: the X is the selected, active control of the dial.
     val container = scheme.primaryContainer
-    val content = MaterialTheme.finance.onMint
+    val content = MaterialTheme.onAccent
     val interaction = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .pressScale(interaction)
             .graphicsLayer {
                 val coerced = hidden.value.coerceIn(0f, 1f)
-                translationY = coerced * HideDistance.toPx()
+                translationY = coerced * Dimens.Navigation.AddFabHideDistance.toPx()
                 alpha = 1f - coerced
                 scaleX = 1f - 0.1f * coerced
                 scaleY = 1f - 0.1f * coerced
             }
-            .shadow(
-                if (open) 0.dp else FabElevation,
-                PillShape,
-                spotColor = MaterialTheme.finance.accentGlow
-            )
-            .heightIn(min = AddFabHeightDp.dp)
-            // shadow() stops clipping at 0.dp elevation (open state), so clip explicitly to keep the ripple round.
+            .emphasis(if (open) 0.dp else Dimens.Navigation.AddFabElevation, PillShape)
+            .heightIn(min = height)
+            // The glow stops clipping at 0.dp elevation (open state), so clip explicitly to keep the ripple round.
             .clip(PillShape)
             .background(container)
-            .combinedClickable(
-                interactionSource = interaction,
-                indication = LocalIndication.current,
-                role = Role.Button,
-                enabled = mode != FabMode.HIDDEN,
-                onLongClickLabel = longClickLabel,
-                // While the dial is open a long press is just a tap (closes it).
-                onLongClick = onLongClick.takeIf { !open },
-                onClick = onClick,
+            // Gone, not only disabled: what lies under a hidden button takes the taps.
+            .then(
+                if (mode == FabMode.HIDDEN) {
+                    Modifier
+                } else {
+                    Modifier.combinedClickable(
+                        interactionSource = interaction,
+                        indication = LocalIndication.current,
+                        role = Role.Button,
+                        onLongClickLabel = longClickLabel,
+                        // While the dial is open a long press is just a tap (closes it).
+                        onLongClick = onLongClick.takeIf { !open },
+                        onClick = onClick,
+                    )
+                },
             )
             .padding(horizontal = FinoraSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
@@ -246,7 +249,7 @@ private fun DialRow(item: SpeedDialItem, visible: Boolean, delayMs: Long, reduce
             .pressScale(interaction)
             .graphicsLayer {
                 val progress = animated.value
-                translationY = (1f - progress) * DialRise.toPx()
+                translationY = (1f - progress) * Dimens.Navigation.DialRise.toPx()
                 alpha = progress.coerceIn(0f, 1f)
                 scaleX = 0.9f + 0.1f * progress
                 scaleY = 0.9f + 0.1f * progress
@@ -272,7 +275,7 @@ private fun DialRow(item: SpeedDialItem, visible: Boolean, delayMs: Long, reduce
         )
         Box(
             modifier = Modifier
-                .size(DialCircle)
+                .size(Dimens.Navigation.DialCircle)
                 .background(scheme.surfaceContainerHighest, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
@@ -286,14 +289,7 @@ private fun DialRow(item: SpeedDialItem, visible: Boolean, delayMs: Long, reduce
     }
 }
 
-/** How far the button slides down while it hides. */
-private val HideDistance = 80.dp
-
-/** Shadow of the closed button. */
-private val FabElevation = 8.dp
-
-/** How far a speed dial row rises into place. */
-private val DialRise = 20.dp
-
-/** Circle of a speed dial row: a little smaller than the button it grows from. */
-private val DialCircle = 46.dp
+private fun Modifier.followsBar(bar: BarState?): Modifier = if (bar == null) this else graphicsLayer {
+    translationY = CapsuleBar.FoldedButtonDrop.toPx() * bar.fold.part
+    alpha = 1f - bar.hold.part
+}

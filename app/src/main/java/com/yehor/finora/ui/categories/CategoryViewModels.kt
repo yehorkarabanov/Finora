@@ -125,8 +125,10 @@ class CategoriesViewModel @Inject constructor(
         if (changed.isNotEmpty()) repository.saveOrder(changed)
     }
 
-    fun toggle(id: Long) {
-        expanded.update { if (id in it) it - id else it + id }
+    /** Opens or shuts [id]; [alone] shuts the others with it. */
+    fun toggle(id: Long, alone: Boolean = false) {
+        val tree = CategoryTree(categories.value.orEmpty())
+        expanded.update { CategoryListLogic.toggled(tree, it, id, alone) }
     }
 
     fun requestDelete(id: Long) {

@@ -1,17 +1,23 @@
 package com.yehor.finora.designsystem.component.input
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -25,6 +31,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.domain.model.StyleId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -78,6 +85,22 @@ class FilterPillTest {
         }
         rule.onNodeWithText("On").assertIsSelected()
         rule.onNodeWithText("Off").assertIsNotSelected()
+    }
+
+    /** On the page of the light look a chosen pill once had exactly the colour of the page. */
+    @Test
+    fun aChosenPillIsSeenOnThePage() {
+        rule.setContent {
+            PreviewTheme(dark = false, style = StyleId.NOTHING) {
+                Box(Modifier.testTag("page").size(200.dp, 48.dp).background(MaterialTheme.colorScheme.background)) {
+                    FilterPill("On", active = true, onClick = {}, modifier = Modifier.width(100.dp))
+                }
+            }
+        }
+        val map = rule.onNodeWithTag("page").captureToImage().toPixelMap()
+        val pill = map[map.width / 30, map.height / 2].luminance()
+        val page = map[map.width * 9 / 10, map.height / 2].luminance()
+        assertTrue("$pill on $page", page - pill > 0.05f)
     }
 
     @Test

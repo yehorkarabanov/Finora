@@ -43,9 +43,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.icon.MaterialSymbols
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.FinoraTypography
+import com.yehor.finora.designsystem.theme.FinoraStyle
+import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -56,12 +57,14 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class FinoraNavBarTest {
+    private val typography = FinoraStyle.of(StyleId.FINORA, dark = false).type.typography
+
 
     @get:Rule
     val rule = createComposeRule()
 
     private fun items(vararg names: Pair<String, String>) = names.map { (label, description) ->
-        NavBarItem(label, description, AppIcons.NavDashboard, AppIcons.NavDashboardSelected)
+        NavBarItem(label, description, MaterialSymbols.Dashboard.vector, MaterialSymbols.DashboardFilled.vector)
     }
 
     private val ru = items("Обзор" to "Обзор", "Операции" to "Операции", "Счета" to "Счета", "Отчёты" to "Статистика")
@@ -98,13 +101,13 @@ class FinoraNavBarTest {
             // The density of a 360dp phone: at 160dpi (the CI emulator) text widths are rounded up to whole dp.
             Bar(shown.first, shown.second, density = 3f)
         }
-        assertEquals(11.sp, FinoraTypography.labelSmall.fontSize)
+        assertEquals(11.sp, typography.labelSmall.fontSize)
         listOf(en, ru, uk).forEach { items ->
             items.indices.forEach { selected ->
                 shown = items to selected
                 rule.waitForIdle()
                 val whole = items.mapIndexed { i, item ->
-                    fullWidth(item.label, if (i == selected) FinoraTypography.labelMedium else FinoraTypography.labelSmall)
+                    fullWidth(item.label, if (i == selected) typography.labelMedium else typography.labelSmall)
                 }
                 assertEquals("${items[selected].label} selected", whole, drawnWidths())
             }
@@ -117,7 +120,7 @@ class FinoraNavBarTest {
         var wide by mutableStateOf("I")
         rule.setContent { Bar(items("A" to "A", wide to "wide", "C" to "C"), selected = 0, fontScale = 1.3f) }
         val room = tab("wide").fetchSemanticsNode().size.width
-        while (fullWidth("I$wide", FinoraTypography.labelSmall) <= room) wide = "I$wide"
+        while (fullWidth("I$wide", typography.labelSmall) <= room) wide = "I$wide"
         rule.waitForIdle()
         val image = rule.onAllNodesWithTag(NAV_LABEL_TAG, useUnmergedTree = true)[1].captureToImage().toPixelMap()
         fun ink(x: Int) = (0 until image.height).count { image[x, it].luminance() < 0.4f }
@@ -168,7 +171,7 @@ class FinoraNavBarTest {
             Bar(ru, selected = 1, fontScale = 2f)
         }
         val active = drawnWidths()
-        assertTrue("$active", active.isEmpty() || active == listOf(fullWidth("Операции", FinoraTypography.labelMedium)))
+        assertTrue("$active", active.isEmpty() || active == listOf(fullWidth("Операции", typography.labelMedium)))
         rule.onAllNodes(hasRole(Role.Tab)).assertCountEquals(4)
     }
 

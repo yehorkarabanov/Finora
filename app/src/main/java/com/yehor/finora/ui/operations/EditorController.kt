@@ -4,8 +4,10 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.IntState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -19,6 +21,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.receipt.DetailsState
+import com.yehor.finora.designsystem.component.receipt.rememberDetailsState
 import com.yehor.finora.domain.operation.TransactionKind
 
 /**
@@ -39,10 +43,24 @@ internal class EditorController(
     addAnotherHolder: MutableState<Boolean>,
     val shelfScroll: ScrollState,
     val snackbarHostState: SnackbarHostState,
+    /** Where the details are; a receipt flies away once it is saved. */
+    val details: DetailsState = DetailsState(),
+    private val handledSavedAnother: IntState = mutableIntStateOf(0),
 ) {
     val state: TransactionEditUiState by stateHolder
     val transferState: TransferEditUiState by transferStateHolder
     private var transferSelected: Boolean by transferSelectedHolder
+
+    /** Whether something is being saved or was, and the form is not ready for the next entry. Not so after a delete or "Skip". */
+    val savingOrSaved: Boolean
+        get() = viewModel.saving || transferViewModel.saving || state.savedAnotherCount != handledSavedAnother.intValue
+
+    /** Both forms as they were when the button was pressed. */
+    internal var beforeSave: Pair<TransactionEditUiState, TransferEditUiState>? by mutableStateOf(null)
+
+    /** What the forms show: a receipt flies away as it was saved, while the money and the next entry are there already. */
+    val shown: TransactionEditUiState get() = shownState(state, beforeSave?.first, savingOrSaved, details.tears)
+    val shownTransfer: TransferEditUiState get() = shownState(transferState, beforeSave?.second, savingOrSaved, details.tears)
 
     var stage: EditorStage by stageHolder
     var transferTarget: TransferTarget by transferTargetHolder
@@ -128,10 +146,15 @@ internal class EditorController(
     }
 }
 
+/** What a form shows: from a save until the receipt is gone, the state from before it. A refused save shows the form again. */
+internal fun <S> shownState(current: S, before: S?, saving: Boolean, tears: Boolean): S =
+    if (tears && saving && before != null) before else current
+
 /**
  * Creates the [EditorController] and runs the editor's screen-level effects. [isEdit] comes from the navigation
- * entry, not from loaded state. [onSaved] is called after a save or a confirmed delete; only saves buzz.
- * "Save and add another" does not call it: it shows a snackbar and returns to the keypad.
+ * entry, not from loaded state. [onSaved] is called at once after a save, which also buzzes; [onDone] when the form can
+ * close: after a confirmed delete, or once a saved receipt has flown away (`flew`, and nothing of it is left to animate).
+ * "Save and add another" calls neither: it shows a snackbar and returns to the keypad.
  */
 @Composable
 internal fun rememberEditorController(
@@ -139,6 +162,7 @@ internal fun rememberEditorController(
     viewModel: TransactionEditViewModel,
     transferViewModel: TransferEditViewModel,
     onSaved: () -> Unit,
+    onDone: (flew: Boolean) -> Unit,
     filledIn: Boolean = false,
 ): EditorController {
     val stateHolder = viewModel.state.collectAsStateWithLifecycle()
@@ -149,6 +173,9 @@ internal fun rememberEditorController(
     val addAnotherHolder = rememberSaveable { mutableStateOf(false) }
     val shelfScroll = rememberScrollState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val details = rememberDetailsState()
+    // Remembered so a configuration change does not replay the confirmation or drop the shelf again.
+    val handledSavedAnother = rememberSaveable { mutableIntStateOf(0) }
     val controller = remember(
         isEdit, viewModel, transferViewModel, stateHolder, transferStateHolder,
         transferSelectedHolder, stageHolder, transferTargetHolder, addAnotherHolder, shelfScroll,
@@ -165,6 +192,8 @@ internal fun rememberEditorController(
             addAnotherHolder = addAnotherHolder,
             shelfScroll = shelfScroll,
             snackbarHostState = snackbarHostState,
+            details = details,
+            handledSavedAnother = handledSavedAnother,
         )
     }
 
@@ -179,20 +208,26 @@ internal fun rememberEditorController(
         when {
             confirmingDelete -> deleteRequested = true
             saved -> {
-                if (!deleteRequested) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                onSaved()
+                // A payment that was skipped closes the form too, with nothing saved.
+                val flies = controller.savingOrSaved && details.tears
+                if (!deleteRequested) {
+                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                    onSaved()
+                }
+                if (flies) details.tearOff()
+                onDone(flies)
             }
             else -> deleteRequested = false
         }
     }
 
     val savedAnotherMessage = stringResource(R.string.transaction_form_saved_another)
-    // Remembered so a configuration change does not replay the confirmation or drop the shelf again.
-    var handledSavedAnother by rememberSaveable { mutableIntStateOf(0) }
+    SideEffect { if (!controller.savingOrSaved) controller.beforeSave = state to transferState }
     LaunchedEffect(state.savedAnotherCount) {
-        if (state.savedAnotherCount > 0 && state.savedAnotherCount != handledSavedAnother) {
-            handledSavedAnother = state.savedAnotherCount
+        if (state.savedAnotherCount > 0 && state.savedAnotherCount != handledSavedAnother.intValue) {
             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+            if (controller.beforeSave != null) details.tearOff()
+            handledSavedAnother.intValue = state.savedAnotherCount
             // Ready for the next entry: back to the keypad.
             controller.stage = EditorStage.AMOUNT
             shelfScroll.scrollTo(0)

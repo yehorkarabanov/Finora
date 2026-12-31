@@ -9,9 +9,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.yehor.finora.designsystem.component.layout.isLargeText
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.money.Currency
-import com.yehor.finora.ui.common.isLargeText
 import java.text.DecimalFormatSymbols
 
 /**
@@ -44,7 +45,7 @@ internal fun FormAmountSection(
             currencySymbol = currency.symbol,
             symbols = symbols,
             error = calculatorErrorText(calculator) ?: errorText,
-            maxFontSize = LargeAmountSize,
+            maxFontSize = Dimens.Editor.LargeAmountSize,
             caret = caret,
             calculator = calculator,
             spacing = FinoraSpacing.sm,

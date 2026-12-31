@@ -3,6 +3,7 @@ package com.yehor.finora.ui.recurring
 import com.yehor.finora.data.repo.CurrencyChangeNotConfirmedException
 import com.yehor.finora.data.repo.OpeningBalanceOrderException
 import com.yehor.finora.data.repo.ScheduleBlockedException
+import com.yehor.finora.designsystem.chart.StepMark
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.money.MoneyOverflowException
@@ -13,16 +14,16 @@ import com.yehor.finora.domain.recurring.RecurrenceUnit
 import com.yehor.finora.domain.recurring.ScheduleDates
 import com.yehor.finora.domain.recurring.ScheduleDraft
 import com.yehor.finora.domain.recurring.ScheduleDraftError
+import java.io.File
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneOffset
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.ZoneOffset
 
 private val USD = CurrencyRegistry.get("USD")
 private val EUR = CurrencyRegistry.get("EUR")
@@ -403,4 +404,33 @@ class RecurringFormLogicTest {
         assertEquals(listOf("new"), draft.newTagNames)
         assertEquals(TransactionKind.EXPENSE, draft.kind)
     }
+
+    private fun steps(first: LocalDate, end: LocalDate? = null, change: (RecurringFormState) -> RecurringFormState = { it }) =
+        RecurringFormLogic.steps(change(createState(first, end)), TODAY)
+
+    @Test
+    fun theStepsOfANewScheduleAreItsNextTimes() = assertEquals(
+        listOf(12 to StepMark.Next, 1 to StepMark.Later, 2 to StepMark.Later, 3 to StepMark.Later, 4 to StepMark.Later),
+        steps(LocalDate.of(2026, 12, 1)).map { it.first.monthValue to it.second },
+    )
+
+    @Test
+    fun whatIsCreatedAtOnceIsDoneAndOnlyTheLastOfItIsShown() {
+        val steps = steps(LocalDate.of(2026, 1, 6))
+        // Today counts as due.
+        assertEquals(listOf(8, 9, 10, 11), steps.filter { it.second == StepMark.Done }.map { it.first.monthValue })
+        assertEquals(LocalDate.of(2026, 12, 6) to StepMark.Next, steps[4])
+        assertEquals(9, steps.size)
+    }
+
+    @Test
+    fun theStepsStopAtTheEnd() {
+        assertEquals(2, steps(LocalDate.of(2026, 12, 1), LocalDate.of(2027, 1, 1)).size)
+        assertEquals(listOf(StepMark.Done), steps(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 20)).map { it.second })
+        assertEquals(emptyList<Any>(), steps(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 11, 1)))
+    }
+
+    @Test
+    fun aScheduleOnAnArchivedAccountDoesNoneOfItsSteps() =
+        assertEquals(setOf(StepMark.Off), steps(LocalDate.of(2026, 12, 1)) { it.copy(accountArchived = true) }.map { it.second }.toSet())
 }

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -161,7 +162,7 @@ private fun NotBackedUpNotice(onSetScreenLock: () -> Unit, onDismiss: () -> Unit
 
 @Preview(showBackground = true)
 @Composable
-private fun HomeNoticesLightPreview() = HomeNoticesPreview(dark = false)
+internal fun HomeNoticesLightPreview() = HomeNoticesPreview(dark = false)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412)
 @Composable
@@ -170,7 +171,8 @@ private fun HomeNoticesDarkPreview() = HomeNoticesPreview(dark = true)
 @Composable
 private fun HomeNoticesPreview(dark: Boolean) {
     PreviewTheme(dark = dark) {
-        Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
+        // The margins of Home, where the notices are items of its list.
+        Column(Modifier.padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
             NotBackedUpNotice({}, {})
             PaymentsNotice(2) {}
         }
