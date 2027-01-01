@@ -9,7 +9,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import com.yehor.finora.designsystem.component.layout.roundAtEdge
 import com.yehor.finora.designsystem.nothing.receipt.LocalOnReceipt
 import com.yehor.finora.designsystem.theme.CardLook
 import com.yehor.finora.designsystem.theme.FinoraSize
@@ -39,7 +38,7 @@ fun Modifier.controlSurface(
     }
 
     // Without glass under it: on light glass the grey of the choice comes out as the colour of the page.
-    is CardLook.Glass -> if (chosen || (LocalOnReceipt.current && !oneOf)) clip(shape).background(MaterialTheme.selection.soft) else roundAtEdge().clip(shape).glassFill(card).glassEdge(card, shape)
+    is CardLook.Glass -> if (chosen || (LocalOnReceipt.current && !oneOf)) clip(shape).background(MaterialTheme.selection.soft) else clip(shape).glassFill(card).glassEdge(card, shape)
 }
 
 /** Around a chosen tile, together with the colour of the choice. Glass has no borders: there the colour alone says it. */

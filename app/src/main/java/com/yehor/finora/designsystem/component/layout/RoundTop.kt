@@ -2,16 +2,14 @@ package com.yehor.finora.designsystem.component.layout
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
@@ -25,21 +23,32 @@ import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import com.yehor.finora.designsystem.theme.CardLook
 import com.yehor.finora.designsystem.theme.FinoraRadius
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
-import com.yehor.finora.designsystem.theme.nothing.LocalOnSheet
+import com.yehor.finora.designsystem.theme.pageMargin
 
 /**
- * Around a list whose cards go out at its top: each card of glass keeps round corners there instead of being cut straight. The
- * [modifier] is the place of the list, without what is above it. Cards with an outline are cut as before.
+ * Around a list whose cards go out at its top. In a look of glass the list as a whole has round corners there, [pageMargin] from
+ * the edges of the screen, so what goes out is cut as by one screen: two cards side by side are straight where they face each
+ * other. The [modifier] is the place of the list, without what is above it. Cards with an outline are cut straight.
  */
 @Composable
 fun RoundTop(modifier: Modifier = Modifier, list: @Composable () -> Unit) {
-    val edge = remember { CardEdge() }
-    Box(modifier.cardEdge(edge), propagateMinConstraints = true) {
-        CompositionLocalProvider(LocalCardEdge provides edge, content = list)
+    val round = if (LocalFinoraStyle.current.card is CardLook.Glass) Modifier.roundTop(pageMargin, FinoraRadius.xl) else Modifier
+    Box(modifier.then(round), propagateMinConstraints = true) { list() }
+}
+
+/** Cuts the top corners, [margin] from the sides. Under them everything is seen, as far as the sides. */
+private fun Modifier.roundTop(margin: Dp, radius: Dp): Modifier = drawWithCache {
+    val side = margin.toPx()
+    val corner = radius.toPx()
+    val seen = Path().apply {
+        addRoundRect(RoundRect(side, 0f, size.width - side, corner * 2, CornerRadius(corner)))
+        addRect(Rect(0f, corner, size.width, maxOf(size.height, corner)))
     }
+    onDrawWithContent { clipPath(seen) { this@onDrawWithContent.drawContent() } }
 }
 
 /** A line in the window above which cards are not seen. */
@@ -48,16 +57,13 @@ internal class CardEdge {
     var y by mutableFloatStateOf(Float.NEGATIVE_INFINITY)
 }
 
-/** The top of the list around, for the cards on the page. */
-internal val LocalCardEdge: ProvidableCompositionLocal<CardEdge?> = staticCompositionLocalOf { null }
-
 /** Puts [edge] at the top of this. */
 internal fun Modifier.cardEdge(edge: CardEdge): Modifier = onGloballyPositioned { edge.y = it.positionInWindow().y }
 
-/** Ends this with the corners of a card at [edge]: by default at the top of the [RoundTop] around, if it lies on the page. */
+/** Ends this with the corners of a card at [edge], in a look of glass. */
 @Composable
-internal fun Modifier.roundAtEdge(edge: CardEdge? = LocalCardEdge.current): Modifier =
-    if (edge == null || LocalOnSheet.current || LocalFinoraStyle.current.card !is CardLook.Glass) {
+internal fun Modifier.roundAtEdge(edge: CardEdge?): Modifier =
+    if (edge == null || LocalFinoraStyle.current.card !is CardLook.Glass) {
         this
     } else {
         this then RoundAtEdgeElement(edge, with(LocalDensity.current) { FinoraRadius.xl.toPx() })

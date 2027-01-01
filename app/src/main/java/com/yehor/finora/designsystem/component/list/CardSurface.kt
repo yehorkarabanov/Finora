@@ -13,7 +13,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.takeOrElse
-import com.yehor.finora.designsystem.component.layout.roundAtEdge
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressable
 import com.yehor.finora.designsystem.theme.Backdrop
@@ -28,8 +27,7 @@ import com.yehor.finora.designsystem.theme.onAccent
 
 /**
  * Clip, fill and outline of a card, for one that cannot be a [GroupedCard]: a slice of a list, a tile. A selected card has
- * a [ring] in place of the outline. A slice that is not a [whole] card has no edge of glass, which would run between the rows.
- * Glass keeps its corners where a list ends (`RoundTop`). [color] is for a card that says something with its fill; without it, the look's own.
+ * a [ring] in place of the outline. A slice that is not a [whole] card has no edge of glass, which would run between the rows. [color] is for a card that says something with its fill; without it, the look's own.
  */
 @Composable
 fun Modifier.cardSurface(
@@ -43,7 +41,7 @@ fun Modifier.cardSurface(
         .border(ring ?: card.outline, shape)
 
     is CardLook.Glass -> {
-        val glass = roundAtEdge().clip(shape).glassFill(card)
+        val glass = clip(shape).glassFill(card)
         val filled = if (color.isSpecified) glass.background(color) else glass
         if (ring != null) filled.border(ring, shape) else if (whole) filled.glassEdge(card, shape) else filled
     }

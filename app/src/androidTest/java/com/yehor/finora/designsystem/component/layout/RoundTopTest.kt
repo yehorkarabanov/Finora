@@ -2,8 +2,10 @@ package com.yehor.finora.designsystem.component.layout
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -26,7 +28,9 @@ import com.yehor.finora.designsystem.component.list.ListSlice
 import com.yehor.finora.designsystem.component.list.SliceHeader
 import com.yehor.finora.designsystem.component.list.cardSurface
 import com.yehor.finora.designsystem.component.list.sliceShape
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.pageMargin
 import com.yehor.finora.domain.model.StyleId
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -40,14 +44,16 @@ class RoundTopTest {
 
     private val scroll = ScrollState(0)
 
-    /** One card of two parts, each 60dp high, in a list of 100dp under 20dp of a title. */
+    /** Two cards side by side, 60dp high, and a card of the whole width under them, in a list of 100dp under 20dp of a title. */
     private fun show(style: StyleId) = rule.setContent {
         PreviewTheme(dark = false, style) {
             Column(Modifier.requiredSize(200.dp, 120.dp).background(Color.Blue)) {
                 RoundTop(Modifier.padding(top = 20.dp).testTag("list")) {
                     Column(Modifier.verticalScroll(scroll)) {
-                        Box(Modifier.fillMaxWidth().height(60.dp).cardSurface(sliceShape(24.dp, 0.dp), Color.Red, whole = false))
-                        Box(Modifier.fillMaxWidth().height(60.dp).cardSurface(sliceShape(0.dp, 24.dp), Color.Red, whole = false))
+                        Row(Modifier.padding(horizontal = pageMargin), Arrangement.spacedBy(8.dp)) {
+                            repeat(2) { Box(Modifier.weight(1f).height(60.dp).cardSurface(sliceShape(24.dp, 24.dp), Color.Red, whole = false)) }
+                        }
+                        Box(Modifier.padding(horizontal = pageMargin).fillMaxWidth().height(80.dp).cardSurface(sliceShape(0.dp, 0.dp), Color.Red, whole = false))
                         Box(Modifier.height(400.dp))
                     }
                 }
@@ -62,22 +68,28 @@ class RoundTopTest {
         return rule.onNodeWithTag("list").captureToImage().toPixelMap()
     }
 
-    private fun PixelMap.assertRoundTop() {
-        assertEquals("left", Color.Blue, this[1, 1])
-        assertEquals("right", Color.Blue, this[width - 2, 1])
-        assertEquals("middle", Color.Red, this[width / 2, 1])
+    /** At the outer corners the page is seen, and at [inner], beside the gap between the cards, a card. */
+    private fun PixelMap.assertRoundTop(inner: Boolean) {
+        val side = with(rule.density) { FinoraSpacing.lg.roundToPx() }
+        assertEquals("left", Color.Blue, this[side + 1, 1])
+        assertEquals("right", Color.Blue, this[width - side - 2, 1])
+        if (inner) {
+            val gap = with(rule.density) { 4.dp.roundToPx() }
+            assertEquals("left of the gap", Color.Red, this[width / 2 - gap - 2, 1])
+            assertEquals("right of the gap", Color.Red, this[width / 2 + gap + 1, 1])
+        }
     }
 
     @Test
-    fun aCardThatGoesOutKeepsRoundCorners() {
+    fun theListIsRoundAsAWhole() {
         show(StyleId.NOTHING)
-        scrolledBy(0).assertRoundTop()
-        scrolledBy(30).assertRoundTop()
-        // The next part of the card already stands in the corners.
-        scrolledBy(55).assertRoundTop()
-        scrolledBy(75).assertRoundTop()
+        scrolledBy(0).assertRoundTop(inner = false)
+        // Two cards go out: round at the sides of the screen, straight where they face each other.
+        scrolledBy(28).assertRoundTop(inner = true)
+        // A card without corners of its own.
+        scrolledBy(75).assertRoundTop(inner = true)
         // And back.
-        scrolledBy(10).assertRoundTop()
+        scrolledBy(26).assertRoundTop(inner = true)
     }
 
     /** Between the corners of a header and the row that has only begun to go behind it the page is never seen. */
@@ -108,6 +120,7 @@ class RoundTopTest {
     @Test
     fun anOutlinedCardIsCutStraight() {
         show(StyleId.FINORA)
-        assertNotEquals(Color.Blue, scrolledBy(30)[1, 1])
+        val side = with(rule.density) { FinoraSpacing.xl.roundToPx() }
+        assertNotEquals(Color.Blue, scrolledBy(30)[side + 2, 1])
     }
 }

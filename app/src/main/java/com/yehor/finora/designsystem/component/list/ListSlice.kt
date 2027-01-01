@@ -64,5 +64,5 @@ internal fun ListSlice(
 @Composable
 internal fun SliceHeader(behind: Dp, modifier: Modifier = Modifier, edge: CardEdge = remember { CardEdge() }, content: @Composable () -> Unit) {
     val bottom = behind.coerceIn(0.dp, SliceOuterRadius)
-    Box(modifier.fillMaxWidth().cardEdge(edge).roundAtEdge().barSurface(sliceShape(SliceOuterRadius, bottom))) { content() }
+    Box(modifier.fillMaxWidth().cardEdge(edge).barSurface(sliceShape(SliceOuterRadius, bottom))) { content() }
 }

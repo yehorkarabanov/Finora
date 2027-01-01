@@ -8,7 +8,7 @@ Approved on 1 January 2027. Issues #164, #169, #170, #171, #173, #174 and #184. 
 
 | Issue | Was | Is |
 |---|---|---|
-| #174 | A card that goes out at the top of a list is cut straight | It keeps round corners, each card of a pair too. Home, Transactions, Accounts, Statistics |
+| #174 | A card that goes out at the top of a list is cut straight | The list has round corners there as a whole: two cards side by side are straight where they face each other. Home, Transactions, Accounts, Statistics |
 | #164 | Rows show over the date that is held at the top | They end at the top of the date, along its corners. When they begin to go behind it, its lower corners grow with them, so no gap opens between the two |
 | #173 | The bar stands 16dp from the edge, the page 20dp | The page of a look with widgets stands at 16dp (`pageMargin`): cards, titles, search, pills, the add button |
 | #171 | A swipe moves the whole period pill | The name alone moves |
@@ -21,8 +21,7 @@ Approved on 1 January 2027. Issues #164, #169, #170, #171, #173, #174 and #184. 
 
 **Approaches**
 
-- *Corners:* one round mask over the list is simpler, but leaves the inner corners of two cards side by side square and cuts
-  the buttons of a title that scrolls. Chosen: each card rounds itself at the edge, in `cardSurface`, so screens need only a
-  `RoundTop` around their list.
+- *Corners:* first each card rounded itself at the edge. Seen in the app, it was not what was wanted: as on the home screen of a
+  phone, the screen is round, not each card. Chosen: one round mask around the list, in `RoundTop`.
 - *Margin:* the bar at 20dp would be one line, but its labels have little room already. Chosen: the page at 16dp.
 - *Look after a restore:* keeping it always would lose it on a new phone. Chosen: only what was chosen here is kept.
