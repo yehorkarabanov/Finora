@@ -318,6 +318,11 @@ object Dimens {
     }
 
     /** The tab bar and the add button. */
+    object Slider {
+        val Handle: Dp = 20.dp
+        val Line: Dp = 4.dp
+    }
+
     object Navigation {
         /** How far the button slides down while it hides. */
         val AddFabHideDistance: Dp = 80.dp

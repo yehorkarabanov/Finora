@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -24,6 +22,7 @@ import com.yehor.finora.designsystem.component.display.SheetTotal
 import com.yehor.finora.designsystem.component.display.TotalPlace
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
+import com.yehor.finora.designsystem.component.sheet.SheetSurface
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
@@ -122,7 +121,7 @@ private fun reminderText(event: Event, line: Owed, left: Money, parts: List<Owed
 @Composable
 private fun OwedSheetPreview(dark: Boolean) = PreviewTheme(dark) {
     val event = previewEvent(split = true)
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+    SheetSurface {
         OwedSheetContent(event, event.owed().first(), debt = null, OwedActions(), Modifier.padding(horizontal = FinoraSpacing.xl))
     }
 }

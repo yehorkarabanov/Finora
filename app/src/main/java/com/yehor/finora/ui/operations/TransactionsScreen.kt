@@ -92,6 +92,7 @@ fun TransactionsScreen(
     onAddExpense: () -> Unit,
     onAddIncome: () -> Unit,
     onAddTransfer: () -> Unit,
+    onAddRecurring: () -> Unit,
     onRepeat: (RepeatSource) -> Unit = {},
     onOpenTransaction: (TransactionItem) -> Unit,
     onExportCsv: (TransactionFilter) -> Unit = {},
@@ -128,15 +129,35 @@ fun TransactionsScreen(
     LaunchedEffect(state.filter.text) {
         if (state.filter.text.isEmpty()) searchInput = ""
     }
+    val opening = remember { DayOpening() }
+    val daysOpen = inWidgets && !rememberReduceMotion()
+    var hasOpened by rememberSaveable { mutableStateOf(false) }
+    // Once for the page, not each time it is come back to.
+    remember { if (daysOpen && !hasOpened) opening.expect() }
+    var jumpFrom by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    // The date of a day, as an item of the list: the totals are over the rows.
+    val scrollToDay = { day: LocalDate ->
+        val row = pagedItems.itemSnapshotList.indexOfFirst { it is TransactionListRow.Header && it.group.date() == day }
+        if (row >= 0) listState.requestScrollToItem(if (inWidgets) row + 1 else row)
+        row >= 0
+    }
+    LaunchedEffect(Unit) {
+        viewModel.dayRequests.collect { day ->
+            withTimeoutOrNull(RESET_RELOAD_TIMEOUT) { snapshotFlow { pagedItems.itemSnapshotList }.first { scrollToDay(day) } }
+        }
+    }
     LaunchedEffect(Unit) {
         viewModel.scrollToTopRequests.collect {
+            if (daysOpen) opening.expect(pagedItems.itemSnapshotList)
             // A reset or a new filter leaves an empty field nothing to do.
             if (viewModel.searchText.value.isEmpty()) search.open = false
             // Wait for the reset filter's rows: until they are shown the list still holds the old ones. Same rows
             // after the reset: no change comes, hence the timeout.
-            withTimeoutOrNull(RESET_RELOAD_TIMEOUT) {
+            val came = withTimeoutOrNull(RESET_RELOAD_TIMEOUT) {
                 snapshotFlow { pagedItems.itemSnapshotList }.drop(1).first()
             }
+            // No others are coming: rows that change later must not open.
+            if (came == null) opening.forget()
             // requestScrollToItem, not scrollToItem: the list has not recomposed with the new rows yet, and on that
             // pass it would keep its old first row by key (seen on device: index 0 -> 127). The request wins over that.
             listState.requestScrollToItem(0)
@@ -147,17 +168,21 @@ fun TransactionsScreen(
     val latestAddExpense by rememberUpdatedState(onAddExpense)
     val latestAddIncome by rememberUpdatedState(onAddIncome)
     val latestAddTransfer by rememberUpdatedState(onAddTransfer)
+    val latestAddRecurring by rememberUpdatedState(onAddRecurring)
     // One active account is enough for a transfer: the other side may be a new person.
     val canTransfer = state.accounts.any { it.status == AccountStatus.ACTIVE }
     val expenseLabel = stringResource(R.string.transaction_kind_expense)
     val incomeLabel = stringResource(R.string.transaction_kind_income)
     val transferLabel = stringResource(R.string.transaction_kind_transfer)
+    val recurringLabel = stringResource(R.string.transaction_kind_recurring)
+    val recurringIcon = AppIcons.Calendar
     val expenseIcon = AppIcons.Remove
     val incomeIcon = AppIcons.Add
     val transferIcon = AppIcons.Transfer
-    val speedDial = remember(canTransfer, expenseLabel, incomeLabel, transferLabel, expenseIcon, incomeIcon, transferIcon) {
+    val speedDial = remember(canTransfer, expenseLabel, incomeLabel, transferLabel, recurringLabel, expenseIcon, incomeIcon, transferIcon, recurringIcon) {
         // Listed top to bottom; the last item sits nearest the button.
         buildList {
+            add(SpeedDialItem(recurringLabel, recurringIcon, { latestAddRecurring() }))
             if (canTransfer) add(SpeedDialItem(transferLabel, transferIcon, { latestAddTransfer() }))
             add(SpeedDialItem(incomeLabel, incomeIcon, { latestAddIncome() }))
             add(SpeedDialItem(expenseLabel, expenseIcon, { latestAddExpense() }))
@@ -187,6 +212,13 @@ fun TransactionsScreen(
     )
 
     val month = if (inWidgets) viewModel.month.collectAsStateWithLifecycle().value else null
+    // The totals are the first thing in the list, so it waits for them.
+    val waiting = inWidgets && month == null && !state.filter.isActive
+    if (!waiting && rows.isNotEmpty()) {
+        opening.onRows(rows)
+        LaunchedEffect(Unit) { hasOpened = true }
+    }
+    DayOpeningEffect(opening)
     Box(Modifier.fillMaxSize()) {
         TransactionsContent(
             state = state,
@@ -220,8 +252,9 @@ fun TransactionsScreen(
             onExportCsv = { onExportCsv(state.filter) },
             onBack = onBack,
             month = month,
-            // The totals are the first thing in the list, so it waits for them.
-            waiting = inWidgets && month == null && !state.filter.isActive,
+            waiting = waiting,
+            onDay = { jumpFrom = it },
+            opening = opening,
             searchOpen = search.open,
             onToggleSearch = {
                 if (search.open || searchInput.isNotEmpty()) {
@@ -240,6 +273,18 @@ fun TransactionsScreen(
                 .padding(bottom = shellBottomPadding + ShellFabClearance))
     }
 
+    jumpFrom?.let { from ->
+        DayJumpSheet(
+            from,
+            nearest = viewModel::dayShownFor,
+            onJump = { day ->
+                jumpFrom = null
+                // What is loaded already is only scrolled to.
+                if (!scrollToDay(day)) viewModel.jumpTo(day)
+            },
+            onDismiss = { jumpFrom = null },
+        )
+    }
     if (categorySheetOpen) {
         CategoryFilterSheet(
             filter = state.filter,
@@ -314,6 +359,8 @@ internal fun TransactionsContent(
     waiting: Boolean = false,
     searchOpen: Boolean = false,
     onToggleSearch: () -> Unit = {},
+    onDay: ((LocalDate) -> Unit)? = null,
+    opening: DayOpening = remember { DayOpening() },
 ) {
     // In a look with widgets the search is one more button until it is needed.
     val searchButton = MaterialTheme.widgets
@@ -353,7 +400,7 @@ internal fun TransactionsContent(
                 onAdd = onAdd,
                 modifier = Modifier.padding(bottom = shellBottomPadding),
             )
-            else -> TransactionsList(state, source, listState, onOpenTransaction, month = month)
+            else -> TransactionsList(state, source, listState, onOpenTransaction, month = month, onDay = onDay, opening = opening)
         }
     }
 }
@@ -515,6 +562,7 @@ private fun TransactionsPreviewContent(dark: Boolean, mode: PreviewMode) {
                 onOpenSection = {},
                 onAdd = {},
                 onOpenTransaction = {},
+                onDay = {},
                 onExportCsv = {},
                 month = month,
             )

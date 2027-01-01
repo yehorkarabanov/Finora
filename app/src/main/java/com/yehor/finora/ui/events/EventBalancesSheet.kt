@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -21,6 +20,7 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
+import com.yehor.finora.designsystem.component.sheet.SheetSurface
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
@@ -91,7 +91,7 @@ internal fun List<EventBalance>.largest(): Map<Currency, Long> =
 
 @Composable
 private fun EventBalancesPreview(dark: Boolean) = PreviewTheme(dark) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+    SheetSurface {
         EventBalancesContent(previewEvent(split = true).balances(), Modifier.padding(horizontal = FinoraSpacing.xl))
     }
 }

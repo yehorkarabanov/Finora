@@ -6,27 +6,32 @@ import android.content.ContextWrapper
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
+import com.yehor.finora.designsystem.motion.LocalAnimations
+import com.yehor.finora.domain.model.Animations
 import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.domain.model.ThemeMode
 
 /**
- * App theme: [style] in light or dark, as [themeMode] says. The colours are the style's own (no wallpaper/Material You colors).
+ * App theme: [style] in light or dark, as [themeMode] says, with as many [animations] as the user wants. The colours are the style's own (no wallpaper/Material You colors).
  */
 @Composable
-fun FinoraTheme(style: StyleId, themeMode: ThemeMode, content: @Composable () -> Unit) {
+fun FinoraTheme(style: StyleId, themeMode: ThemeMode, animations: Animations = Animations.ALL, content: @Composable () -> Unit) {
     val dark = when (themeMode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
     }
     SystemBarIcons(dark)
-    ProvideStyle(FinoraStyle.of(style, dark)) { SystemHaptics(content) }
+    CompositionLocalProvider(LocalAnimations provides animations) {
+        ProvideStyle(FinoraStyle.of(style, dark)) { SystemHaptics(content) }
+    }
 }
 
 /** Status/navigation bar icons follow the resolved app theme, not the device night mode (bars stay transparent). */

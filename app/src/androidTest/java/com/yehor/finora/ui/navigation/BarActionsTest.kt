@@ -36,6 +36,9 @@ import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 
+/** The middle of the row over the card with the kinds: 4 + 100 + 4 + 28, in dp over the tabs. */
+private const val OVER_CARD = 136f
+
 /** Holding a tab, on the bar as the shell sets it up. */
 class BarActionsTest {
     @get:Rule
@@ -168,9 +171,9 @@ class BarActionsTest {
     fun holdingAnyTabRaisesItsActions() {
         show()
         val expected = mapOf(
-            Tab.DASHBOARD to listOf("Expense", "Income", "Transfer"),
+            Tab.DASHBOARD to listOf("Expense", "Income", "Transfer", "Recurring"),
             // Nothing to repeat: a screen reader is not offered what cannot be done.
-            Tab.TRANSACTIONS to listOf("Search"),
+            Tab.TRANSACTIONS to listOf("Expense", "Income", "Transfer", "Recurring", "Search"),
             Tab.ACCOUNTS to listOf("New account", "Transfer", "New event"),
             Tab.STATISTICS to listOf("This month, January\u00A02027", "Last month, December\u00A02026", "Choose period"),
         )
@@ -181,7 +184,7 @@ class BarActionsTest {
     fun theLastOperationIsRepeated() {
         val source = RepeatSource(7, OperationType.EXPENSE)
         show(repeat = RepeatOffer(source, TransactionLine("Groceries", "-12.00 · Cash")))
-        tab(Tab.TRANSACTIONS).performTouchInput { hold(); slideUp(92f); up() }
+        tab(Tab.TRANSACTIONS).performTouchInput { hold(); slideUp(OVER_CARD + 60f); up() }
         rule.runOnIdle { assertEquals(repeatLastRoute(source), navigator.currentRoute) }
     }
 
@@ -190,13 +193,13 @@ class BarActionsTest {
     fun talkBackSaysWhatWouldBeRepeated() {
         show(repeat = RepeatOffer(RepeatSource(7, OperationType.EXPENSE), TransactionLine("Groceries", "-12.00 · Cash")))
         val labels = tab(Tab.TRANSACTIONS).fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label }
-        assertEquals(listOf("Search", "Repeat last, Groceries · -12.00 · Cash"), labels)
+        assertEquals(listOf("Expense", "Income", "Transfer", "Recurring", "Search", "Repeat last, Groceries · -12.00 · Cash"), labels)
     }
 
     @Test
     fun nothingToRepeatIsDimmed() {
         show()
-        tab(Tab.TRANSACTIONS).performTouchInput { hold(); slideUp(92f); up() }
+        tab(Tab.TRANSACTIONS).performTouchInput { hold(); slideUp(OVER_CARD + 60f); up() }
         rule.runOnIdle { assertEquals(nowhere, navigator.currentRoute) }
     }
 
@@ -211,11 +214,11 @@ class BarActionsTest {
     }
 
     @Test
-    fun talkBackHasTheThreeAsActions() {
+    fun talkBackHasThemAllAsActions() {
         show()
         val node = tab(Tab.DASHBOARD).fetchSemanticsNode()
         val actions = node.config[SemanticsActions.CustomActions]
-        assertEquals(listOf("Expense", "Income", "Transfer"), actions.map { it.label })
+        assertEquals(listOf("Expense", "Income", "Transfer", "Recurring"), actions.map { it.label })
         rule.runOnIdle { actions[1].action() }
         rule.runOnIdle { assertEquals(TransactionNew(EditorMode.INCOME), navigator.currentRoute) }
     }
@@ -228,6 +231,27 @@ class BarActionsTest {
             assertEquals(Tab.TRANSACTIONS.root, navigator.currentRoute)
             assertNotNull(navigator.quickActionEvents(Tab.TRANSACTIONS).tryReceive().getOrNull())
         }
+    }
+
+    /** The card with the kinds is the nearest, and as wide as the tabs: over a tab is the kind with its number. */
+    @Test
+    fun theKindsOfAnOperationArePickedSideways() {
+        show()
+        val routes = listOf(TransactionNew(EditorMode.EXPENSE), TransactionNew(EditorMode.INCOME), TransactionNew(EditorMode.TRANSFER), RecurringNew)
+        routes.forEachIndexed { index, route ->
+            tab(Tab.TRANSACTIONS).performTouchInput { hold(); moveTo(Offset(centerX + width * (index - 1), -50.dp.toPx())); up() }
+            rule.runOnIdle {
+                assertEquals(route, navigator.currentRoute)
+                navigator.goBack()
+            }
+        }
+    }
+
+    @Test
+    fun theSearchIsOverTheCard() {
+        show()
+        tab(Tab.TRANSACTIONS).performTouchInput { hold(); slideUp(OVER_CARD); up() }
+        rule.runOnIdle { assertNotNull(navigator.quickActionEvents(Tab.TRANSACTIONS).tryReceive().getOrNull()) }
     }
 
     @Test

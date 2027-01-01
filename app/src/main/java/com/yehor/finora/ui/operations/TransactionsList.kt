@@ -3,6 +3,7 @@ package com.yehor.finora.ui.operations
 import android.text.format.DateFormat
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -138,19 +139,23 @@ internal fun TransactionsList(
     modifier: Modifier = Modifier,
     /** What the top says without a filter, in a look that always has totals there. */
     month: MonthSummary? = null,
+    /** A tap on the date of a day, in a look whose days are cards. */
+    onDay: ((LocalDate) -> Unit)? = null,
+    opening: DayOpening = remember { DayOpening() },
 ) {
     val inWidgets = MaterialTheme.widgets
     // Keyed on the source's identity: TransactionsScreen builds a new RowSource on every recomposition (an in-place edit
     // included), so sections are rebuilt then and a day net never goes stale. Recompositions of this list alone reuse them.
     val accountIds = state.filter.accountIds
     val sections = remember(source, accountIds) { buildSections(source, accountIds = accountIds) }
-    val reduceMotion = rememberReduceMotion()
+    // While the days open, they are what moves.
+    val reduceMotion = rememberReduceMotion() || opening.isRunning
     val density = LocalDensity.current
     val corner = SliceOuterRadius
     // Where the header of each day is: its rows end there.
     val edges = remember { HashMap<String, CardEdge>() }
     BlurScope { RoundTop(modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(top = FinoraSpacing.xs, bottom = shellBottomPadding + FinoraSpacing.sm + ShellFabClearance)) {
+        LazyColumn(Modifier.fillMaxSize().endsOpening(opening), state = listState, contentPadding = PaddingValues(top = FinoraSpacing.xs, bottom = shellBottomPadding + FinoraSpacing.sm + ShellFabClearance)) {
             if (inWidgets) {
                 // Always there, if only empty: the list keeps its first item in place, and totals that come later would be above it.
                 item(key = "summary", contentType = "summary") {
@@ -161,7 +166,9 @@ internal fun TransactionsList(
                     SummaryCard(state, listItemMotion(reduceMotion).padding(horizontal = pageMargin, vertical = FinoraSpacing.sm).blurSource())
                 }
             }
-            sections.forEach { section ->
+            sections.forEachIndexed { day, section ->
+                // The place of its first row; the date is right before it.
+                val start = section.start
                 if (section.group != null) {
                     stickyHeader(key = section.key, contentType = "dayHeader") {
                         if (inWidgets) {
@@ -169,15 +176,15 @@ internal fun TransactionsList(
                             val behind by remember(listState, section.key, density) {
                                 derivedStateOf { with(density) { listState.behindHeader(section.key).toDp() }.coerceAtMost(corner) }
                             }
-                            SliceHeader(behind, Modifier.padding(horizontal = pageMargin).padding(top = WidgetGap), edges.getOrPut(section.key, ::CardEdge)) {
-                                DayFigure(section.group.date(), section.net)
+                            SliceHeader(behind, Modifier.padding(horizontal = pageMargin).opensWithDay(opening, start, day, row = -1, corner).padding(top = WidgetGap), edges.getOrPut(section.key, ::CardEdge)) {
+                                val date = section.group.date()
+                                DayFigure(date, section.net, onClick = onDay?.let { { it(date) } })
                             }
                         } else {
                             DayHeader(section.group, section.net)
                         }
                     }
                 }
-                val start = section.start
                 val rowCount = section.endExclusive - start
                 // The day itself is the first slice of its card.
                 val above = if (inWidgets && section.group != null) 1 else 0
@@ -198,9 +205,12 @@ internal fun TransactionsList(
                         modifier = listItemMotion(reduceMotion, fadeIn = false)
                             .fillMaxWidth()
                             .padding(horizontal = pageMargin)
+                            .opensWithDay(opening, start + i + 1, day, i, corner)
                             .padding(top = if (i == 0 && section.group == null) (if (inWidgets) WidgetGap else FinoraSpacing.sm) else 0.dp),
                     ) {
-                        TransactionRow(item = entry.item, onClick = { onOpenTransaction(entry.item) }, accountIds = accountIds, showShares = true, brief = inWidgets)
+                        Box(Modifier.lightsWithDay(opening, day, i)) {
+                            TransactionRow(item = entry.item, onClick = { onOpenTransaction(entry.item) }, accountIds = accountIds, showShares = true, brief = inWidgets)
+                        }
                     }
                 }
             }

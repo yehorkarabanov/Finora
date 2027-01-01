@@ -1,10 +1,16 @@
 package com.yehor.finora.data.repo
 
+import android.content.Context
 import com.yehor.finora.data.db.AccountDao
 import com.yehor.finora.data.db.AppSettingDao
 import com.yehor.finora.data.db.AppSettingEntity
+import com.yehor.finora.data.settings.LocaleResolution
+import com.yehor.finora.di.ApplicationScope
+import com.yehor.finora.di.SHARED_FLOW_STOP_MS
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.TotalTypes
+import com.yehor.finora.domain.model.AnimationSettings
+import com.yehor.finora.domain.model.Animations
 import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.domain.model.ThemeMode
 import com.yehor.finora.domain.money.CurrencyRegistry
@@ -12,8 +18,9 @@ import com.yehor.finora.domain.money.Rounding
 import com.yehor.finora.domain.settings.AccountCurrencyInfo
 import com.yehor.finora.domain.settings.DisplayCurrencyResolver
 import com.yehor.finora.domain.settings.ResolvedDisplayCurrency
-import com.yehor.finora.di.ApplicationScope
-import com.yehor.finora.di.SHARED_FLOW_STOP_MS
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -21,11 +28,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
-import android.content.Context
-import com.yehor.finora.data.settings.LocaleResolution
-import dagger.hilt.android.qualifiers.ApplicationContext
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /** Typed access to the `app_setting` table. DataStore is not used. */
 @Singleton
@@ -74,6 +76,20 @@ class SettingsRepository @Inject constructor(
         put(KEY_TOTAL_TYPES, TotalTypes.store(types))
     }
 
+    val animations: Flow<AnimationSettings> = combine(
+        settings.observe(KEY_ANIMATIONS),
+        settings.observe(KEY_ANIMATIONS_BATTERY),
+    ) { choice, level -> AnimationSettings(Animations.fromStorage(choice), AnimationSettings.levelFromStorage(level)) }.distinctUntilChanged()
+
+    suspend fun setAnimations(choice: Animations) {
+        put(KEY_ANIMATIONS, choice.storageValue)
+    }
+
+    /** See [AnimationSettings.fewerBelow]. */
+    suspend fun setFewerAnimationsBelow(level: Int) {
+        put(KEY_ANIMATIONS_BATTERY, level.toString())
+    }
+
     suspend fun setThemeMode(mode: ThemeMode) {
         put(KEY_THEME_MODE, mode.storageValue)
     }
@@ -97,6 +113,8 @@ class SettingsRepository @Inject constructor(
 
     companion object {
         const val KEY_THEME_MODE = "theme_mode"
+        const val KEY_ANIMATIONS = "animations"
+        const val KEY_ANIMATIONS_BATTERY = "animations_fewer_below"
         const val KEY_STYLE = "app_style"
         const val KEY_DISPLAY_CURRENCY = "display_currency"
         const val KEY_TOTAL_TYPES = "total_account_types"

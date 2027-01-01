@@ -13,24 +13,27 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.domain.model.StyleId
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.junit.runners.Parameterized
 
-@RunWith(AndroidJUnit4::class)
-class AddFabTest {
+/** In both looks: a look with a bar that raises its actions has a button of its own. */
+@RunWith(Parameterized::class)
+class AddFabTest(private val style: StyleId) {
 
     @get:Rule
     val rule = createComposeRule()
@@ -38,9 +41,12 @@ class AddFabTest {
     private var toggles = 0
     private var longClicks = 0
 
+    /** The first look shows its name as text, the other button says it itself: its words change while it moves. */
+    private fun button() = rule.onNode(hasText("Add") or hasContentDescription("Add"))
+
     private fun show(expanded: Boolean = false, onLongClick: (() -> Unit)? = { longClicks++ }, longClickLabel: String? = null) {
         rule.setContent {
-            PreviewTheme(dark = false) {
+            PreviewTheme(dark = false, style) {
                 AddFab(
                     mode = FabMode.EXTENDED,
                     expanded = expanded,
@@ -57,7 +63,7 @@ class AddFabTest {
     @Test
     fun longPressCallsOnLongClick() {
         show()
-        rule.onNodeWithText("Add").performTouchInput { longClick() }
+        button().performTouchInput { longClick() }
         assertEquals(1, longClicks)
         assertEquals(0, toggles)
     }
@@ -65,7 +71,7 @@ class AddFabTest {
     @Test
     fun tapStillToggles() {
         show()
-        rule.onNodeWithText("Add").performClick()
+        button().performClick()
         assertEquals(1, toggles)
         assertEquals(0, longClicks)
     }
@@ -73,7 +79,7 @@ class AddFabTest {
     @Test
     fun longPressWithoutHandlerActsAsTap() {
         show(onLongClick = null)
-        rule.onNodeWithText("Add").performTouchInput { longClick() }
+        button().performTouchInput { longClick() }
         assertEquals(1, toggles)
     }
 
@@ -88,7 +94,7 @@ class AddFabTest {
     @Test
     fun longClickLabelIsAnnounced() {
         show(longClickLabel = "Repeat")
-        rule.onNodeWithText("Add").assert(
+        button().assert(
             SemanticsMatcher("long click label") { it.config.getOrNull(SemanticsActions.OnLongClick)?.label == "Repeat" },
         )
     }
@@ -99,7 +105,7 @@ class AddFabTest {
         var under = 0
         var mode by mutableStateOf(FabMode.EXTENDED)
         rule.setContent {
-            PreviewTheme(dark = false) {
+            PreviewTheme(dark = false, style) {
                 Box(Modifier.fillMaxSize()) {
                     Box(Modifier.fillMaxSize().clickable { under++ })
                     // As high as in the app, over the bar it slides down behind.
@@ -112,5 +118,11 @@ class AddFabTest {
         rule.onNode(isRoot()).performTouchInput { click(place) }
         assertEquals(1, under)
         assertEquals(0, toggles)
+    }
+
+    companion object {
+        @JvmStatic
+        @Parameterized.Parameters(name = "{0}")
+        fun styles() = StyleId.entries
     }
 }

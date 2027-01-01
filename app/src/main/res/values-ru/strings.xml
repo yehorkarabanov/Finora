@@ -39,6 +39,16 @@
     <string name="settings_display_currency_automatic">%1$s (автоматически)</string>
     <string name="settings_display_currency_choose">Выберите валюту отображения</string>
     <string name="settings_language">Язык</string>
+    <string name="settings_animations">Анимации</string>
+    <string name="settings_animations_all">Все</string>
+    <string name="settings_animations_fewer">Меньше</string>
+    <string name="settings_animations_off">Выключены</string>
+    <string name="settings_animations_fewer_note">Короткие проявления, ничего не движется</string>
+    <string name="settings_animations_off_note">Всё появляется сразу</string>
+    <string name="settings_animations_all_until">Все · меньше при заряде ниже %1$d%%</string>
+    <string name="settings_animations_battery">Меньше при заряде ниже %1$d%%</string>
+    <string name="settings_animations_battery_never">Не зависят от заряда</string>
+    <string name="settings_animations_saving">Режим энергосбережения считается низким зарядом</string>
     <string name="settings_language_choose">Выберите язык</string>
     <string name="settings_language_system">Как в системе</string>
     <string name="settings_close">Закрыть</string>
@@ -544,6 +554,7 @@
     <string name="transaction_kind_expense">Расход</string>
     <string name="transaction_kind_income">Доход</string>
     <string name="transaction_kind_transfer">Перевод</string>
+    <string name="transaction_kind_recurring">Регулярная</string>
     <string name="transaction_form_amount">Сумма</string>
     <string name="transaction_form_account">Счёт</string>
     <string name="transaction_form_category">Категория</string>
@@ -1296,6 +1307,10 @@
         <item quantity="other">Сохранено %1$d операций · %2$s</item>
     </plurals>
     <string name="transactions_export_csv">Экспорт в CSV</string>
+    <string name="transactions_jump">Перейти к дню</string>
+    <string name="transactions_jump_show">Показать</string>
+    <string name="transactions_jump_nothing">%1$s операций нет</string>
+    <string name="transactions_jump_to">Показать %1$s</string>
     <!-- Obsidian shared components -->
     <string name="fab_add">Добавить</string>
     <string name="bar_repeat_last">Повторить последнюю</string>

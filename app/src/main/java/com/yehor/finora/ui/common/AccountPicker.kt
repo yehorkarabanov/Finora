@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -51,6 +50,7 @@ import com.yehor.finora.designsystem.component.list.pickInk
 import com.yehor.finora.designsystem.component.list.rowIcon
 import com.yehor.finora.designsystem.component.list.rowInset
 import com.yehor.finora.designsystem.component.sheet.CurrencyPickerSheet
+import com.yehor.finora.designsystem.component.sheet.SheetSurface
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.AmountStyle
@@ -425,7 +425,7 @@ private val previewBalances: Map<Long, Balance> = listOf(1L to 482_050L, 2L to 3
 
 @Composable
 private fun AccountPickerPreview(dark: Boolean, selected: Long = 1L, several: SeveralAccountsOption? = null) = PreviewTheme(dark) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+    SheetSurface {
         AccountPickerContent(
             previewAccounts,
             AccountPickerData(AccountLayout(), balances = previewBalances),

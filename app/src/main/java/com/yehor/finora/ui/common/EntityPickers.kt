@@ -47,6 +47,7 @@ import com.yehor.finora.designsystem.component.list.pickInk
 import com.yehor.finora.designsystem.component.list.threadsOf
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
+import com.yehor.finora.designsystem.component.sheet.SheetSurface
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.hasDots
@@ -243,7 +244,7 @@ private fun previewTree() = CategoryTree(
 @Composable
 private fun PickerSheetPreview(dark: Boolean, selected: Long = 1L) {
     com.yehor.finora.designsystem.theme.PreviewTheme(dark) {
-        androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+        SheetSurface {
             Column(Modifier.padding(FinoraSpacing.xl), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xl)) {
                 CategoryTreePickerContent(
                     tree = previewTree(),

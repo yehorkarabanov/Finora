@@ -20,14 +20,17 @@ internal data class RepeatOffer(val source: RepeatSource, val line: TransactionL
 @Composable
 internal fun tabActions(navigator: FinoraNavigator, canTransfer: Boolean, repeat: RepeatOffer?, today: LocalDate): Map<Tab, List<BarAction>> {
     val transfer = BarAction(stringResource(R.string.transaction_kind_transfer), AppIcons.Transfer, enabled = canTransfer) { navigator.navigate(TransactionNew(EditorMode.TRANSFER)) }
+    @Composable fun kinds(beside: Boolean) = listOf(
+        BarAction(stringResource(R.string.transaction_kind_expense), AppIcons.Expense, beside = beside) { navigator.navigate(TransactionNew(EditorMode.EXPENSE)) },
+        BarAction(stringResource(R.string.transaction_kind_income), AppIcons.Income, beside = beside) { navigator.navigate(TransactionNew(EditorMode.INCOME)) },
+        BarAction(transfer.label, transfer.icon, transfer.enabled, beside = beside, onPick = transfer.onPick),
+        // Not the arrows of schedules everywhere else: "repeat last" has them, in the same menu.
+        BarAction(stringResource(R.string.transaction_kind_recurring), AppIcons.Calendar, beside = beside) { navigator.navigate(RecurringNew) },
+    )
     val locale = LocalConfiguration.current.locales[0]
     return mapOf(
-        Tab.DASHBOARD to listOf(
-            BarAction(stringResource(R.string.transaction_kind_expense), AppIcons.Expense) { navigator.navigate(TransactionNew(EditorMode.EXPENSE)) },
-            BarAction(stringResource(R.string.transaction_kind_income), AppIcons.Income) { navigator.navigate(TransactionNew(EditorMode.INCOME)) },
-            transfer,
-        ),
-        Tab.TRANSACTIONS to listOf(
+        Tab.DASHBOARD to kinds(beside = false),
+        Tab.TRANSACTIONS to kinds(beside = true) + listOf(
             BarAction(stringResource(R.string.action_search), AppIcons.Search) { navigator.quickAction(Tab.TRANSACTIONS) },
             BarAction(stringResource(R.string.bar_repeat_last), AppIcons.Recurring, enabled = repeat != null, hint = repeat?.line?.title, hintEnd = repeat?.line?.rest) {
                 repeat?.let { navigator.navigate(repeatLastRoute(it.source)) }

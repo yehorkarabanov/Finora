@@ -104,6 +104,7 @@ internal fun GuideScene.HistoryTab(
         actions = { HistoryActions(if (searchShown) Modifier else Modifier.anchor(HISTORY_SEARCH_ANCHOR)) },
         fab = stringResource(R.string.transactions_add),
         dial = listOf(
+            SpeedDialItem(stringResource(R.string.transaction_kind_recurring), AppIcons.Calendar) {},
             SpeedDialItem(stringResource(R.string.transaction_kind_transfer), AppIcons.Transfer) {},
             SpeedDialItem(stringResource(R.string.transaction_kind_income), AppIcons.Add) {},
             SpeedDialItem(stringResource(R.string.transaction_kind_expense), AppIcons.Remove) {},
@@ -152,7 +153,7 @@ private fun Entries(day: String, date: LocalDate, entries: List<TransactionItem>
 internal fun HistoryDay(title: String, date: LocalDate, net: Money?, modifier: Modifier = Modifier, entries: @Composable () -> Unit) {
     if (MaterialTheme.widgets) {
         GroupedCard(modifier.fillMaxWidth()) {
-            DayFigure(date, net)
+            DayFigure(date, net, onClick = {})
             entries()
         }
     } else {

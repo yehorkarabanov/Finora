@@ -1,8 +1,6 @@
 package com.yehor.finora.ui.split
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -13,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
+import com.yehor.finora.designsystem.component.sheet.SheetSurface
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.account.Account
@@ -142,7 +141,7 @@ private fun SplitPreview(dark: Boolean, euro: Boolean = false, editing: Long? = 
     val total = if (euro) Money(6_000, eur) else Money(18_000, pln)
     val initial = draft ?: SplitDraft(ShareRule.Equal, listOf(SplitPerson(1), SplitPerson(2)))
     val state = remember { SplitSheetState(total, initial, people.map { it.account }).apply { if (editing != null) open(editing) } }
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+    SheetSurface {
         SplitSheetContent(
             state = state,
             data = AccountPickerData(),

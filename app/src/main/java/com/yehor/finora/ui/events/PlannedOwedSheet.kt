@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -16,6 +14,7 @@ import com.yehor.finora.designsystem.component.display.SheetTotal
 import com.yehor.finora.designsystem.component.display.TotalPlace
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
+import com.yehor.finora.designsystem.component.sheet.SheetSurface
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.event.EventSplitPlan
@@ -50,7 +49,7 @@ internal fun PlannedOwedContent(plan: EventSplitPlan, line: Owed, modifier: Modi
 private fun PlannedOwedPreview(dark: Boolean) = PreviewTheme(dark) {
     val event = previewEvent()
     val plan = EventSplitPlanner(event.people, RateTable.EMPTY).plan(event.purchases)
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+    SheetSurface {
         PlannedOwedContent(plan, plan.owed.first(), Modifier.padding(horizontal = FinoraSpacing.xl))
     }
 }

@@ -21,6 +21,9 @@ import kotlinx.coroutines.flow.Flow
 
 data class RepeatableRow(val id: Long, val type: OperationType)
 
+/** The nearest operations on both sides of a moment; null where there is none. */
+data class AroundRow(val lastBefore: Long?, val firstFrom: Long?)
+
 /** Raw row of [OperationDao.exportSpan]; `firstAt` and `lastAt` are null when nothing matches. */
 data class ExportSpanRow(
     val count: Int,
@@ -394,6 +397,9 @@ interface OperationDao {
 
     @RawQuery
     suspend fun count(query: SupportSQLiteQuery): Int
+
+    @RawQuery
+    suspend fun around(query: SupportSQLiteQuery): AroundRow
 
     @RawQuery
     suspend fun exportSpan(query: SupportSQLiteQuery): ExportSpanRow

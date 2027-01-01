@@ -32,6 +32,7 @@ import com.yehor.finora.cancelAndJoinBlocking
 import com.yehor.finora.data.db.FinoraDatabase
 import com.yehor.finora.data.db.FinoraDatabaseCallback
 import com.yehor.finora.data.repo.AccountRepository
+import com.yehor.finora.data.repo.BatteryRepository
 import com.yehor.finora.data.repo.OperationRepository
 import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.data.settings.AppLocaleController
@@ -82,6 +83,7 @@ class StyleSettingTest {
         AccountRepository(db, OperationRepository(db), appScope),
         AppLocaleController(context),
         UpdateRepository(GitHubReleaseClient(), context),
+        BatteryRepository(context),
     ).also { models.put("settings", it) }
 
     private fun show(): SettingsViewModel {
@@ -92,7 +94,7 @@ class StyleSettingTest {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                 PreviewTheme(dark = false, look?.style ?: StyleId.FINORA) {
                     Box(Modifier.requiredSize(360.dp, 500.dp)) {
-                        SettingsContent(state, "1.0", {}, {}, model::onStyleSelected, model::onThemeSelected, {}, model::onRoundingSelected, {}, {}, {})
+                        SettingsContent(state, "1.0", {}, {}, model::onStyleSelected, model::onThemeSelected, {}, model::onRoundingSelected, model::onAnimationsSelected, model::onFewerAnimationsBelow, {}, {}, {})
                     }
                 }
             }

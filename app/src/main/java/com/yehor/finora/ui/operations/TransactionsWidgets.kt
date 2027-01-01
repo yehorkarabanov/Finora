@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.operations
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -8,7 +9,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -36,11 +40,13 @@ import com.yehor.finora.designsystem.component.display.labelDot
 import com.yehor.finora.designsystem.component.layout.FigureCard
 import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
+import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.AmountHeroStyle
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.OverlineStyle
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.mark
@@ -198,10 +204,10 @@ private fun CurrencyLine(summary: CurrencySummary) {
 
 /**
  * The top of a day's card: its number in dots as wide as the icons under it, the month and the weekday beside it, and what the
- * day came to ([net], if that can be said) at the end. Today has a mark.
+ * day came to ([net], if that can be said) at the end. Today has a mark. With [onClick] it opens something, and an arrow says so.
  */
 @Composable
-internal fun DayFigure(date: LocalDate, net: Money?, modifier: Modifier = Modifier) {
+internal fun DayFigure(date: LocalDate, net: Money?, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val locale = LocalConfiguration.current.locales[0]
     val scheme = MaterialTheme.colorScheme
     val today = LocalDate.now()
@@ -217,6 +223,7 @@ internal fun DayFigure(date: LocalDate, net: Money?, modifier: Modifier = Modifi
     val below = isLargeText()
     Row(
         modifier.fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClickLabel = stringResource(R.string.transactions_jump), role = Role.Button, onClick = onClick) else Modifier)
             .clearAndSetSemantics {
                 heading()
                 contentDescription = spoken
@@ -228,7 +235,10 @@ internal fun DayFigure(date: LocalDate, net: Money?, modifier: Modifier = Modifi
     ) {
         MainFigure(date.dayOfMonth.toString(), FigureSize.Step, AmountStyle, scheme.onSurface, Modifier.widthIn(min = FinoraSize.badge + FinoraSpacing.xs))
         Column(Modifier.weight(1f)) {
-            Text(month, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface, maxLines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
+                Text(month, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface, maxLines = 1)
+                if (onClick != null) Icon(AppIcons.Expand, contentDescription = null, Modifier.size(IconSize.Small), tint = scheme.onSurfaceVariant)
+            }
             val small = MaterialTheme.typography.bodySmall
             val dot = if (date == today) Modifier.labelDot(MaterialTheme.mark, small, FinoraSpacing.xs) else Modifier
             Text(weekday, dot, style = small, color = scheme.onSurfaceVariant, maxLines = 1)

@@ -194,6 +194,7 @@ internal class DotLight(val rest: Color, val lit: Color, val wave: Color)
 internal object SilkLight {
     val page = Silk.page
     val dots = DotLight(rest = Color.White.copy(alpha = 0.10f), lit = Color.White.copy(alpha = 0.60f), wave = Color.White.copy(alpha = 0.75f))
+    val sheetEdge = Color.White.copy(alpha = 0.55f)
     val folds: List<Pair<Float, Color>> = listOf(
         0.18f to Color.Transparent,
         0.30f to Silver.s400.copy(alpha = 0.06f),
@@ -214,6 +215,7 @@ internal object SilkLight {
 internal object PearlLight {
     val page = Pearl.page
     val dots = DotLight(rest = Color.Black.copy(alpha = 0.08f), lit = Color.Black.copy(alpha = 0.42f), wave = Color.Black.copy(alpha = 0.50f))
+    val sheetEdge = Color.White
     val folds: List<Pair<Float, Color>> = listOf(
         0.10f to Color.White.copy(alpha = 0f),
         0.27f to Color.White.copy(alpha = 0.40f),
@@ -577,6 +579,22 @@ internal object CapsuleBar {
     /** What is left of a page while a tab is held, and how blurred that is. */
     const val HELD_PAGE = 0.13f
     val HeldBlur = 7.dp
+}
+
+/** The add button that changes its shape. Parts of the way: 0 is a circle, or nothing, and 1 the whole pill. */
+internal object MorphingButton {
+    /** Leaving, the circle goes once the words are folded so far. */
+    const val FOLDED = 0.45f
+
+    /** Coming, the words open once so much of the circle is there. */
+    const val ARRIVED = 0.25f
+
+    /** How small it is when it is gone. */
+    const val LEAVING_SCALE = 0.88f
+
+    /** How blurred words are that go out, and how wide the soft cut of moving ones is. */
+    val Blur = 3.dp
+    val SoftEdge = 14.dp
 }
 
 /** The paper that the details of a form are printed on. */

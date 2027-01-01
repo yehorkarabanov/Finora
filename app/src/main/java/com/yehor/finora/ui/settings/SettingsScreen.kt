@@ -61,6 +61,7 @@ import com.yehor.finora.designsystem.theme.onAccent
 import com.yehor.finora.designsystem.theme.pageGap
 import com.yehor.finora.designsystem.theme.pageMargin
 import com.yehor.finora.designsystem.theme.widgets
+import com.yehor.finora.domain.model.Animations
 import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.domain.model.ThemeMode
 import com.yehor.finora.domain.money.Currency
@@ -93,6 +94,8 @@ fun SettingsScreen(
         onThemeSelected = viewModel::onThemeSelected,
         onCurrencySelected = viewModel::onDisplayCurrencySelected,
         onRoundingSelected = viewModel::onRoundingSelected,
+        onAnimationsSelected = viewModel::onAnimationsSelected,
+        onFewerAnimationsBelow = viewModel::onFewerAnimationsBelow,
         onLanguageSelected = viewModel::onLanguageSelected,
         onCheckForUpdates = viewModel::onCheckForUpdates,
         onAutomaticUpdateChecksChanged = viewModel::onAutomaticUpdateChecksChanged,
@@ -121,6 +124,8 @@ internal fun SettingsContent(
     onThemeSelected: (ThemeMode) -> Unit,
     onCurrencySelected: (Currency) -> Unit,
     onRoundingSelected: (Rounding) -> Unit,
+    onAnimationsSelected: (Animations) -> Unit,
+    onFewerAnimationsBelow: (Int) -> Unit,
     onLanguageSelected: (AppLanguage) -> Unit,
     onCheckForUpdates: () -> Unit,
     onAutomaticUpdateChecksChanged: (Boolean) -> Unit,
@@ -129,6 +134,7 @@ internal fun SettingsContent(
 ) {
     var showLanguageSheet by rememberSaveable { mutableStateOf(false) }
     var showCurrencySheet by rememberSaveable { mutableStateOf(false) }
+    var showAnimations by rememberSaveable { mutableStateOf(false) }
     var showFeedbackSheet by rememberSaveable { mutableStateOf(false) }
     val openUrl = rememberUrlOpener()
 
@@ -156,7 +162,11 @@ internal fun SettingsContent(
                     state.displayCurrencyIsAutomatic,
                     onCurrency = { showCurrencySheet = true },
                 )
-                GroupedCard(Modifier.fillMaxWidth()) { RoundingRow(state.rounding, onRoundingSelected) }
+                GroupedCard(Modifier.fillMaxWidth()) {
+                    RoundingRow(state.rounding, onRoundingSelected)
+                    FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+                    AnimationsRow(state.animations, onClick = { showAnimations = true })
+                }
                 ownSections(true)
                 WidgetRow(
                     { HalfPill(AppIcons.Data, stringResource(R.string.settings_data), onOpenData) },
@@ -170,6 +180,10 @@ internal fun SettingsContent(
                     state.language,
                     onLanguage = { showLanguageSheet = true },
                     spreads = state.style != StyleId.FINORA,
+                    more = {
+                        FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+                        AnimationsRow(state.animations, onClick = { showAnimations = true })
+                    },
                 ) { StyleRow(state.style, onStyleSelected) }
 
                 CurrencySection(state.displayCurrency, state.displayCurrencyIsAutomatic, onClick = { showCurrencySheet = true }) {
@@ -243,6 +257,8 @@ internal fun SettingsContent(
             onDismiss = { showLanguageSheet = false },
         )
     }
+
+    if (showAnimations) AnimationsSheet(state.animations, onAnimationsSelected, onFewerAnimationsBelow, onDismiss = { showAnimations = false })
 
     if (showFeedbackSheet) {
         FeedbackSheet(
@@ -344,7 +360,7 @@ private fun FeedbackSheet(
     }
 }
 
-/** How the app looks: what [style] draws, its theme and its language. With [spreads] another theme spreads from the finger. The guide's drawn Settings have this section and [CurrencySection] too. */
+/** How the app looks: what [style] draws, its theme and its language, and [more] rows about it. With [spreads] another theme spreads from the finger. The guide's drawn Settings have this section and [CurrencySection] too. */
 @Composable
 internal fun AppearanceSection(
     theme: ThemeMode,
@@ -352,6 +368,7 @@ internal fun AppearanceSection(
     language: AppLanguage,
     onLanguage: () -> Unit,
     spreads: Boolean = false,
+    more: @Composable () -> Unit = {},
     style: @Composable () -> Unit = {},
 ) {
     TitledSection(stringResource(R.string.settings_section_appearance)) {
@@ -370,6 +387,7 @@ internal fun AppearanceSection(
                 },
                 onClick = onLanguage,
             )
+            more()
         }
     }
 }
@@ -511,6 +529,8 @@ private fun SettingsPreviewBody(dark: Boolean, mode: ThemeMode) {
                 onThemeSelected = {},
                 onCurrencySelected = {},
                 onRoundingSelected = {},
+                onAnimationsSelected = {},
+                onFewerAnimationsBelow = {},
                 onLanguageSelected = {},
                 onCheckForUpdates = {},
                 onAutomaticUpdateChecksChanged = {},

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +34,7 @@ import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
+import com.yehor.finora.designsystem.component.sheet.SheetSurface
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -174,7 +174,7 @@ private fun TotalTypesPreview(dark: Boolean) = PreviewTheme(dark) {
         type, Estimate(minor, pln, EstimateBasis(converted, hasOutdatedRate = false)),
         if (converted) listOf(CurrencyRegistry.get("JPY")) else emptyList(), hasBalance = true, counted,
     )
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+    SheetSurface {
         Column(Modifier.padding(FinoraSpacing.xl)) {
             TotalTypesContent(
                 listOf(

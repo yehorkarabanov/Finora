@@ -73,11 +73,12 @@ class TransactionRepository @Inject constructor(
     /**
      * A new [Pager] is created only when accounts or categories change, and for a mixed-currency
      * amount sort when rates or the display currency change. Callers should apply `cachedIn` on the
-     * result.
+     * result. The list begins [start] rows from its first one, and loads both ways from there.
      */
     fun observePage(
         filter: TransactionFilter,
         sort: TransactionSort,
+        start: Int? = null,
     ): Flow<PagingData<TransactionItem>> =
         combine(categoryRepository.observeAll(), observeAccounts()) { cats, accounts -> cats to accounts }
             .flatMapLatest { (cats, accounts) ->
@@ -95,6 +96,7 @@ class TransactionRepository @Inject constructor(
                     )
                     Pager(
                         config = PagingConfig(pageSize = 50, enablePlaceholders = false),
+                        initialKey = start,
                         pagingSourceFactory = { db.operationDao().page(query) },
                     ).flow.map { pagingData ->
                         pagingData.map(items::of)
@@ -169,6 +171,26 @@ class TransactionRepository @Inject constructor(
         val tree = CategoryTree(categoryRepository.observeAll().first())
         val query = TransactionQuery.buildCount(filter, categoryClosure(filter, tree))
         return db.operationDao().count(query)
+    }
+
+    /** The days of the last operation that [filter] lists before [day] and of the first one from then on. */
+    suspend fun daysAround(filter: TransactionFilter, day: LocalDate): Pair<LocalDate?, LocalDate?> {
+        val tree = CategoryTree(categoryRepository.observeAll().first())
+        val start = day.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val row = db.operationDao().around(TransactionQuery.buildAround(filter, categoryClosure(filter, tree), start))
+        return millisToDate(row.lastBefore) to millisToDate(row.firstFrom)
+    }
+
+    /** How many rows a list of [filter] by date has before the first one of [day]. */
+    suspend fun rowsBefore(filter: TransactionFilter, sort: TransactionSort, day: LocalDate): Int {
+        fun start(of: LocalDate) = of.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        return count(
+            if (sort == TransactionSort.DATE_ASC) {
+                filter.copy(toExclusive = minOf(start(day), filter.toExclusive ?: Long.MAX_VALUE))
+            } else {
+                filter.copy(from = maxOf(start(day.plusDays(1)), filter.from ?: Long.MIN_VALUE))
+            },
+        )
     }
 
     /** What a CSV export of [filter] would contain: row count, date span, currencies and how the file begins. */

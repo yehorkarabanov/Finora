@@ -155,6 +155,20 @@ object TransactionQuery {
         return SimpleSQLiteQuery(sql, args.toTypedArray())
     }
 
+    /** When the last operation that [filter] lists before [at] was, and the first one from then on. */
+    fun buildAround(
+        filter: TransactionFilter,
+        categoryClosure: Set<Long>,
+        at: Long,
+    ): SimpleSQLiteQuery {
+        // In the order of the question marks: first those of the SELECT.
+        val args = mutableListOf<Any>(at, at)
+        val whereClauses = buildWhereClauses(filter, categoryClosure, filter.amount?.currency?.code, args) + PaymentSql.listedOnce(filter.accountIds, args)
+        val sql = "SELECT MAX(CASE WHEN o.occurred_at < ? THEN o.occurred_at END) AS lastBefore, " +
+            "MIN(CASE WHEN o.occurred_at >= ? THEN o.occurred_at END) AS firstFrom FROM operation o ${where(whereClauses)}"
+        return SimpleSQLiteQuery(sql, args.toTypedArray())
+    }
+
     /** Count and date bounds of the operations an export of [filter] would contain. */
     fun buildExportSpan(
         filter: TransactionFilter,

@@ -52,6 +52,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -213,11 +214,19 @@ class TransactionsViewModel @AssistedInject constructor(
         )
     }.stateIn(viewModelScope, TabSharing, TransactionsUiState(filter = initialFilter))
 
-    val pagedTransactions: Flow<PagingData<TransactionListRow>> = normalized
-        .map { it.filter to it.sort }
+    private val _jump = MutableStateFlow<Jump?>(null)
+    private val _dayRequests = Channel<LocalDate>(Channel.CONFLATED)
+
+    /** Emits a day to scroll to; its rows load after that. */
+    val dayRequests: Flow<LocalDate> = _dayRequests.receiveAsFlow()
+
+    val pagedTransactions: Flow<PagingData<TransactionListRow>> = combine(normalized, _jump) { n, jump ->
+        // A jump is a place in one list only: another filter starts from the top.
+        Triple(n.filter, n.sort, jump?.takeIf { it.filter == n.filter && it.sort == n.sort }?.start)
+    }
         .distinctUntilChanged()
-        .flatMapLatest { (filter, sort) ->
-            transactionRepository.observePage(filter, sort).map { withDayHeaders(it, sort) }
+        .flatMapLatest { (filter, sort, start) ->
+            transactionRepository.observePage(filter, sort, start).map { withDayHeaders(it, sort) }
         }
         .cachedIn(viewModelScope)
 
@@ -241,29 +250,54 @@ class TransactionsViewModel @AssistedInject constructor(
         _searchText.value = text
     }
 
+    /** The day the list shows for [day] with its filter: that one or the nearest with operations. Null for an empty list. */
+    suspend fun dayShownFor(day: LocalDate): LocalDate? {
+        val (lastBefore, firstFrom) = transactionRepository.daysAround(normalized.first().filter, day)
+        return nearestDay(day, lastBefore, firstFrom)
+    }
+
+    /** Loads the list from a little before [day], however far that is, and asks the screen to scroll there. The filter stays. */
+    fun jumpTo(day: LocalDate) {
+        viewModelScope.launch {
+            val n = normalized.first()
+            val before = transactionRepository.rowsBefore(n.filter, n.sort, day)
+            _jump.value = Jump(n.filter, n.sort, (before - ROWS_ABOVE_JUMP).coerceAtLeast(0))
+            _dayRequests.trySend(day)
+        }
+    }
+
     // A new filter or sort shows its result from the top, where the summary card is.
     fun onFilterChange(filter: TransactionFilter) {
         if (filter == _filter.value) return
         _filter.value = filter
+        _jump.value = null
         _scrollToTopRequests.trySend(Unit)
     }
 
     fun onSortChange(sort: TransactionSort) {
         if (sort == _sort.value) return
         _sort.value = sort
+        _jump.value = null
         _scrollToTopRequests.trySend(Unit)
     }
 
     fun clearFilters() {
         _searchText.value = ""
         _filter.value = TransactionFilter()
+        _jump.value = null
         _scrollToTopRequests.trySend(Unit)
     }
 
     /** The start state: the filter the screen was opened with (empty for the tab root), no search, newest first. */
     override fun resetToDefault(): TabSnapshot? {
         val snapshot = TransactionsSnapshot(_filter.value, _sort.value, _searchText.value)
-        if (snapshot == TransactionsSnapshot(initialFilter, DEFAULT_SORT, DEFAULT_SEARCH)) return null
+        val wasFar = _jump.value != null
+        _jump.value = null
+        if (snapshot == TransactionsSnapshot(initialFilter, DEFAULT_SORT, DEFAULT_SEARCH)) {
+            // The top of the list is not loaded yet.
+            if (wasFar) _scrollToTopRequests.trySend(Unit)
+            return null
+        }
         _searchText.value = DEFAULT_SEARCH
         _filter.value = initialFilter
         _sort.value = DEFAULT_SORT
@@ -273,6 +307,7 @@ class TransactionsViewModel @AssistedInject constructor(
 
     override fun restore(snapshot: TabSnapshot) {
         if (snapshot !is TransactionsSnapshot) return
+        _jump.value = null
         _searchText.value = snapshot.searchText
         _filter.value = snapshot.filter
         _sort.value = snapshot.sort
@@ -296,7 +331,12 @@ class TransactionsViewModel @AssistedInject constructor(
         }
     }
 
+    /** The list of [filter] and [sort] is loaded from its row [start] on. */
+    private data class Jump(val filter: TransactionFilter, val sort: TransactionSort, val start: Int)
+
     private companion object {
+        /** Loaded above the day of a jump, so that its header is there from the start. */
+        const val ROWS_ABOVE_JUMP = 20
         val DEFAULT_SORT = TransactionSort.DATE_DESC
         const val DEFAULT_SEARCH = ""
     }

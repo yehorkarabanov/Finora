@@ -2,7 +2,9 @@ package com.yehor.finora.designsystem.component.sheet
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -12,8 +14,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.input.DateWheels
@@ -78,9 +84,22 @@ internal fun DateTimeWheelsContent(
     }
 }
 
-/** [DateSheet] in a look with dots. The day of the week is the title; a screen reader hears [title] before it. */
+/** What a sheet says about the day on its wheels: a [note] under them, and the words of the button. */
+internal class DateAnswer(val note: String?, val confirm: String)
+
+/**
+ * [DateSheet] in a look with dots. The day of the week is the title; a screen reader hears [title] before it. With an [answer]
+ * the line for its note is always there, so that nothing moves while the wheels turn.
+ */
 @Composable
-internal fun DateWheelsContent(title: String, date: LocalDate, maxDate: LocalDate?, today: LocalDate, onConfirm: (LocalDate) -> Unit) {
+internal fun DateWheelsContent(
+    title: String,
+    date: LocalDate,
+    maxDate: LocalDate?,
+    today: LocalDate,
+    answer: (@Composable (LocalDate) -> DateAnswer)? = null,
+    onConfirm: (LocalDate) -> Unit,
+) {
     var picked by rememberSaveable(date, maxDate) { mutableStateOf(if (maxDate != null) minOf(date, maxDate) else date) }
     val latest = if (maxDate != null) minOf(today, maxDate) else today
     val weekday = DateWheelsLogic.weekday(picked, LocalConfiguration.current.locales[0])
@@ -91,6 +110,16 @@ internal fun DateWheelsContent(title: String, date: LocalDate, maxDate: LocalDat
             titleContent = { Text(weekday, Modifier.clearAndSetSemantics { contentDescription = "$title, $weekday" }) },
         )
         DateWheels(picked, maxDate, onDate = { picked = it }, Modifier.padding(top = FinoraSpacing.sm))
-        PrimaryButton(stringResource(R.string.selector_done), onClick = { onConfirm(picked) }, modifier = Modifier.padding(top = FinoraSpacing.lg))
+        val says = answer?.invoke(picked)
+        if (says != null) {
+            Text(
+                says.note.orEmpty(),
+                Modifier.fillMaxWidth().padding(top = FinoraSpacing.md).semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+        PrimaryButton(says?.confirm ?: stringResource(R.string.selector_done), onClick = { onConfirm(picked) }, modifier = Modifier.padding(top = if (says != null) FinoraSpacing.md else FinoraSpacing.lg))
     }
 }

@@ -50,6 +50,7 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.nothing.bar.MorphingFab
 import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -127,7 +128,9 @@ fun AddFab(
                     item.onClick()
                 }
             }
-            Fab(
+            if (MaterialTheme.barRaisesActions) {
+                MorphingFab(if (open) FabMode.COLLAPSED else mode, open, label, room.buttonHeight, onLongClick, longClickLabel, onToggle)
+            } else Fab(
                 mode = if (open) FabMode.COLLAPSED else mode,
                 open = open,
                 label = label,

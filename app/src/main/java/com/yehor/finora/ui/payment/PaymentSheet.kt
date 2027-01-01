@@ -1,14 +1,13 @@
 package com.yehor.finora.ui.payment
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
+import com.yehor.finora.designsystem.component.sheet.SheetSurface
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.account.Account
@@ -108,7 +107,7 @@ private fun PaymentPreview(dark: Boolean, editing: Long? = null) = PreviewTheme(
         SplitSheetState(Money(400_000, pln), SplitDraft(ShareRule.Equal, listOf(SplitPerson(2, ShareRule.Fraction(4)))), accounts.drop(1), firstHandsOver = true)
             .apply { if (editing != null) open(editing) }
     }
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+    SheetSurface {
         val balances = mapOf(1L to Money(850_000, pln), 2L to Money(80_000, pln))
         PaymentSheetContent(state, accounts.first(), AccountPickerData(), RateTable.EMPTY, balances, onDone = {}, modifier = Modifier.padding(FinoraSpacing.xl))
     }

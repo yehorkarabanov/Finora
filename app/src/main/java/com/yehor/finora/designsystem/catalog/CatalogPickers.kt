@@ -2,8 +2,6 @@ package com.yehor.finora.designsystem.catalog
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -15,6 +13,7 @@ import com.yehor.finora.designsystem.component.sheet.FinoraSheetBody
 import com.yehor.finora.designsystem.component.sheet.FinoraSheetShape
 import com.yehor.finora.designsystem.component.sheet.PeriodWheelsContent
 import com.yehor.finora.designsystem.component.sheet.QuickRange
+import com.yehor.finora.designsystem.component.sheet.SheetSurface
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.domain.money.CurrencyRegistry
@@ -27,7 +26,7 @@ import java.time.YearMonth
 /** [content] on a sheet of the second look, without its window. */
 @Composable
 internal fun DotsSheetPreview(dark: Boolean, content: @Composable ColumnScope.() -> Unit) = PreviewTheme(dark, StyleId.NOTHING) {
-    Surface(shape = FinoraSheetShape, color = MaterialTheme.colorScheme.surfaceContainer) { FinoraSheetBody(content) }
+    SheetSurface(FinoraSheetShape) { FinoraSheetBody(content) }
 }
 
 @Composable

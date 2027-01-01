@@ -12,6 +12,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -21,10 +23,13 @@ import androidx.compose.ui.graphics.LinearGradientShader
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.RadialGradientShader
 import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -36,7 +41,9 @@ import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.GrainBrush
 import com.yehor.finora.designsystem.theme.rememberGrainAlpha
 import kotlin.math.PI
@@ -68,6 +75,9 @@ sealed class FoldLook {
     /** Read when it is needed and not kept: this object is a part of the style that also holds the light. */
     internal abstract val dots: DotLight
 
+    /** The light on the upper edge of a sheet, in its middle. */
+    internal abstract val sheetEdge: Color
+
     /** How much of the usual film grain lies on the page. */
     internal abstract val grain: Float
 
@@ -81,6 +91,8 @@ internal class FoldPaint(
     val page: List<ShaderBrush>,
     val glass: List<ShaderBrush>,
     val dots: ShaderBrush,
+    /** The dots of a sheet, fading out from its upper edge down over a height, both in px. */
+    val sheetDots: (top: Float, height: Float) -> ShaderBrush,
     val lit: Color,
     val wave: Color,
 )
@@ -130,7 +142,7 @@ internal sealed class ClothFolds : FoldLook() {
             val stops = stops(seen, width)
             return listOf(ShaderBrush(LinearGradientShader(center - half, center + half, stops.map { it.second }, stops.map { it.first })))
         }
-        return FoldPaint(size, density, page = brush(Seen.PAGE), glass = brush(Seen.THROUGH_GLASS), dots = grid(size, density, dots.rest), lit = dots.lit, wave = dots.wave)
+        return FoldPaint(size, density, page = brush(Seen.PAGE), glass = brush(Seen.THROUGH_GLASS), dots = pageDots(size, density, dots.rest), sheetDots = sheetDots(density, dots.rest), lit = dots.lit, wave = dots.wave)
     }
 }
 
@@ -144,6 +156,7 @@ internal class FoldView(val folds: List<Pair<Float, Color>>, val blur: Float, va
 internal data object SilkFolds : ClothFolds() {
     override val page get() = SilkLight.page
     internal override val dots get() = SilkLight.dots
+    internal override val sheetEdge get() = SilkLight.sheetEdge
 
     /** More of it turns the black of the page grey. */
     internal override val grain = 0.5f
@@ -156,6 +169,7 @@ internal data object SilkFolds : ClothFolds() {
 internal data object PearlFolds : ClothFolds() {
     override val page get() = PearlLight.page
     internal override val dots get() = PearlLight.dots
+    internal override val sheetEdge get() = PearlLight.sheetEdge
     internal override val grain = 0f
     override fun view(seen: Seen) =
         if (seen == Seen.PAGE) FoldView(PearlLight.folds, blur = 44f, strength = 1f) else FoldView(PearlLight.gleams, blur = 17f, strength = 1f)
@@ -225,8 +239,35 @@ private const val DOT_Y = 0.22f
 private const val DOT_FAR = 0.25f
 private const val DOT_REACH = 315f
 
-/** The grid of dots as one brush: a tile with one dot, repeated, under a round light. */
-private fun grid(size: IntSize, density: Float, color: Color): ShaderBrush {
+/** The dots of a sheet: of those of the page it keeps [SHEET_DOTS], and none below [SHEET_DOTS_END] of its height. */
+private const val SHEET_DOTS = 0.4f
+private const val SHEET_DOTS_END = 0.62f
+
+/** The grid of dots under a round light. */
+private fun pageDots(size: IntSize, density: Float, color: Color): ShaderBrush {
+    val light = RadialGradientShader(
+        Offset(size.width * DOT_X, size.height * DOT_Y),
+        DOT_REACH * density,
+        listOf(color, color.copy(alpha = color.alpha * DOT_FAR)),
+    )
+    return ShaderBrush(ComposeShader(grid(density), light, PorterDuff.Mode.SRC_IN))
+}
+
+/** The same grid under a light from the upper edge of a sheet. The last one is kept: a sheet at rest asks for the same. */
+private fun sheetDots(density: Float, color: Color): (Float, Float) -> ShaderBrush {
+    val grid = grid(density)
+    val faint = color.copy(alpha = color.alpha * SHEET_DOTS)
+    var last: Triple<Float, Float, ShaderBrush>? = null
+    return { top, height ->
+        last?.takeIf { it.first == top && it.second == height }?.third ?: run {
+            val light = LinearGradientShader(Offset(0f, top), Offset(0f, top + (height * SHEET_DOTS_END).coerceAtLeast(1f)), listOf(faint, faint.copy(alpha = 0f)))
+            ShaderBrush(ComposeShader(grid, light, PorterDuff.Mode.SRC_IN)).also { last = Triple(top, height, it) }
+        }
+    }
+}
+
+/** A tile with one dot, repeated. */
+private fun grid(density: Float): BitmapShader {
     val step = DOT_STEP * density
     val side = ceil(step).toInt().coerceAtLeast(1)
     val tile = ImageBitmap(side, side)
@@ -234,16 +275,11 @@ private fun grid(size: IntSize, density: Float, color: Color): ShaderBrush {
     val grid = BitmapShader(tile.asAndroidBitmap(), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
     // A tile is whole pixels wide, a step of the grid often is not.
     grid.setLocalMatrix(Matrix().apply { setScale(step / side, step / side) })
-    val light = RadialGradientShader(
-        Offset(size.width * DOT_X, size.height * DOT_Y),
-        DOT_REACH * density,
-        listOf(color, color.copy(alpha = color.alpha * DOT_FAR)),
-    )
-    return ShaderBrush(ComposeShader(grid, light, PorterDuff.Mode.SRC_IN))
+    return grid
 }
 
 /**
- * Whether what is drawn here lies on one opaque colour, or on a card, and not on the page: glass shows nothing there, so
+ * Whether what is drawn here lies on one opaque colour, or on a card, and not on the page or a sheet of it: glass shows nothing there, so
  * cards and controls take a plain light fill instead.
  */
 internal val LocalOnSheet: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }
@@ -261,6 +297,19 @@ internal fun Modifier.foldedPage(look: FoldLook): Modifier {
     val paint = look.rememberPaint()
     val grain = rememberGrainAlpha() * look.grain
     return this then WindowPaintElement(PagePainter(paint, grain, LocalTouchGlow.current))
+}
+
+/**
+ * The page as a sheet that has come over it: the same light, fainter dots that go out on the way down, and a thin light on the
+ * edge of [shape]. It goes on what begins at the upper edge of the sheet and paints everything below, as far as the sides; the
+ * sheet cuts it. [width] is that of the sheet, in the middle of the window.
+ */
+@Composable
+internal fun Modifier.foldedSheet(look: FoldLook, shape: Shape, width: Dp): Modifier {
+    val paint = look.rememberPaint()
+    val grain = rememberGrainAlpha() * look.grain
+    val wide = with(LocalDensity.current) { width.toPx() }.coerceAtMost(paint.size.width.toFloat())
+    return this then WindowPaintElement(SheetPainter(paint, grain, look.sheetEdge, shape, wide))
 }
 
 /** Smoked glass over the page: the light behind it, more blurred, and [lift] times brighter, under [tint]. Not cut to any shape. */
@@ -300,6 +349,26 @@ private data class PagePainter(val paint: FoldPaint, val grain: Float, val glow:
         drawRect(GrainBrush, at, size, alpha = grain)
     }
 }
+
+private data class SheetPainter(val paint: FoldPaint, val grain: Float, val edge: Color, val shape: Shape, val width: Float) : WindowPainter {
+    override fun DrawScope.paint(at: Offset) {
+        val from = Offset(0f, at.y)
+        // What is drawn outside of a window, a picture, may be longer than one.
+        val area = Size(paint.size.width.toFloat(), maxOf(paint.size.height - at.y, size.height))
+        paint.page.forEach { drawRect(it, from, area) }
+        drawRect(paint.sheetDots(at.y, area.height), from, area)
+        drawRect(GrainBrush, from, area, alpha = grain)
+        val line = FinoraSize.hairline.toPx()
+        val light = Brush.radialGradient(listOf(edge, edge.copy(alpha = 0f)), Offset(width / 2, 0f), width * EDGE_REACH)
+        // As wide as the sheet: what is painted here is only the place of its handle.
+        translate((paint.size.width - width + line) / 2, at.y + line / 2) {
+            drawOutline(shape.createOutline(Size(width - line, area.height), layoutDirection, this), light, style = Stroke(line))
+        }
+    }
+}
+
+/** How far from its middle the light on the edge of a sheet goes, in widths of the sheet. */
+private const val EDGE_REACH = 0.6f
 
 private class GlassPainter(private val paint: FoldPaint, lift: Float, private val tint: () -> Color) : WindowPainter {
     private val brighter = if (lift == 1f) null else ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(lift, lift, lift, 1f) })

@@ -2,6 +2,7 @@ package com.yehor.finora.designsystem.theme
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -14,6 +15,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import com.yehor.finora.designsystem.icon.IconSet
+import com.yehor.finora.designsystem.motion.StillMotion
+import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.finora.FinoraDark
 import com.yehor.finora.designsystem.theme.finora.FinoraLight
 import com.yehor.finora.designsystem.theme.nothing.FoldLook
@@ -187,10 +190,16 @@ val MaterialTheme.styleId: StyleId
     get() = LocalFinoraStyle.current.id
 
 /** Draws [content] in [style]. The only place that sets up `MaterialTheme`. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun ProvideStyle(style: FinoraStyle, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalFinoraStyle provides style) {
-        MaterialTheme(colorScheme = style.palette.scheme, typography = style.type.typography, shapes = style.shapes.material) {
+        MaterialTheme(
+            colorScheme = style.palette.scheme,
+            motionScheme = if (rememberReduceMotion()) StillMotion else MaterialTheme.motionScheme,
+            typography = style.type.typography,
+            shapes = style.shapes.material,
+        ) {
             // Default text/icon colour for anything outside a Surface (Typography sets no colour).
             CompositionLocalProvider(LocalContentColor provides style.palette.scheme.onSurface, content = content)
         }

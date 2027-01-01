@@ -2,11 +2,15 @@ package com.yehor.finora.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.yehor.finora.BuildConfig
 import com.yehor.finora.data.repo.AccountRepository
+import com.yehor.finora.data.repo.BatteryRepository
 import com.yehor.finora.data.repo.SettingsRepository
+import com.yehor.finora.data.settings.AppLocaleController
 import com.yehor.finora.data.update.UpdateRepository
 import com.yehor.finora.data.update.UpdateStatus
-import com.yehor.finora.BuildConfig
+import com.yehor.finora.domain.model.AnimationSettings
+import com.yehor.finora.domain.model.Animations
 import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.domain.model.ThemeMode
 import com.yehor.finora.domain.money.Currency
@@ -15,20 +19,27 @@ import com.yehor.finora.domain.money.RecentCurrencies
 import com.yehor.finora.domain.money.Rounding
 import com.yehor.finora.domain.money.convertedRounding
 import com.yehor.finora.domain.settings.AppLanguage
-import com.yehor.finora.data.settings.AppLocaleController
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
-/** The look the app is drawn in, and how its converted amounts are shown. */
-data class StartLook(val style: StyleId = StyleId.FINORA, val theme: ThemeMode = ThemeMode.SYSTEM, val rounding: Rounding = Rounding.WHOLE)
+/** The look the app is drawn in, how its converted amounts are shown, and how much of it moves: chosen, and with this battery. */
+data class StartLook(
+    val style: StyleId = StyleId.FINORA,
+    val theme: ThemeMode = ThemeMode.SYSTEM,
+    val rounding: Rounding = Rounding.WHOLE,
+    val animations: AnimationSettings = AnimationSettings(),
+    val shownAnimations: Animations = animations.choice,
+)
 
 data class SettingsUiState(
+    val animations: AnimationSettings = AnimationSettings(),
     val style: StyleId = StyleId.FINORA,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val displayCurrency: Currency = CurrencyRegistry.get("USD"),
@@ -46,10 +57,15 @@ class SettingsViewModel @Inject constructor(
     private val accounts: AccountRepository,
     private val localeController: AppLocaleController,
     private val updates: UpdateRepository,
+    batteryRepository: BatteryRepository,
 ) : ViewModel() {
 
     // Before anyone hears of it, so that the first frame has the right amounts.
-    private val stored = combine(repository.style, repository.themeMode, repository.rounding, ::StartLook)
+    private val stored = combine(
+        repository.style, repository.themeMode, repository.rounding, repository.animations, batteryRepository.battery,
+    ) { style, theme, rounding, animations, battery -> StartLook(style, theme, rounding, animations, animations.shownWith(battery)) }
+        // The battery goes down one percent after another: that alone is nothing new.
+        .distinctUntilChanged()
         .onEach { convertedRounding = it.rounding }
 
     /** What the app is drawn in; null until all of it has been read, so that it never starts in another look. */
@@ -66,6 +82,7 @@ class SettingsViewModel @Inject constructor(
             style = look.style,
             themeMode = look.theme,
             rounding = look.rounding,
+            animations = look.animations,
             displayCurrency = display.currency,
             displayCurrencyIsAutomatic = display.isAutomatic,
             language = language,
@@ -84,6 +101,14 @@ class SettingsViewModel @Inject constructor(
 
     fun onThemeSelected(mode: ThemeMode) {
         viewModelScope.launch { repository.setThemeMode(mode) }
+    }
+
+    fun onAnimationsSelected(choice: Animations) {
+        viewModelScope.launch { repository.setAnimations(choice) }
+    }
+
+    fun onFewerAnimationsBelow(level: Int) {
+        viewModelScope.launch { repository.setFewerAnimationsBelow(level) }
     }
 
     fun onRoundingSelected(rounding: Rounding) {
