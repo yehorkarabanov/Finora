@@ -36,9 +36,21 @@ class DotMatrixTest {
     @Test
     fun `characters are one column apart`() {
         assertEquals(11, layout("10")!!.columns)
-        assertEquals(listOf(0, 5, 10), layout("−5")!!.starts)
+        assertEquals(listOf(0, 7, 12), layout("−5")!!.starts)
         assertEquals(listOf(0, 6, 8, 13), layout("1.5")!!.starts)
         assertEquals(listOf(0, 6, 9, 14), layout("1,5")!!.starts)
+    }
+
+    @Test
+    fun `a sign keeps away from its number`() {
+        assertEquals(listOf(0, 8, 13), layout("+5")!!.starts)
+        assertEquals("nothing to keep away from", 5, layout("+")!!.columns)
+    }
+
+    @Test
+    fun `the sign for about is a quiet part`() {
+        assertEquals(listOf("≈ " to true, "+12" to false, ".50" to false), figureParts("≈ +12.50", null)!!.map { it.text to it.quiet })
+        assertEquals(listOf(0, 2, 5), figureParts("≈ +12.50", null)!!.map { it.offset })
     }
 
     @Test

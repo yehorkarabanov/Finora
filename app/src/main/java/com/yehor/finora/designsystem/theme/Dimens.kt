@@ -585,6 +585,12 @@ object Dimens {
         val IntervalFieldWidth: Dp = 56.dp
     }
 
+    /** Settings. */
+    object Settings {
+        /** The two ways to show a converted amount, at the end of their row. */
+        val RoundingChoice: Dp = 104.dp
+    }
+
     /** Split bills. */
     object Split {
         /** Above this room the title stays while the keypad is open. */

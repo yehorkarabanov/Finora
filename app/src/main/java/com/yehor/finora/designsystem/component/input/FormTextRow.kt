@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -52,6 +53,8 @@ fun FormTextRow(
     ),
     trailing: (@Composable () -> Unit)? = null,
     head: FieldHead? = null,
+    /** See [InlineTextField]. */
+    inputTransformation: InputTransformation? = null,
     notes: @Composable ColumnScope.() -> Unit = {},
 ) {
     if (LocalOnReceipt.current) {
@@ -65,6 +68,7 @@ fun FormTextRow(
                 maxLines = maxLines,
                 textStyle = MaterialTheme.typography.titleMedium,
                 keyboardOptions = keyboardOptions,
+                inputTransformation = inputTransformation,
                 modifier = it,
             )
         }
@@ -88,6 +92,7 @@ fun FormTextRow(
                 maxLines = maxLines,
                 textStyle = textStyle,
                 keyboardOptions = keyboardOptions,
+                inputTransformation = inputTransformation,
                 modifier = Modifier.fillMaxWidth().padding(top = FinoraSpacing.xs),
             )
             notes()

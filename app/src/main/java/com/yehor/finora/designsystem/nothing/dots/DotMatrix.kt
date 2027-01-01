@@ -21,6 +21,10 @@ internal object DotMatrix {
     private const val SPACE = 3
     private const val GAP = 1
 
+    /** After a plus or a minus, which would stick to its number. */
+    const val SIGN_GAP = 3
+    private const val SIGNS = "+−-"
+
     /** A drawing: its columns without the gap, and the dots. */
     private class Glyph(val columns: Int, val dots: List<IntOffset>)
 
@@ -39,7 +43,7 @@ internal object DotMatrix {
                 val glyph = Glyphs[char] ?: return null
                 glyph.dots.mapTo(dots) { IntOffset(it.x + column, it.y) }
                 end = column + glyph.columns
-                column = end + GAP
+                column = end + if (char in SIGNS) SIGN_GAP else GAP
             }
         }
         return DotLayout(dots, end, starts + end)
@@ -89,14 +93,17 @@ internal object DotMatrix {
     )
 }
 
-/** A piece of a figure: [text] at [offset] of the whole, with its [dots], or null for a symbol in the text font. */
-internal class FigurePart(val text: String, val offset: Int, val small: Boolean, val dots: DotLayout?)
+/** A piece of a figure: [text] at [offset] of the whole, with its [dots], or null for a symbol in the text font. A [quiet] one is grey. */
+internal class FigurePart(val text: String, val offset: Int, val small: Boolean, val dots: DotLayout?, val quiet: Boolean = false)
+
+/** Before a converted amount. */
+private const val ABOUT = "≈ "
 
 /** The number, and what follows it without being a part of it: a currency symbol. */
 private val NumberThenSymbol = Regex("""^(.*\d[.,]?)(\D*)$""")
 
 /**
- * [text] and [symbol] as the pieces a figure is drawn from: the whole number, its small decimals, the small symbol. Null when
+ * [text] and [symbol] as the pieces a figure is drawn from: a quiet "≈", the whole number, its small decimals, the small symbol. Null when
  * the dots cannot spell the number: it would have a hole.
  */
 internal fun figureParts(text: String, symbol: String?): List<FigurePart>? {
@@ -106,7 +113,9 @@ internal fun figureParts(text: String, symbol: String?): List<FigurePart>? {
     fun add(piece: String, offset: Int, small: Boolean, dots: DotLayout?) {
         if (piece.isNotEmpty()) parts += FigurePart(piece, offset, small, dots)
     }
-    add(whole, 0, small = false, dots = DotMatrix.layout(whole) ?: return null)
+    val about = if (whole.startsWith(ABOUT)) ABOUT.length else 0
+    if (about > 0) parts += FigurePart(ABOUT, 0, small = false, DotMatrix.layout(ABOUT), quiet = true)
+    add(whole.drop(about), about, small = false, dots = DotMatrix.layout(whole.drop(about)) ?: return null)
     add(fraction, whole.length, small = true, dots = DotMatrix.layout(fraction) ?: return null)
     val inText = tail.trim()
     add(inText, number.length + tail.indexOfFirst { !it.isWhitespace() }, small = true, dots = DotMatrix.layout(inText))

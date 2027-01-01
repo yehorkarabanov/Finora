@@ -48,6 +48,7 @@ class SwipeSquareTest {
     private var pages by mutableIntStateOf(3)
     private var previous = 0
     private var next = 0
+    private var onClick: (() -> Unit)? = null
 
     @Test
     fun aTapTurnsThePageAndTheLastReturns() {
@@ -56,6 +57,21 @@ class SwipeSquareTest {
             assertPage(page)
             square().performClick()
         }
+    }
+
+    @Test
+    fun withSomethingToOpenOnlyASwipeTurnsThePage() {
+        var opened = 0
+        onClick = { opened++ }
+        rule.setContent { Host() }
+        square().performClick()
+        assertPage(0)
+        assertEquals(1, opened)
+        square().performTouchInput { swipeLeft() }
+        assertPage(1)
+        assertEquals(1, opened)
+        act(R.string.widget_next_page)
+        assertPage(2)
     }
 
     @Test
@@ -196,7 +212,7 @@ class SwipeSquareTest {
 
     @Composable
     private fun Square(title: String = "Page", modifier: Modifier = Modifier) {
-        SwipeSquare(pages, rememberSquareState(), modifier.testTag("square")) { page -> WidgetPage("$title $page") { Text("figure") } }
+        SwipeSquare(pages, rememberSquareState(), modifier.testTag("square"), onClick, onClickLabel = "Open") { page -> WidgetPage("$title $page") { Text("figure") } }
     }
 
     /** The room a 360dp screen leaves between its margins. */

@@ -39,6 +39,7 @@ import com.yehor.finora.domain.operation.DayGroup
 import com.yehor.finora.domain.operation.TransactionEntryView
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
+import com.yehor.finora.ui.common.EmptySearchEffect
 import java.time.YearMonth
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

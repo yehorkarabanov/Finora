@@ -42,6 +42,8 @@ import com.yehor.finora.domain.account.AccountGroup
 import com.yehor.finora.domain.account.AccountSection
 import com.yehor.finora.domain.account.AccountWithBalance
 import com.yehor.finora.domain.account.titled
+import com.yehor.finora.domain.money.Estimate
+import com.yehor.finora.domain.money.convertedMark
 import com.yehor.finora.ui.common.SettledFold
 import com.yehor.finora.ui.common.titleRes
 
@@ -128,10 +130,12 @@ internal fun DebtTotalsText(totals: DebtTotals) {
     val negative = MaterialTheme.finance.negative
     Text(
         buildAnnotatedString {
-            if (totals.estimated) append("≈ ")
-            totals.owedToMe?.let { append(shortAmount(it.amountMinor, it.currency, signed = true)) }
+            // One mark for both sums.
+            fun sum(part: Estimate) = shortAmount(part.amountMinor, part.currency, signed = true, converted = totals.estimated, marked = false)
+            append(convertedMark(totals.estimated))
+            totals.owedToMe?.let { append(sum(it)) }
             if (totals.owedToMe != null && totals.iOwe != null) append(" · ")
-            totals.iOwe?.let { withStyle(SpanStyle(color = negative)) { append(shortAmount(it.amountMinor, it.currency, signed = true)) } }
+            totals.iOwe?.let { withStyle(SpanStyle(color = negative)) { append(sum(it)) } }
             append(" ${totals.currency.symbol}")
         },
         style = AmountSmallStyle,

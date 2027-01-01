@@ -436,6 +436,6 @@ private fun axisName(bucket: Bucket, unit: BucketUnit, all: List<Bucket>, today:
 private fun bucketBubble(trend: StatsTrend, index: Int, locale: Locale, today: LocalDate, none: String): String {
     val bucket = trend.buckets.getOrNull(index) ?: return none
     val minor = trend.values.getOrNull(index)
-    val amount = if (minor == null) none else Estimate(minor, trend.currency, EstimateBasis.NATIVE).format()
+    val amount = if (minor == null) none else Estimate(minor, trend.currency, trend.average?.basis ?: EstimateBasis.NATIVE).format()
     return "${bucketName(bucket, trend.unit, today, locale)} · $amount"
 }

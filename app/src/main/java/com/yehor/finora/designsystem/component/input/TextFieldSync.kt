@@ -75,5 +75,26 @@ fun digitsOnly(maxLength: Int): InputTransformation = InputTransformation {
     if (text.length > maxLength || !text.all(Char::isDigit)) revertAllChanges()
 }
 
+/**
+ * For a signed amount: a minus typed anywhere changes the sign instead of standing in the middle of the number. The cursor stays
+ * at its digit.
+ */
+val MinusFlipsSign: InputTransformation = InputTransformation {
+    val flipped = flippedSign(asCharSequence().toString(), selection.end) ?: return@InputTransformation
+    replace(0, length, flipped.first)
+    placeCursorBeforeCharAt(flipped.second)
+}
+
+/** [text] with one minus at its start or none, and where its [cursor] goes; null when the minuses are fine as they are. */
+internal fun flippedSign(text: String, cursor: Int): Pair<String, Int>? {
+    val minuses = text.count { it in Minuses }
+    if (minuses == 0 || (minuses == 1 && text.startsWith('-'))) return null
+    val sign = if (minuses % 2 == 1) "-" else ""
+    return sign + text.filterNot { it in Minuses } to sign.length + text.take(cursor).count { it !in Minuses }
+}
+
+/** Keyboards have different ones on their minus key. */
+private val Minuses = setOf('-', '−', '–')
+
 /** [action] in place of the keyboard's default action; null keeps the default. */
 internal fun imeAction(action: (() -> Unit)?): KeyboardActionHandler? = action?.let { KeyboardActionHandler { _ -> it() } }

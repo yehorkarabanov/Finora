@@ -39,10 +39,11 @@ fun FigureTile(
     dot: Color? = null,
     spoken: String? = null,
     onClick: (() -> Unit)? = null,
+    onClickLabel: String? = null,
     below: @Composable () -> Unit = {},
     figure: @Composable () -> Unit,
 ) {
-    val card = if (onClick == null) Modifier.cardSurface().semantics(mergeDescendants = true) {} else Modifier.pressableCard(onClick)
+    val card = if (onClick == null) Modifier.cardSurface().semantics(mergeDescendants = true) {} else Modifier.pressableCard(onClick, onClickLabel = onClickLabel)
     Box(
         modifier.then(card)
             .heightIn(min = Squares.FigureTile)

@@ -8,6 +8,7 @@ import com.yehor.finora.domain.account.TotalTypes
 import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.domain.model.ThemeMode
 import com.yehor.finora.domain.money.CurrencyRegistry
+import com.yehor.finora.domain.money.Rounding
 import com.yehor.finora.domain.settings.AccountCurrencyInfo
 import com.yehor.finora.domain.settings.DisplayCurrencyResolver
 import com.yehor.finora.domain.settings.ResolvedDisplayCurrency
@@ -61,6 +62,14 @@ class SettingsRepository @Inject constructor(
     val totalTypes: Flow<Set<AccountType>> =
         settings.observe(KEY_TOTAL_TYPES).map { TotalTypes.fromStorage(it) }.distinctUntilChanged()
 
+    /** How converted amounts are shown. */
+    val rounding: Flow<Rounding> =
+        settings.observe(KEY_ROUNDING).map { Rounding.fromStorage(it) }.distinctUntilChanged()
+
+    suspend fun setRounding(rounding: Rounding) {
+        put(KEY_ROUNDING, rounding.storageValue)
+    }
+
     suspend fun setTotalTypes(types: Set<AccountType>) {
         put(KEY_TOTAL_TYPES, TotalTypes.store(types))
     }
@@ -91,5 +100,6 @@ class SettingsRepository @Inject constructor(
         const val KEY_STYLE = "app_style"
         const val KEY_DISPLAY_CURRENCY = "display_currency"
         const val KEY_TOTAL_TYPES = "total_account_types"
+        const val KEY_ROUNDING = "converted_rounding"
     }
 }

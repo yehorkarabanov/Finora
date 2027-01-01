@@ -244,7 +244,7 @@
     <string name="guide_currencies_1_title">У счёта своя валюта</string>
     <string name="guide_currencies_1_text">Её выбирают один раз, когда создают счёт. Суммы на нём всегда точные, без пересчёта.</string>
     <string name="guide_currencies_2_title">Знак ≈</string>
-    <string name="guide_currencies_2_text">Он стоит там, где сложены разные валюты. Считаю по сегодняшнему курсу, поэтому итог примерный.</string>
+    <string name="guide_currencies_2_text">Он стоит там, где сложены разные валюты. Считаю по сегодняшнему курсу, поэтому итог примерный. Вместо знака можно видеть копейки: выберите «.00» в настройках.</string>
     <string name="guide_currencies_3_title">Валюта итогов</string>
     <string name="guide_currencies_3_text">Меняется в настройках, строка «%1$s». На счета и операции это не влияет.</string>
 

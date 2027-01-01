@@ -240,7 +240,7 @@
     <string name="guide_currencies_1_title">У рахунку своя валюта</string>
     <string name="guide_currencies_1_text">Її вибирають один раз, коли створюють рахунок. Суми на ньому завжди точні, без перерахунку.</string>
     <string name="guide_currencies_2_title">Знак ≈</string>
-    <string name="guide_currencies_2_text">Він стоїть біля сум, складених із різних валют. Рахую за сьогоднішнім курсом, тому підсумок приблизний.</string>
+    <string name="guide_currencies_2_text">Він стоїть біля сум, складених із різних валют. Рахую за сьогоднішнім курсом, тому підсумок приблизний. Замість знака можна бачити копійки: виберіть «.00» у налаштуваннях.</string>
     <string name="guide_currencies_3_title">Валюта підсумків</string>
     <string name="guide_currencies_3_text">Змінюється в налаштуваннях, рядок «%1$s». На рахунки й операції це не впливає.</string>
 

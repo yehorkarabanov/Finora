@@ -54,6 +54,9 @@
     <string name="settings_section_about">About</string>
     <string name="settings_display_currency_automatic_value">%1$s · automatic</string>
     <string name="settings_display_currency_help">Used for totals and converted estimates across your accounts. Amounts in their own currency are never changed.</string>
+    <string name="settings_rounding">Rounding</string>
+    <string name="settings_rounding_whole">Whole amounts with ≈</string>
+    <string name="settings_rounding_cents">With cents</string>
     <string name="settings_currency_no_results">No currencies found</string>
     <string name="currency_picker_recent">Recent</string>
     <string name="currency_picker_all">All</string>
@@ -684,6 +687,7 @@
     <string name="filter_more">%1$s +%2$d</string>
     <string name="transactions_search_hint">Search descriptions</string>
     <string name="transactions_search_hide">Hide search</string>
+    <string name="transactions_summary_all_in">All in %1$s</string>
     <string name="transactions_filter_total">Filter total</string>
     <string name="transactions_summary_income_label">Income</string>
     <string name="transactions_summary_expense_label">Expenses</string>

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +36,7 @@ import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.layout.PageScaffold
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.NavigationRow
@@ -51,15 +53,20 @@ import com.yehor.finora.designsystem.component.sheet.rememberCurrencyLabel
 import com.yehor.finora.designsystem.component.widget.HalfPill
 import com.yehor.finora.designsystem.component.widget.WidgetRow
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.LocalPreviewStyle
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.onAccent
 import com.yehor.finora.designsystem.theme.pageGap
 import com.yehor.finora.designsystem.theme.pageMargin
 import com.yehor.finora.designsystem.theme.widgets
 import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.domain.model.ThemeMode
 import com.yehor.finora.domain.money.Currency
+import com.yehor.finora.domain.money.CurrencyRegistry
+import com.yehor.finora.domain.money.Rounding
+import com.yehor.finora.domain.money.shownAmount
 import com.yehor.finora.domain.settings.AppLanguage
 import com.yehor.finora.ui.common.rememberUrlOpener
 import com.yehor.finora.ui.data.CopyWidget
@@ -85,6 +92,7 @@ fun SettingsScreen(
         onStyleSelected = viewModel::onStyleSelected,
         onThemeSelected = viewModel::onThemeSelected,
         onCurrencySelected = viewModel::onDisplayCurrencySelected,
+        onRoundingSelected = viewModel::onRoundingSelected,
         onLanguageSelected = viewModel::onLanguageSelected,
         onCheckForUpdates = viewModel::onCheckForUpdates,
         onAutomaticUpdateChecksChanged = viewModel::onAutomaticUpdateChecksChanged,
@@ -112,6 +120,7 @@ internal fun SettingsContent(
     onStyleSelected: (StyleId) -> Unit,
     onThemeSelected: (ThemeMode) -> Unit,
     onCurrencySelected: (Currency) -> Unit,
+    onRoundingSelected: (Rounding) -> Unit,
     onLanguageSelected: (AppLanguage) -> Unit,
     onCheckForUpdates: () -> Unit,
     onAutomaticUpdateChecksChanged: (Boolean) -> Unit,
@@ -147,6 +156,7 @@ internal fun SettingsContent(
                     state.displayCurrencyIsAutomatic,
                     onCurrency = { showCurrencySheet = true },
                 )
+                GroupedCard(Modifier.fillMaxWidth()) { RoundingRow(state.rounding, onRoundingSelected) }
                 ownSections(true)
                 WidgetRow(
                     { HalfPill(AppIcons.Data, stringResource(R.string.settings_data), onOpenData) },
@@ -162,7 +172,10 @@ internal fun SettingsContent(
                     spreads = state.style != StyleId.FINORA,
                 ) { StyleRow(state.style, onStyleSelected) }
 
-                CurrencySection(state.displayCurrency, state.displayCurrencyIsAutomatic, onClick = { showCurrencySheet = true })
+                CurrencySection(state.displayCurrency, state.displayCurrencyIsAutomatic, onClick = { showCurrencySheet = true }) {
+                    FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+                    RoundingRow(state.rounding, onRoundingSelected)
+                }
 
                 ownSections(false)
 
@@ -358,7 +371,7 @@ internal fun AppearanceSection(
     }
 }
 
-/** The currency everything is shown in, picked by hand or by the app ([isAutomatic]). */
+/** The currency everything is shown in, picked by hand or by the app ([isAutomatic]), and [more] rows about it. */
 @Composable
 internal fun CurrencySection(
     currency: Currency,
@@ -366,6 +379,7 @@ internal fun CurrencySection(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     rowModifier: Modifier = Modifier,
+    more: @Composable () -> Unit = {},
 ) {
     TitledSection(stringResource(R.string.settings_section_currency), modifier) {
         GroupedCard(Modifier.fillMaxWidth()) {
@@ -378,6 +392,7 @@ internal fun CurrencySection(
                 onClick = onClick,
                 modifier = rowModifier,
             )
+            more()
         }
         Text(
             stringResource(R.string.settings_display_currency_help),
@@ -420,6 +435,33 @@ internal fun SwitcherRow(icon: ImageVector, title: String, switcher: @Composable
         switcher()
     }
 }
+
+/** What a converted amount looks like: the sign for "about", or its cents. The line under the name shows the result. */
+@Composable
+internal fun RoundingRow(selected: Rounding, onSelected: (Rounding) -> Unit) = ListRow(
+    icon = {
+        // In a look with widgets it is lit, as the icon of a switch that is on; in a list it is as its neighbours.
+        if (MaterialTheme.widgets) {
+            RoundIcon(AppIcons.Rounding, MaterialTheme.onAccent, container = MaterialTheme.colorScheme.primaryContainer)
+        } else {
+            RoundIcon(AppIcons.Rounding, MaterialTheme.colorScheme.primary)
+        }
+    },
+    title = stringResource(R.string.settings_rounding),
+    subtitle = shownAmount(ROUNDING_EXAMPLE, CurrencyRegistry.get("USD"), converted = true, symbol = false, rounding = selected),
+    trailing = {
+        SegmentedPill(
+            options = listOf("≈", ".00"),
+            selected = selected.ordinal,
+            onSelect = { onSelected(Rounding.entries[it]) },
+            modifier = Modifier.width(Dimens.Settings.RoundingChoice),
+            descriptions = listOf(stringResource(R.string.settings_rounding_whole), stringResource(R.string.settings_rounding_cents)),
+        )
+    },
+)
+
+/** 4 107.73 in cents. */
+private const val ROUNDING_EXAMPLE = 410_773L
 
 internal fun AppLanguage.labelRes(): Int = when (this) {
     AppLanguage.SYSTEM -> R.string.settings_language_system
@@ -465,6 +507,7 @@ private fun SettingsPreviewBody(dark: Boolean, mode: ThemeMode) {
                 onStyleSelected = {},
                 onThemeSelected = {},
                 onCurrencySelected = {},
+                onRoundingSelected = {},
                 onLanguageSelected = {},
                 onCheckForUpdates = {},
                 onAutomaticUpdateChecksChanged = {},

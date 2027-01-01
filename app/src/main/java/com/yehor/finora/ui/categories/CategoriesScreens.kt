@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -62,7 +63,9 @@ import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.dialog.DialogSurface
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
+import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.display.EmptyState
+import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.layout.PageScaffold
 import com.yehor.finora.designsystem.component.list.FinoraDivider
@@ -104,6 +107,7 @@ import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.IconBadge
 import com.yehor.finora.ui.common.PickerMode
 import com.yehor.finora.ui.common.PickerRow
+import com.yehor.finora.ui.common.rememberSearchOpener
 import com.yehor.finora.ui.guide.PageGuide
 import com.yehor.finora.ui.navigation.shellBottomPadding
 
@@ -190,7 +194,16 @@ internal fun CategoriesContent(
     onStartReorder: () -> Unit = {},
     onMove: (SiblingGroup, Int, Int) -> Unit = { _, _, _ -> },
     onFinishReorder: () -> Unit = {},
+    /** What is in the search to begin with. */
+    searchFor: String = "",
 ) {
+    var query by rememberSaveable { mutableStateOf(searchFor) }
+    val search = rememberSearchOpener(isEmpty = query.isEmpty())
+    val searching = query.isNotBlank() && !state.reordering
+    val found = remember(state.tree, state.type, query) { if (query.isBlank()) emptyList() else CategoryListLogic.found(state.tree, state.type, query) }
+    // In a look with widgets the search is one more button until it is needed.
+    val searchButton = MaterialTheme.widgets
+    val searchShown = !state.reordering && (!searchButton || search.open || query.isNotEmpty())
     // The whole tree, collapsed subtrees included, so a parent's children expand and collapse in place.
     val fullRows = remember(state.tree, state.type, state.expanded) {
         CategoryListLogic.fullRows(state.tree, state.type, state.expanded)
@@ -200,6 +213,7 @@ internal fun CategoriesContent(
     val reduceMotion = rememberReduceMotion()
     val listState = rememberLazyListState()
     val place = remember(listState) { ListPlace(listState) }
+    LaunchedEffect(searching) { if (searching) listState.requestScrollToItem(0) }
 
     // The order is written once: on Done, on back, or when the screen leaves (a no-op outside the mode).
     val finishReorder by rememberUpdatedState(onFinishReorder)
@@ -210,10 +224,24 @@ internal fun CategoriesContent(
         topBar = {
             Column {
                 // In the mode the back arrow ends it and stays, like system back (BackHandler above).
-                TopBar(stringResource(R.string.categories_title), if (state.reordering) onFinishReorder else onBack) {
+                TopBar(stringResource(R.string.categories_title), if (state.reordering) onFinishReorder else onBack, wholeTitle = true) {
                     if (state.reordering) {
                         TextAction(stringResource(R.string.selector_done), onFinishReorder)
                     } else {
+                        if (searchButton) {
+                            RoundIconButton(
+                                AppIcons.Search,
+                                stringResource(if (searchShown) R.string.transactions_search_hide else R.string.filter_categories_search),
+                                onClick = {
+                                    if (searchShown) {
+                                        search.open = false
+                                        query = ""
+                                    } else {
+                                        search.show()
+                                    }
+                                },
+                            )
+                        }
                         if (state.canReorder) {
                             RoundIconButton(AppIcons.Reorder, stringResource(R.string.categories_reorder), onStartReorder)
                         }
@@ -221,6 +249,18 @@ internal fun CategoriesContent(
                     }
                 }
                 if (!state.reordering) PageGuide()
+                AnimatedVisibility(searchShown, enter = FinoraMotion.expandIn(reduceMotion), exit = FinoraMotion.collapseOut(reduceMotion)) {
+                    SearchField(
+                        query = query,
+                        onQueryChange = {
+                            // Emptying the field does not take it away.
+                            search.open = true
+                            query = it
+                        },
+                        placeholder = stringResource(R.string.filter_categories_search),
+                        modifier = Modifier.padding(horizontal = pageMargin, vertical = FinoraSpacing.xs).focusRequester(search.focus),
+                    )
+                }
             }
         },
     ) { padding ->
@@ -231,7 +271,7 @@ internal fun CategoriesContent(
                 .padding(padding)
                 .onPlaced { place.coordinates = it },
             state = listState,
-            userScrollEnabled = !(inWidgets && groups.isEmpty()),
+            userScrollEnabled = searching || !(inWidgets && groups.isEmpty()),
             contentPadding = PaddingValues(start = pageMargin, end = pageMargin, top = FinoraSpacing.sm, bottom = shellBottomPadding + FinoraSpacing.lg),
             verticalArrangement = Arrangement.spacedBy(pageGap),
         ) {
@@ -242,7 +282,15 @@ internal fun CategoriesContent(
                     onSelect = { onType(TabOrder[it]) },
                 )
             }
-            if (groups.isEmpty()) {
+            if (searching) {
+                item(key = "found") {
+                    if (found.isEmpty()) {
+                        EmptyCard(stringResource(R.string.picker_no_results), icon = AppIcons.SearchEmpty)
+                    } else {
+                        FoundCategories(found, state.tree, onAdd, onEdit, onDelete)
+                    }
+                }
+            } else if (groups.isEmpty()) {
                 item(key = "empty") {
                     EmptyState(
                         icon = AppIcons.Category,
@@ -320,6 +368,33 @@ internal fun CategoriesContent(
     }
 }
 
+/** The [rows] a search has found, one under another, each with what it belongs to. */
+@Composable
+private fun FoundCategories(
+    rows: List<PickerRow>,
+    tree: CategoryTree,
+    onAdd: (CategoryType, Long?) -> Unit,
+    onEdit: (Long) -> Unit,
+    onDelete: (Long) -> Unit,
+) = GroupedCard {
+    rows.forEachIndexed { index, row ->
+        val category = row.category
+        key(category.id) {
+            if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
+            CategoryListRow(
+                row = row,
+                threads = emptyList(),
+                subcategories = tree.node(category.id)?.children?.size ?: 0,
+                onToggle = {},
+                onAddChild = { onAdd(category.type, category.id) },
+                onEdit = { onEdit(category.id) },
+                onDelete = { onDelete(category.id) },
+                parent = tree.ancestorsOf(category.id).joinToString(" › ") { it.name }.ifEmpty { null },
+            )
+        }
+    }
+}
+
 /** The row is open and has something to show. */
 private val PickerRow.isOpen: Boolean get() = hasChildren && expanded
 
@@ -387,14 +462,16 @@ internal fun CategoryListRow(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
+    /** What it belongs to, where the list does not show it. */
+    parent: String? = null,
 ) {
     val c = row.category
     // The card shows what belongs together; a thread would say it twice.
     ThreadedRow(threads, modifier, tied = false) {
         ListRow(
-            icon = { IconBadge(c.icon, c.color, ColorPalette.defaultFor(c.type), size = badgeSize(row.level)) },
+            icon = { IconBadge(c.icon, c.color, ColorPalette.defaultFor(c.type), size = badgeSize(threads.size)) },
             title = c.name,
-            subtitle = if (subcategories > 0) {
+            subtitle = parent ?: if (subcategories > 0) {
                 pluralStringResource(R.plurals.filter_subcategories_count, subcategories, subcategories)
             } else {
                 null
@@ -720,9 +797,9 @@ private fun previewState(empty: Boolean = false, reordering: Boolean = false, op
 }
 
 @Composable
-private fun CategoriesPreview(dark: Boolean, empty: Boolean = false, reordering: Boolean = false, open: Set<Long> = setOf(1L)) {
+private fun CategoriesPreview(dark: Boolean, empty: Boolean = false, reordering: Boolean = false, open: Set<Long> = setOf(1L), searchFor: String = "") {
     PreviewTheme(dark) {
-        CategoriesContent(previewState(empty, reordering, open), {}, {}, {}, { _, _ -> }, {}, {})
+        CategoriesContent(previewState(empty, reordering, open), {}, {}, {}, { _, _ -> }, {}, {}, searchFor = searchFor)
     }
 }
 
@@ -773,6 +850,18 @@ private fun CategoriesThreeLevelsLightPreview() = CategoriesPreview(dark = false
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 640, name = "Categories ThreeLevels dark")
 @Composable
 private fun CategoriesThreeLevelsDarkPreview() = CategoriesPreview(dark = true, open = setOf(4L, 6L))
+
+@Preview(showBackground = true, heightDp = 640, name = "Categories Search light")
+@Composable
+private fun CategoriesSearchLightPreview() = CategoriesPreview(dark = false, searchFor = "o")
+
+@Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 640, name = "Categories Search dark")
+@Composable
+private fun CategoriesSearchDarkPreview() = CategoriesPreview(dark = true, searchFor = "o")
+
+@Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 640, name = "Categories NotFound dark")
+@Composable
+private fun CategoriesNotFoundDarkPreview() = CategoriesPreview(dark = true, searchFor = "xyz")
 
 @Composable
 private fun DeletePreview(dark: Boolean) {

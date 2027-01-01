@@ -48,6 +48,9 @@
     <string name="settings_section_about">О приложении</string>
     <string name="settings_display_currency_automatic_value">%1$s · автоматически</string>
     <string name="settings_display_currency_help">Используется для итогов и оценок после конвертации по всем счетам. Суммы в собственной валюте не меняются.</string>
+    <string name="settings_rounding">Округление</string>
+    <string name="settings_rounding_whole">Целые суммы со знаком ≈</string>
+    <string name="settings_rounding_cents">С копейками</string>
     <string name="settings_currency_no_results">Валюты не найдены</string>
     <string name="currency_picker_recent">Недавние</string>
     <string name="currency_picker_all">Все</string>
@@ -682,6 +685,7 @@
     <string name="filter_more">%1$s +%2$d</string>
     <string name="transactions_search_hint">Поиск по описанию</string>
     <string name="transactions_search_hide">Скрыть поиск</string>
+    <string name="transactions_summary_all_in">Всё в %1$s</string>
     <string name="transactions_filter_total">Итог по фильтру</string>
     <string name="transactions_summary_income_label">Доходы</string>
     <string name="transactions_summary_expense_label">Расходы</string>

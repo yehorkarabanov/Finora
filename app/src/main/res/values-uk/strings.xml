@@ -47,6 +47,9 @@
     <string name="settings_section_about">Про застосунок</string>
     <string name="settings_display_currency_automatic_value">%1$s · автоматично</string>
     <string name="settings_display_currency_help">Використовується для підсумків та оцінок після конвертації за всіма рахунками. Суми у власній валюті не змінюються.</string>
+    <string name="settings_rounding">Округлення</string>
+    <string name="settings_rounding_whole">Цілі суми зі знаком ≈</string>
+    <string name="settings_rounding_cents">З копійками</string>
     <string name="settings_currency_no_results">Валют не знайдено</string>
     <string name="currency_picker_recent">Нещодавні</string>
     <string name="currency_picker_all">Усі</string>
@@ -693,6 +696,7 @@
     <string name="filter_more">%1$s +%2$d</string>
     <string name="transactions_search_hint">Пошук за описом</string>
     <string name="transactions_search_hide">Сховати пошук</string>
+    <string name="transactions_summary_all_in">Усе в %1$s</string>
     <string name="transactions_filter_total">Підсумок за фільтром</string>
     <string name="transactions_summary_income_label">Доходи</string>
     <string name="transactions_summary_expense_label">Витрати</string>

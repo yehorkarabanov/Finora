@@ -88,6 +88,12 @@ private val TablerIcons: Map<MaterialSymbol, TablerIcon> = mapOf(
         "M9 12h6",
         "M12 9v6",
     ),
+    // Our own, in Tabler's lines.
+    MaterialSymbols.AlmostEqual to TablerIcon(
+        "finora-almost-equal",
+        "M5 9.500c2 -2.500 4.500 -2.500 7 -0.500s5 2 7 -0.500",
+        "M5 15.500c2 -2.500 4.500 -2.500 7 -0.500s5 2 7 -0.500",
+    ),
     MaterialSymbols.Apartment to TablerIcon(
         "building",
         "M3 21l18 0",
