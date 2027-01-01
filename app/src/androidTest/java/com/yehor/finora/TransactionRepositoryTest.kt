@@ -320,6 +320,30 @@ class TransactionRepositoryTest {
         assertEquals(RepeatSource(transferId, OperationType.TRANSFER), transRepo.observeLastRepeatable().first())
     }
 
+    @Test
+    fun aDayIsFoundWithItsRowsBefore() = runBlocking {
+        val cash = insertAccount("Cash", "USD")
+        val card = insertAccount("Card", "USD")
+        val food = insertCategory(CategoryType.EXPENSE)
+        listOf("2026-11-10", "2026-11-12", "2026-11-12", "2026-11-20").forEach { insertExpense(cash, food, it) }
+        insertExpense(card, food, "2026-11-15")
+        fun day(of: Int) = LocalDate.of(2026, 11, of)
+        val all = TransactionFilter()
+        val onCash = TransactionFilter(accountIds = setOf(cash))
+
+        assertEquals(day(12) to day(15), transRepo.daysAround(all, day(14)))
+        assertEquals("only what the filter lists", day(12) to day(20), transRepo.daysAround(onCash, day(14)))
+        assertEquals("a day with operations is its own", day(10) to day(12), transRepo.daysAround(onCash, day(12)))
+        assertEquals(null to day(10), transRepo.daysAround(onCash, day(1)))
+        assertEquals(day(20) to null, transRepo.daysAround(onCash, day(30)))
+
+        assertEquals("the 20th and the 15th", 2, transRepo.rowsBefore(all, TransactionSort.DATE_DESC, day(12)))
+        assertEquals("the 10th", 1, transRepo.rowsBefore(all, TransactionSort.DATE_ASC, day(12)))
+        assertEquals(1, transRepo.rowsBefore(onCash, TransactionSort.DATE_DESC, day(12)))
+        val until = onCash.copy(toExclusive = at("2026-11-20"))
+        assertEquals("the days of the filter still hold", 0, transRepo.rowsBefore(until, TransactionSort.DATE_DESC, day(12)))
+    }
+
     // fetchedAt only drives refresh staleness; the RateRepository here is never started, so any value works.
     private suspend fun upsertUsdToPln(rate: String) {
         db.rateDao().upsertAll(listOf(ExchangeRateEntity("USD", "PLN", rate, "test", "2026-11-26", 0L)))

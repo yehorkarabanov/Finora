@@ -27,6 +27,7 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
+import com.yehor.finora.designsystem.component.sheet.SheetSurface
 import com.yehor.finora.designsystem.component.widget.ActionSquare
 import com.yehor.finora.designsystem.component.widget.HalfPill
 import com.yehor.finora.designsystem.component.widget.WidgetGap
@@ -131,11 +132,11 @@ private fun MoreList(onNavigate: (FinoraRoute) -> Unit, openEvents: Int) {
 @Preview(showBackground = true)
 @Composable
 internal fun MoreSheetLightPreview() {
-    PreviewTheme(dark = false) { Column(Modifier.padding(FinoraSpacing.xl)) { MoreSheetContent({}, openEvents = 2) } }
+    PreviewTheme(dark = false) { SheetSurface { Column(Modifier.padding(FinoraSpacing.xl)) { MoreSheetContent({}, openEvents = 2) } } }
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun MoreSheetDarkPreview() {
-    PreviewTheme(dark = true) { Column(Modifier.padding(FinoraSpacing.xl)) { MoreSheetContent({}, openEvents = 2) } }
+    PreviewTheme(dark = true) { SheetSurface { Column(Modifier.padding(FinoraSpacing.xl)) { MoreSheetContent({}, openEvents = 2) } } }
 }

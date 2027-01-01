@@ -14,6 +14,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -23,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -40,10 +42,12 @@ import com.yehor.finora.domain.operation.TransactionEntryView
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.ui.common.EmptySearchEffect
+import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -57,6 +61,8 @@ class TransactionsWidgetsTest {
     private var month by mutableStateOf<MonthSummary?>(null)
     private var searchOpen by mutableStateOf(false)
     private var unavailable = 0
+    private var asked: LocalDate? = null
+    private val opening = DayOpening()
 
     private fun monthOf(income: Long, expense: Long) =
         MonthSummary(YearMonth.of(2026, 12), listOf(CurrencySummary(usd, Money(income, usd), Money(expense, usd), 48)), null, usd)
@@ -81,7 +87,7 @@ class TransactionsWidgetsTest {
                         state = state, source = source, isLoading = false, searchInput = "", listState = listState, searchFocus = FocusRequester(),
                         onSearchInput = {}, onFilterChange = {}, onClearFilters = {}, onOpenSort = {}, onOpenDate = {}, onOpenCategories = {},
                         onOpenTags = {}, onOpenSection = {}, onAdd = {}, onOpenTransaction = {}, onExportCsv = {},
-                        month = month, searchOpen = searchOpen, onToggleSearch = { searchOpen = !searchOpen }, onAmountUnavailable = { unavailable++ },
+                        onDay = { asked = it }, opening = opening, month = month, searchOpen = searchOpen, onToggleSearch = { searchOpen = !searchOpen }, onAmountUnavailable = { unavailable++ },
                     )
                 }
             }
@@ -97,6 +103,40 @@ class TransactionsWidgetsTest {
         rule.onNodeWithContentDescription("Today", substring = true).assertIsDisplayed()
         rule.runOnIdle { runBlocking { listState.scrollToItem(33) } }
         rule.onNodeWithContentDescription("Yesterday", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun theDateOfADayAsksForAnother() {
+        show()
+        rule.onNodeWithContentDescription("Today", substring = true).performClick()
+        rule.runOnIdle { assertEquals(LocalDate.now(), asked) }
+    }
+
+    @Test
+    fun theDaysOpenAndThenStandWhereTheyBelong() {
+        rule.mainClock.autoAdvance = false
+        opening.expect()
+        opening.onRows(rows)
+        show()
+        rule.mainClock.advanceTimeByFrame()
+        val row = rule.onNodeWithText("Entry 3", useUnmergedTree = true)
+        val before = row.getUnclippedBoundsInRoot().top
+        rule.runOnUiThread { assertTrue(opening.isRunning) }
+        rule.runOnUiThread { opening.end() }
+        rule.mainClock.advanceTimeByFrame()
+        assertTrue("it came down", row.getUnclippedBoundsInRoot().top > before)
+    }
+
+    @Test
+    fun aTouchEndsTheOpening() {
+        rule.mainClock.autoAdvance = false
+        opening.expect()
+        opening.onRows(rows)
+        show()
+        rule.mainClock.advanceTimeByFrame()
+        rule.onNodeWithContentDescription("Today", substring = true).performTouchInput { down(center) }
+        rule.mainClock.advanceTimeByFrame()
+        rule.runOnUiThread { assertFalse(opening.isRunning) }
     }
 
     @Test

@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import com.yehor.finora.designsystem.nothing.dots.DotPace
 import com.yehor.finora.designsystem.nothing.dots.SweepPace
+import com.yehor.finora.domain.model.Animations
 
 /** Shared animation specs for the Obsidian design language. */
 object FinoraMotion {
@@ -201,6 +202,9 @@ object FinoraMotion {
     const val TOUCH_DOT_ON_MS = 120f
     const val TOUCH_DOT_OUT_MS = 1_200f
 
+    /** The clock of the days of a list that open out of their dates, [wholeMs] long; every row eases by itself. */
+    fun daysOpening(wholeMs: Int): FiniteAnimationSpec<Float> = tween(wholeMs, easing = LinearEasing)
+
     /** Default critically damped spring (page dots, nav pill, FAB hide, chart marker, sizes). */
     fun <T> settle(): SpringSpec<T> = SpringSpec(Spring.DampingRatioNoBouncy, Spring.StiffnessMedium)
 
@@ -296,9 +300,10 @@ object PressScale {
     const val ICON = 0.84f
 }
 
-/** True when the system animator duration scale is 0 (animations disabled): use instant/crossfade. */
+/** True when the user wants fewer animations or none, or the phone has them off (the animator duration scale is 0): use instant/crossfade. */
 @Composable
 fun rememberReduceMotion(): Boolean {
+    if (LocalAnimations.current != Animations.ALL) return true
     val resolver = LocalContext.current.contentResolver
     return remember(resolver) {
         Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f

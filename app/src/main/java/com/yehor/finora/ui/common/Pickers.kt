@@ -59,6 +59,7 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
+import com.yehor.finora.designsystem.component.sheet.SheetSurface
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.icon.IconGroup
@@ -399,7 +400,7 @@ private fun IconSheetPreviewDark() = IconSheetPreview(dark = true)
 @Composable
 private fun IconSheetPreview(dark: Boolean) {
     PreviewTheme(dark) {
-        Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+        SheetSurface {
             IconPickerSheetContent(
                 groups = IconKeys.categoryGroups,
                 selected = "coffee",

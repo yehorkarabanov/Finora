@@ -84,6 +84,7 @@ object AppIcons {
     // Settings
     val Style: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.Dashboard.drawn
     val Theme: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.Palette.drawn
+    val Animations: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.PlayArrow.drawn
     val ThemeSystem: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.BrightnessAuto.drawn
     val ThemeLight: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.LightMode.drawn
     val ThemeDark: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.DarkMode.drawn

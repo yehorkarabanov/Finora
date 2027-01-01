@@ -1,7 +1,6 @@
 package com.yehor.finora.designsystem.component.list
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -27,6 +25,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.layout.Page
 import com.yehor.finora.designsystem.component.sheet.FinoraSheetBody
+import com.yehor.finora.designsystem.component.sheet.SheetSurface
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.model.StyleId
@@ -35,7 +34,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
 
-/** What a card is drawn on: the folds of the page show through it, a sheet is one colour. */
+/** What a card is drawn on: the folds of the page show through it, also on a sheet, which is made of them too; a sheet of the first look is one colour. */
 class CardSurfaceTest {
 
     @get:Rule
@@ -77,12 +76,14 @@ class CardSurfaceTest {
     }
 
     @Test
-    fun aCardOnASheetHasOneColour() {
-        show(StyleId.NOTHING) {
-            Page(Modifier.fillMaxSize()) {
-                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer)) { FinoraSheetBody { Card() } }
-            }
-        }
+    fun theFoldsShowThroughACardOnASheet() {
+        show(StyleId.NOTHING) { SheetSurface { Box(Modifier.fillMaxSize()) { FinoraSheetBody { Card() } } } }
+        assertNotEquals(colorAt(0), colorAt(300))
+    }
+
+    @Test
+    fun aCardOnASheetOfTheFirstLookHasOneColour() {
+        show(StyleId.FINORA) { SheetSurface { Box(Modifier.fillMaxSize()) { FinoraSheetBody { Card() } } } }
         assertEquals(colorAt(0), colorAt(300))
     }
 

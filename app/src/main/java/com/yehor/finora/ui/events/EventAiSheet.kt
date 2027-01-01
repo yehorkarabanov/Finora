@@ -6,9 +6,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,7 +21,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.foundation.text.KeyboardOptions
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.SecondaryButton
@@ -35,6 +34,7 @@ import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.component.list.NumberedStep
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
+import com.yehor.finora.designsystem.component.sheet.SheetSurface
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
@@ -252,7 +252,7 @@ private fun UnknownNames(
 @Composable
 private fun AiStepsPreview(dark: Boolean) = PreviewTheme(dark) {
     val event = previewEvent()
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+    SheetSurface {
         Column(Modifier.padding(FinoraSpacing.xl)) {
             AiSteps("Anna and Max didn't drink", {}, eventPrompt(event, event.purchases, "Anna and Max didn't drink", "Me"), AiApp.entries, EventAnswer.Prompt) {}
         }
@@ -270,7 +270,7 @@ private fun AiStepsDarkPreview() = AiStepsPreview(true)
 @Preview(name = "Unknown names · dark", heightDp = 640)
 @Composable
 internal fun UnknownNamesPreview() = PreviewTheme(true) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+    SheetSurface {
         Column(Modifier.padding(FinoraSpacing.xl)) {
             UnknownNames(listOf("Денис", "Kate"), previewEvent(), "Me", emptyList(), AccountPickerData(), { _, _ -> }, {})
         }

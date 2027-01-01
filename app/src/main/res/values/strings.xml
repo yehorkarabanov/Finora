@@ -42,6 +42,16 @@
     <string name="settings_display_currency_automatic">%1$s (automatic)</string>
     <string name="settings_display_currency_choose">Choose display currency</string>
     <string name="settings_language">Language</string>
+    <string name="settings_animations">Animations</string>
+    <string name="settings_animations_all">All</string>
+    <string name="settings_animations_fewer">Fewer</string>
+    <string name="settings_animations_off">Off</string>
+    <string name="settings_animations_fewer_note">Short fades, nothing moves</string>
+    <string name="settings_animations_off_note">Everything is there at once</string>
+    <string name="settings_animations_all_until">All · fewer below %1$d%%</string>
+    <string name="settings_animations_battery">Fewer when the battery is below %1$d%%</string>
+    <string name="settings_animations_battery_never">The battery does not matter</string>
+    <string name="settings_animations_saving">Power saving mode counts as a low battery</string>
     <string name="settings_language_choose">Choose language</string>
     <string name="settings_language_system">System default</string>
     <string name="settings_language_english" translatable="false">English</string>
@@ -418,6 +428,10 @@
     <string name="account_form_error_date_order">The initial balance must be dated on or before the earliest transaction.</string>
     <string name="account_form_error_generic">Could not save. Try again.</string>
     <string name="account_form_name_placeholder">Account name</string>
+    <!-- The same for a debt, which is kept on a person. -->
+    <string name="account_form_person_name">Name</string>
+    <string name="account_form_person_name_placeholder">Name of the person</string>
+    <string name="account_form_person_name_empty">Enter a name</string>
     <string name="account_form_currency_choose">Choose currency</string>
     <string name="account_form_sign_toggle">Switch between positive and negative</string>
     <string name="account_form_cta_create">Create account</string>
@@ -535,6 +549,7 @@
     <string name="transaction_kind_expense">Expense</string>
     <string name="transaction_kind_income">Income</string>
     <string name="transaction_kind_transfer">Transfer</string>
+    <string name="transaction_kind_recurring">Recurring</string>
     <string name="transaction_form_amount">Amount</string>
     <string name="transaction_form_account">Account</string>
     <string name="transaction_form_category">Category</string>
@@ -1260,6 +1275,10 @@
         <item quantity="other">Saved %1$d transactions · %2$s</item>
     </plurals>
     <string name="transactions_export_csv">Export as CSV</string>
+    <string name="transactions_jump">Go to a day</string>
+    <string name="transactions_jump_show">Show</string>
+    <string name="transactions_jump_nothing">Nothing on %1$s</string>
+    <string name="transactions_jump_to">Show %1$s</string>
     <!-- Obsidian shared components -->
     <string name="fab_add">Add</string>
     <string name="bar_repeat_last">Repeat last</string>

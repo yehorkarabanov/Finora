@@ -33,7 +33,7 @@ fun DateSheet(
 ) {
     FinoraSheet(onDismiss = onDismiss, modifier = modifier) {
         if (hasDots()) {
-            Column(Modifier.verticalScroll(rememberScrollState())) { DateWheelsContent(title, date, maxDate, remember { LocalDate.now() }, onConfirm) }
+            Column(Modifier.verticalScroll(rememberScrollState())) { DateWheelsContent(title, date, maxDate, remember { LocalDate.now() }, onConfirm = onConfirm) }
             return@FinoraSheet
         }
         var picked by rememberSaveable(date, maxDate) {

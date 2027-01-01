@@ -107,7 +107,7 @@ internal fun CapsuleNavBar(
                 Row {
                     items.forEachIndexed { index, item ->
                         CapsuleTab(
-                            item, index, selected = index == selectedIndex, look, state, labelLine != null && labels,
+                            item, index, items.size, selected = index == selectedIndex, look, state, labelLine != null && labels,
                             Modifier.weight(1f).fillMaxHeight(), tabModifier(index),
                             onSelect = {
                                 state.fold.unfold()
@@ -146,6 +146,7 @@ internal fun CapsuleNavBar(
 private fun CapsuleTab(
     item: NavBarItem,
     index: Int,
+    tabs: Int,
     selected: Boolean,
     look: BarLook.Capsule,
     state: BarState,
@@ -179,7 +180,7 @@ private fun CapsuleTab(
             .onGloballyPositioned {
                 middle.at = it.positionInWindow() + Offset(it.size.width / 2f, it.size.height / 2f)
             }
-            .holdForActions(index, actions, state)
+            .holdForActions(index, tabs, actions, state)
             .semantics {
                 this.selected = selected
                 contentDescription = item.description

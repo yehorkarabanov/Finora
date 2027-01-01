@@ -38,6 +38,16 @@
     <string name="settings_display_currency_automatic">%1$s (автоматично)</string>
     <string name="settings_display_currency_choose">Виберіть валюту відображення</string>
     <string name="settings_language">Мова</string>
+    <string name="settings_animations">Анімації</string>
+    <string name="settings_animations_all">Усі</string>
+    <string name="settings_animations_fewer">Менше</string>
+    <string name="settings_animations_off">Вимкнені</string>
+    <string name="settings_animations_fewer_note">Короткі появи, нічого не рухається</string>
+    <string name="settings_animations_off_note">Усе видно одразу</string>
+    <string name="settings_animations_all_until">Усі · менше, коли заряд нижче %1$d%%</string>
+    <string name="settings_animations_battery">Менше, коли заряд нижче %1$d%%</string>
+    <string name="settings_animations_battery_never">Не залежать від заряду</string>
+    <string name="settings_animations_saving">Режим енергозбереження вважається низьким зарядом</string>
     <string name="settings_language_choose">Виберіть мову</string>
     <string name="settings_language_system">Як у системі</string>
     <string name="settings_close">Закрити</string>
@@ -416,6 +426,10 @@
     <string name="account_form_error_date_order">Дата початкового балансу має бути не пізнішою за найранішу операцію.</string>
     <string name="account_form_error_generic">Не вдалося зберегти. Спробуйте ще раз.</string>
     <string name="account_form_name_placeholder">Назва рахунку</string>
+    <!-- The same for a debt, which is kept on a person. -->
+    <string name="account_form_person_name">Ім\'я</string>
+    <string name="account_form_person_name_placeholder">Ім\'я людини</string>
+    <string name="account_form_person_name_empty">Введіть ім\'я</string>
     <string name="account_form_currency_choose">Виберіть валюту</string>
     <string name="account_form_sign_toggle">Перемкнути між додатним і від’ємним</string>
     <string name="account_form_cta_create">Створити рахунок</string>
@@ -542,6 +556,7 @@
     <string name="transaction_kind_expense">Витрата</string>
     <string name="transaction_kind_income">Дохід</string>
     <string name="transaction_kind_transfer">Переказ</string>
+    <string name="transaction_kind_recurring">Регулярна</string>
     <string name="transaction_form_amount">Сума</string>
     <string name="transaction_form_account">Рахунок</string>
     <string name="transaction_form_category">Категорія</string>
@@ -1297,6 +1312,10 @@
         <item quantity="other">Збережено %1$d операції · %2$s</item>
     </plurals>
     <string name="transactions_export_csv">Експорт у CSV</string>
+    <string name="transactions_jump">Перейти до дня</string>
+    <string name="transactions_jump_show">Показати</string>
+    <string name="transactions_jump_nothing">%1$s операцій немає</string>
+    <string name="transactions_jump_to">Показати %1$s</string>
     <!-- Obsidian shared components -->
     <string name="fab_add">Додати</string>
     <string name="bar_repeat_last">Повторити останню</string>

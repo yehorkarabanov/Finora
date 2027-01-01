@@ -12,7 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -35,6 +34,7 @@ import com.yehor.finora.designsystem.component.sheet.QuickRange
 import com.yehor.finora.designsystem.component.sheet.RangeWheelsContent
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.component.sheet.SheetScrim
+import com.yehor.finora.designsystem.component.sheet.SheetSurface
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.money.CurrencyRegistry
@@ -90,7 +90,7 @@ internal fun SheetsSection(modifier: Modifier = Modifier) {
             }
         }
         Text("Sheet", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-        Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = FinoraSheetShape) {
+        SheetSurface(FinoraSheetShape) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 BottomSheetDefaults.DragHandle()
                 FinoraSheetBody {

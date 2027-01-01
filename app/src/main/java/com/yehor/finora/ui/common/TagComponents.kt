@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,6 +20,7 @@ import com.yehor.finora.designsystem.component.input.RemovableChip
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.layout.PillFlow
+import com.yehor.finora.designsystem.component.sheet.SheetSurface
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
@@ -169,7 +169,7 @@ private val PreviewTags = listOf(
 @Composable
 private fun TagPickerPreview(dark: Boolean) {
     PreviewTheme(dark) {
-        Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+        SheetSurface {
             Column(Modifier.padding(FinoraSpacing.xl), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
                 TagPicker(PreviewTags, setOf(1L), listOf("holiday"), {}, {}, {})
                 TagFilterPicker(PreviewTags, setOf(1L, 3L), TagMatchMode.ANY, {}, {})

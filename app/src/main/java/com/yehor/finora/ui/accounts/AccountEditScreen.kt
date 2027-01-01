@@ -136,7 +136,7 @@ internal fun AccountEditContent(
         onBack = onBack,
         bottomBar = {
             FormCtaBar(
-                label = ctaLabel(state.isEdit, blocker),
+                label = ctaLabel(state.isEdit, blocker, ofPerson = state.type == AccountType.DEBT),
                 enabled = blocker == null,
                 onClick = onSave,
                 error = if (state.saveFailed) stringResource(R.string.account_form_error_generic) else null,
@@ -147,7 +147,8 @@ internal fun AccountEditContent(
             state = state,
             nameError = when {
                 AccountDraftError.NAME_TOO_LONG in errors -> R.string.account_form_error_name_long
-                nameTouched && AccountDraftError.NAME_EMPTY in errors -> R.string.account_form_error_name_empty
+                nameTouched && AccountDraftError.NAME_EMPTY in errors ->
+                    if (state.type == AccountType.DEBT) R.string.account_form_person_name_empty else R.string.account_form_error_name_empty
                 else -> null
             },
             onName = { nameTouched = true; onName(it) },
@@ -216,12 +217,12 @@ internal fun AccountEditContent(
 }
 
 @Composable
-private fun ctaLabel(isEdit: Boolean, blocker: AccountFormBlocker?): String = stringResource(
+private fun ctaLabel(isEdit: Boolean, blocker: AccountFormBlocker?, ofPerson: Boolean): String = stringResource(
     when (blocker) {
         null -> if (isEdit) R.string.account_form_cta_save else R.string.account_form_cta_create
         AccountFormBlocker.LOADING -> R.string.account_form_cta_loading
         AccountFormBlocker.SAVING -> R.string.account_form_cta_saving
-        AccountFormBlocker.NAME_EMPTY -> R.string.account_form_blocker_name
+        AccountFormBlocker.NAME_EMPTY -> if (ofPerson) R.string.account_form_person_name_empty else R.string.account_form_blocker_name
         AccountFormBlocker.NAME_TOO_LONG -> R.string.account_form_blocker_name_long
         AccountFormBlocker.CURRENCY_MISSING -> R.string.account_form_blocker_currency
         AccountFormBlocker.AMOUNT_INVALID -> R.string.account_form_blocker_amount
@@ -244,6 +245,9 @@ internal fun NameGroup(
     onIcon: (String) -> Unit = {},
     onColor: (Long) -> Unit = {},
 ) {
+    // A debt is kept on an account of its own, but what it is called is a person.
+    val ofPerson = state.type == AccountType.DEBT
+    val namePlaceholder = stringResource(if (ofPerson) R.string.account_form_person_name_placeholder else R.string.account_form_name_placeholder)
     val currency = state.currency
     val currencyLabel = rememberCurrencyLabel()
     val currencyText = currency?.let(currencyLabel) ?: stringResource(R.string.account_form_currency_choose)
@@ -264,7 +268,7 @@ internal fun NameGroup(
     if (hasDots()) {
         Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(FinoraSpacing.xs), Alignment.CenterHorizontally) {
             IconColorEmblem(IconKeys.accountGroups, state.icon, state.color, ColorPalette.ACCOUNT_DEFAULT, onIcon, onColor)
-            HeadlineField(state.name, onName, stringResource(R.string.account_form_name_placeholder))
+            HeadlineField(state.name, onName, namePlaceholder)
             if (nameError != null) FieldNote(stringResource(nameError), isError = true)
             // A stored colour that has just been read is there at once, without scrolling to it.
             key(state.loaded) {
@@ -284,10 +288,10 @@ internal fun NameGroup(
     GroupedCard(Modifier.fillMaxWidth().errorOutline(nameError != null)) {
         FormTextRow(
             icon = { IconBadge(state.icon, state.color, ColorPalette.ACCOUNT_DEFAULT) },
-            label = stringResource(R.string.account_form_name),
+            label = stringResource(if (ofPerson) R.string.account_form_person_name else R.string.account_form_name),
             value = state.name,
             onValueChange = onName,
-            hint = stringResource(R.string.account_form_name_placeholder),
+            hint = namePlaceholder,
             textStyle = MaterialTheme.typography.titleMedium,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             notes = { if (nameError != null) FieldNote(stringResource(nameError), isError = true) },

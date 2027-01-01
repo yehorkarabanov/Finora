@@ -35,15 +35,32 @@ internal fun CatalogCapsule() {
     LaunchedEffect(folded) { folded.fold.connection.onPostScroll(Offset(0f, -1_000f), Offset.Zero, NestedScrollSource.UserInput) }
     FinoraNavBar(catalogTabs(), 1, {}, state = folded)
 
-    val held = rememberBarState()
-    val actions = listOf(
-        BarAction("Expense", AppIcons.Expense) {},
-        BarAction("Income", AppIcons.Income, hint = "A second line") {},
-        BarAction("Transfer", AppIcons.Transfer, enabled = false) {},
+    HeldBar(
+        picked = 0,
+        listOf(
+            BarAction("Expense", AppIcons.Expense) {},
+            BarAction("Income", AppIcons.Income, hint = "A second line") {},
+            BarAction("Transfer", AppIcons.Transfer, enabled = false) {},
+        ),
     )
+    HeldBar(
+        picked = 1,
+        listOf(
+            BarAction("Expense", AppIcons.Expense, beside = true) {},
+            BarAction("Income", AppIcons.Income, beside = true) {},
+            BarAction("Transfer", AppIcons.Transfer, beside = true) {},
+            BarAction("Recurring", AppIcons.Calendar, beside = true) {},
+            BarAction("Search", AppIcons.Search) {},
+        ),
+    )
+}
+
+@Composable
+private fun HeldBar(picked: Int, actions: List<BarAction>) {
+    val held = rememberBarState()
     LaunchedEffect(Unit) {
         held.hold.begin(1)
-        held.hold.picked = 0
+        held.hold.picked = picked
     }
     Box(Modifier.fillMaxWidth().height(280.dp), contentAlignment = Alignment.BottomCenter) {
         FinoraNavBar(catalogTabs().mapIndexed { index, item -> if (index == 1) item.copy(actions = actions) else item }, 0, {}, state = held)

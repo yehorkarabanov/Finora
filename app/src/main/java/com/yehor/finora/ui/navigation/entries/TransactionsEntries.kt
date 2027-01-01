@@ -69,6 +69,7 @@ private fun TransactionsEntry(
             onAddExpense = add.onExpense,
             onAddIncome = add.onIncome,
             onAddTransfer = add.onTransfer,
+            onAddRecurring = add.onRecurring,
             onRepeat = { navigate(repeatLastRoute(it)) },
             onOpenTransaction = { navigate(it.editRoute()) },
             onExportCsv = { navigate(DataCsv.of(it)) },

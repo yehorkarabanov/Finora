@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -63,14 +64,14 @@ fun Modifier.pressableCard(
     onClickLabel = onClickLabel, onLongClickLabel = onLongClickLabel, onLongClick = onLongClick,
 )
 
-/** The fill of [card] where this is: the page seen through smoked glass, or on a sheet a plain light fill. Not cut to any shape. */
+/** The fill of [card] where this is: the page seen through smoked glass, or on one opaque colour a plain light fill. Not cut to any shape. */
 @Composable
 internal fun Modifier.glassFill(card: CardLook.Glass): Modifier {
     val backdrop = LocalFinoraStyle.current.backdrop
     return if (LocalOnSheet.current || backdrop !is Backdrop.Folds) background(card.onSheet) else foldedGlass(backdrop.look, card.tint, card.lift)
 }
 
-/** The light on the rim of a card or a control that lies on the page; on a sheet there is none. */
+/** The light on the rim of a card or a control that lies on the page; on one opaque colour there is none. */
 @Composable
 internal fun Modifier.glassEdge(card: CardLook.Glass, shape: Shape): Modifier =
     if (card.edge == null || LocalOnSheet.current) this else border(FinoraSize.hairline, card.edge, shape)
@@ -85,12 +86,14 @@ fun Modifier.tintedCardSurface(tint: Color, shape: Shape = GroupedCardShape): Mo
     }
 }
 
-/** A row's own card inside a sheet: one step lighter than the sheet, so it needs no outline. */
+/** A row's own card inside a sheet: one step lighter than the sheet, so it needs no outline. Glass is the same on a sheet as on the page. */
 @Composable
 fun SheetCard(modifier: Modifier = Modifier, shape: Shape = GroupedCardShape, content: @Composable () -> Unit) {
     when (val card = LocalFinoraStyle.current.card) {
         is CardLook.Outlined -> Surface(modifier, shape, MaterialTheme.colorScheme.surfaceContainerHigh, content = content)
-        is CardLook.Glass -> Surface(modifier, shape, card.onSheet, MaterialTheme.colorScheme.onSurface, content = content)
+        is CardLook.Glass -> Surface(modifier.cardSurface(shape), shape, Color.Transparent, MaterialTheme.colorScheme.onSurface) {
+            CompositionLocalProvider(LocalOnSheet provides true, content = content)
+        }
     }
 }
 

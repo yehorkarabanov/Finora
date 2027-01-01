@@ -22,8 +22,16 @@ class BarAction(
     val hint: String? = null,
     /** The end of the second line, which stays whole while [hint] is cut. */
     val hintEnd: String? = null,
+    /** One of several that stand side by side on a card of their own, in the order of the row. They have no second line. */
+    val beside: Boolean = false,
     val onPick: () -> Unit,
 )
+
+/** The rows of a menu of these, the nearest first: the numbers of the actions in each. Those that stand [BarAction.beside] each other share one. */
+internal fun List<BarAction>.menuRows(): List<List<Int>> = indices.fold(mutableListOf<MutableList<Int>>()) { rows, index ->
+    if (this[index].beside && rows.lastOrNull()?.let { this[it.last()].beside } == true) rows.last() += index else rows += mutableListOf(index)
+    rows
+}
 
 /** The second line in one piece, for where nothing of it is cut. */
 internal val BarAction.hintLine: String? get() = listOfNotNull(hint, hintEnd).joinToString(" · ").ifEmpty { null }
