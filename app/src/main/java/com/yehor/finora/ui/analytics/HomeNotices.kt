@@ -31,6 +31,7 @@ import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.pageMargin
 import com.yehor.finora.domain.dataio.DataSummary
 import com.yehor.finora.ui.common.openSecuritySettings
 import com.yehor.finora.ui.data.phoneHasLock
@@ -172,7 +173,7 @@ private fun HomeNoticesDarkPreview() = HomeNoticesPreview(dark = true)
 private fun HomeNoticesPreview(dark: Boolean) {
     PreviewTheme(dark = dark) {
         // The margins of Home, where the notices are items of its list.
-        Column(Modifier.padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
+        Column(Modifier.padding(horizontal = pageMargin, vertical = FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
             NotBackedUpNotice({}, {})
             PaymentsNotice(2) {}
         }

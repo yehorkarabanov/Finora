@@ -142,7 +142,8 @@ internal fun StatsTopBar(onOptions: (() -> Unit)?, modifier: Modifier = Modifier
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
                 .weight(1f)
-                .padding(start = FinoraSpacing.sm)
+                // In line with the content; after a back button it only stands apart from it.
+                .padding(start = if (onBack == null) TopBarBleed else FinoraSpacing.sm)
                 .semantics { heading() },
         )
         // Without options an empty box keeps the row as tall as with the button, so tabs do not shift.
@@ -219,6 +220,7 @@ internal fun StatsPeriodBlock(
     val title: @Composable (compact: Boolean, inPill: Boolean, modifier: Modifier) -> Unit = { compact, inPill, modifier ->
         Box(modifier.clipToBounds(), contentAlignment = if (inPill) Alignment.CenterStart else Alignment.Center) {
             val interaction = remember { MutableInteractionSource() }
+            val moved = Modifier.graphicsLayer { translationX = if (reduceMotion) 0f else dragPx }
             Row(
                 Modifier
                     .heightIn(min = FinoraSize.touch)
@@ -270,7 +272,7 @@ internal fun StatsPeriodBlock(
                             }
                         },
                     )
-                    .graphicsLayer { translationX = if (reduceMotion) 0f else dragPx }
+                    .then(if (inPill) Modifier else moved)
                     .pressScale(interaction)
                     // 24dp corners equal the pill at one line but do not grow when the label wraps to two.
                     .clip(FinoraShape.xl)
@@ -292,31 +294,34 @@ internal fun StatsPeriodBlock(
                         modifier = Modifier.padding(end = FinoraSpacing.md).size(IconSize.Medium),
                     )
                 }
-                AnimatedContent(
-                    targetState = name to shortName,
-                    transitionSpec = {
-                        val step = lastShift?.takeIf { it.first == initialState.first }?.second ?: 0
-                        if (step != 0 && !reduceMotion) {
-                            (slideInHorizontally(FinoraMotion.settle()) { step * it } + fadeIn(FinoraMotion.fade())) togetherWith
-                                (slideOutHorizontally(FinoraMotion.settle()) { -step * it } + fadeOut(FinoraMotion.fade())) using
-                                SizeTransform(clip = false) { _, _ -> FinoraMotion.settle() }
-                        } else {
-                            (fadeIn(FinoraMotion.reducedFade()) togetherWith fadeOut(FinoraMotion.reducedFade())) using
-                                SizeTransform(clip = false) { _, _ -> snap() }
-                        }
-                    },
-                    label = "periodTitle",
-                    modifier = Modifier.weight(1f, fill = false),
-                ) { (full, short) ->
-                    Text(
-                        if (compact) short else full,
-                        style = if (compact) PairedLabelStyle else if (inPill) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = if (inPill) TextAlign.Start else TextAlign.Center,
-                        modifier = if (inPill) Modifier.shrinkToFit() else Modifier,
-                        maxLines = if (inPill) 1 else 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                // In a pill the name alone moves, and goes out at the calendar and the arrows.
+                Box(if (inPill) Modifier.weight(1f).clipToBounds() else Modifier.weight(1f, fill = false)) {
+                    AnimatedContent(
+                        targetState = name to shortName,
+                        transitionSpec = {
+                            val step = lastShift?.takeIf { it.first == initialState.first }?.second ?: 0
+                            if (step != 0 && !reduceMotion) {
+                                (slideInHorizontally(FinoraMotion.settle()) { step * it } + fadeIn(FinoraMotion.fade())) togetherWith
+                                    (slideOutHorizontally(FinoraMotion.settle()) { -step * it } + fadeOut(FinoraMotion.fade())) using
+                                    SizeTransform(clip = false) { _, _ -> FinoraMotion.settle() }
+                            } else {
+                                (fadeIn(FinoraMotion.reducedFade()) togetherWith fadeOut(FinoraMotion.reducedFade())) using
+                                    SizeTransform(clip = false) { _, _ -> snap() }
+                            }
+                        },
+                        label = "periodTitle",
+                        modifier = if (inPill) moved else Modifier,
+                    ) { (full, short) ->
+                        Text(
+                            if (compact) short else full,
+                            style = if (compact) PairedLabelStyle else if (inPill) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = if (inPill) TextAlign.Start else TextAlign.Center,
+                            modifier = if (inPill) Modifier.shrinkToFit() else Modifier,
+                            maxLines = if (inPill) 1 else 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
                 if (!compact && !inPill) {
                     Icon(

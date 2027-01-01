@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.analytics
 
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.designsystem.theme.PreviewTheme
@@ -77,8 +78,18 @@ private fun HomeManyDarkPreview() = HomePreview(dark = true, HomeSample.MANY)
 @Composable
 internal fun HomeNoRatePreview() = HomePreview(dark = false, HomeSample.NO_RATE)
 
+private const val SCROLLED_BY = 60
+
+@Preview(showBackground = true, heightDp = 640, backgroundColor = 0xFF121314)
 @Composable
-private fun HomePreview(dark: Boolean, sample: HomeSample) = PreviewTheme(dark) {
+private fun HomeScrolledDarkPreview() = HomePreview(dark = true, HomeSample.FULL, scrolled = true)
+
+@Preview(showBackground = true, heightDp = 640)
+@Composable
+internal fun HomeScrolledLightPreview() = HomePreview(dark = false, HomeSample.FULL, scrolled = true)
+
+@Composable
+private fun HomePreview(dark: Boolean, sample: HomeSample, scrolled: Boolean = false) = PreviewTheme(dark) {
     val (state, figures) = sampleHome(sample)
     DashboardContent(
         state = state,
@@ -89,6 +100,8 @@ private fun HomePreview(dark: Boolean, sample: HomeSample) = PreviewTheme(dark) 
         onRange = { _, _ -> },
         onAccountsChange = {},
         figures = MutableStateFlow(figures),
+        // Two cards side by side go out at the top.
+        listState = if (scrolled) rememberLazyListState(3, SCROLLED_BY) else rememberLazyListState(),
     )
 }
 

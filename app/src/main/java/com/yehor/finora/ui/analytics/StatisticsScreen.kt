@@ -1,5 +1,7 @@
 package com.yehor.finora.ui.analytics
 
+import com.yehor.finora.designsystem.component.layout.RoundTop
+import com.yehor.finora.designsystem.theme.pageMargin
 import com.yehor.finora.ui.navigation.MonthRequestEffect
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -87,10 +89,10 @@ private fun StatisticsBody(
         // Accounts already lists accounts, so it has no account filter; the top bar keeps the button's room.
         val hasOptions = controls.tab != StatsTab.ACCOUNTS
         val inWidgets = statsInWidgets
-        LazyColumn(
+        RoundTop(Modifier.fillMaxSize()) { LazyColumn(
             Modifier.fillMaxSize(),
             state = listState,
-            contentPadding = PaddingValues(start = FinoraSpacing.xl, end = FinoraSpacing.xl, bottom = shellBottomPadding + FinoraSpacing.lg),
+            contentPadding = PaddingValues(start = pageMargin, end = pageMargin, bottom = shellBottomPadding + FinoraSpacing.lg),
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
         ) {
             item(key = "top") { StatsTopBar(onOptions = if (hasOptions) ({ optionsSheet = true }) else null, onBack = onBack) }
@@ -124,7 +126,7 @@ private fun StatisticsBody(
                 }
                 null -> Unit
             }
-        }
+        } }
     }
 
     // System back climbs the category trail before it leaves the screen.

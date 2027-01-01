@@ -32,6 +32,7 @@ import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.layout.EqualColumns
 import com.yehor.finora.designsystem.component.layout.PageScaffold
+import com.yehor.finora.designsystem.component.layout.RoundTop
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
@@ -43,6 +44,7 @@ import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.pageMargin
 import com.yehor.finora.designsystem.theme.widgets
 import com.yehor.finora.domain.analytics.UpcomingItem
 import com.yehor.finora.domain.event.Event
@@ -136,25 +138,23 @@ internal fun DashboardContent(
             state.loading || period == null || today == null -> Unit
             !state.hasAccounts && inWidgets -> NoAccountsPage(
                 stringResource(R.string.dashboard_first_account_title),
-                actions.onAddAccount, actions.onRestore, Modifier.padding(padding).padding(horizontal = FinoraSpacing.xl),
+                actions.onAddAccount, actions.onRestore, Modifier.padding(padding).padding(horizontal = pageMargin),
                 top = { HomeTopBar() }, below = guide,
             )
             !state.hasAccounts -> Column(
                 Modifier
                     .padding(padding)
-                    .padding(horizontal = FinoraSpacing.xl),
+                    .padding(horizontal = pageMargin),
                 verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
             ) {
                 HomeTopBar()
                 FirstAccountCard(actions.onAddAccount)
                 guide()
             }
-            else -> LazyColumn(
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding),
+            else -> RoundTop(Modifier.fillMaxSize().padding(padding)) { LazyColumn(
+                Modifier.fillMaxSize(),
                 state = listState,
-                contentPadding = PaddingValues(start = FinoraSpacing.xl, end = FinoraSpacing.xl, bottom = shellBottomPadding + FinoraSpacing.lg),
+                contentPadding = PaddingValues(start = pageMargin, end = pageMargin, bottom = shellBottomPadding + FinoraSpacing.lg),
                 verticalArrangement = Arrangement.spacedBy(if (inWidgets) WidgetGap else FinoraSpacing.md),
             ) {
                 item(key = "top") { HomeTopBar() }
@@ -194,7 +194,7 @@ internal fun DashboardContent(
                     item(key = "upcoming") { Box(listItemMotion(reduceMotion).then(beforeGroup)) { UpcomingSection(state.upcoming, actions) } }
                 }
                 item(key = "recent") { Box(listItemMotion(reduceMotion).then(beforeGroup)) { RecentSection(state.recent, state.accountFilterIds, actions) } }
-            }
+            } }
         }
     }
 }

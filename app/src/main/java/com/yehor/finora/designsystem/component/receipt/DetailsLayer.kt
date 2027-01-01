@@ -72,6 +72,7 @@ import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 import com.yehor.finora.designsystem.theme.nothing.Receipt
+import com.yehor.finora.designsystem.theme.pageMargin
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -308,7 +309,7 @@ private fun AnimatedVisibilityScope.ReceiptLayer(
         CompositionLocalProvider(LocalReceiptClock provides clock) {
             Column(Modifier.padding(top = if (topBar == null) BarGap else 0.dp).windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))) {
                 if (topBar != null) {
-                    Box(Modifier.graphicsLayer { alpha = clock.risen() * state.torn.pageAlpha }.statusBarsPadding().padding(horizontal = FinoraSpacing.xl).padding(vertical = BarGap)) { topBar() }
+                    Box(Modifier.graphicsLayer { alpha = clock.risen() * state.torn.pageAlpha }.statusBarsPadding().padding(horizontal = pageMargin).padding(vertical = BarGap)) { topBar() }
                 }
                 Column(
                     Modifier
@@ -331,14 +332,14 @@ private fun AnimatedVisibilityScope.ReceiptLayer(
                             translationY = (1f - risen) * Receipt.Rise.toPx()
                             alpha = lerp(Receipt.FROM_ALPHA, 1f, risen)
                         }
-                        .padding(horizontal = FinoraSpacing.xl)
+                        .padding(horizontal = pageMargin)
                         .padding(bottom = FinoraSpacing.lg),
                     content = content,
                 )
                 Column(
                     Modifier
                         .graphicsLayer { alpha = clock.risen() * state.torn.footerAlpha }
-                        .padding(horizontal = FinoraSpacing.xl)
+                        .padding(horizontal = pageMargin)
                         .padding(top = FinoraSpacing.sm, bottom = FinoraSpacing.lg),
                     content = footer,
                 )

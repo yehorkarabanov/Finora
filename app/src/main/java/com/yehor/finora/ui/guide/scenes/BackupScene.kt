@@ -34,6 +34,7 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.pageMargin
 import com.yehor.finora.domain.dataio.BackupFileNames
 import com.yehor.finora.domain.dataio.CsvFormat
 import com.yehor.finora.domain.dataio.DataSummary
@@ -274,7 +275,7 @@ private fun GuideScene.CsvExport(today: LocalDate, zone: ZoneId, now: Long) {
             CSV_EXPORT,
             Modifier
                 .align(Alignment.BottomCenter)
-                .padding(horizontal = FinoraSpacing.xl)
+                .padding(horizontal = pageMargin)
                 .padding(bottom = MaterialTheme.barRoom.content + FinoraSpacing.md)
                 .fillMaxWidth()
                 .height(FinoraSize.button),

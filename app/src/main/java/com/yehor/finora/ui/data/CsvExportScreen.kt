@@ -59,6 +59,7 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.pageGap
+import com.yehor.finora.designsystem.theme.pageMargin
 import com.yehor.finora.designsystem.theme.widgets
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
@@ -162,7 +163,7 @@ internal fun CsvExportContent(
                 modifier = Modifier
                     // Zero while the shell bar is shown (the shell consumes the inset); the system inset otherwise.
                     .navigationBarsPadding()
-                    .padding(horizontal = FinoraSpacing.xl)
+                    .padding(horizontal = pageMargin)
                     .padding(top = FinoraSpacing.sm, bottom = FinoraSpacing.lg + shellBottomPadding),
             )
         },
@@ -173,8 +174,8 @@ internal fun CsvExportContent(
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(
-                    start = FinoraSpacing.xl,
-                    end = FinoraSpacing.xl,
+                    start = pageMargin,
+                    end = pageMargin,
                     top = FinoraSpacing.sm,
                     bottom = FinoraSpacing.lg
                 ),

@@ -56,6 +56,7 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.formSectionLead
 import com.yehor.finora.designsystem.theme.hasDots
+import com.yehor.finora.designsystem.theme.pageMargin
 import com.yehor.finora.domain.account.AccountDraftError
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.OpeningDatePolicy
@@ -270,8 +271,8 @@ internal fun NameGroup(
                     ColorPalette.colors,
                     ColorPalette.resolve(state.color, ColorPalette.ACCOUNT_DEFAULT),
                     { it },
-                    Modifier.bleed(FinoraSpacing.xl),
-                    inset = FinoraSpacing.xl,
+                    Modifier.bleed(pageMargin),
+                    inset = pageMargin,
                     gap = 0.dp,
                 ) { argb, chosen -> ColorSwatch(argb, chosen, onColor, small = true) }
             }

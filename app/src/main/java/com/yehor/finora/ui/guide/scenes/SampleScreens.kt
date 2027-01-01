@@ -35,6 +35,7 @@ import com.yehor.finora.designsystem.component.navigation.AddFab
 import com.yehor.finora.designsystem.component.navigation.FabMode
 import com.yehor.finora.designsystem.component.navigation.barRoom
 import com.yehor.finora.designsystem.component.navigation.rememberBarState
+import com.yehor.finora.designsystem.component.navigation.endsAtBar
 import com.yehor.finora.designsystem.component.navigation.underBar
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -63,7 +64,7 @@ internal fun GuideScene.MoreScreen(
 ) {
     BlurScope {
         Box(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxSize().blurSource().underBar(rememberBarState())) { SubScreen(title, actions, content) }
+            Box(Modifier.fillMaxSize().blurSource().underBar(rememberBarState()).endsAtBar()) { SubScreen(title, actions, content) }
             TabBar(tab)
             if (fab != null) AddFab(FabMode.EXTENDED, expanded = false, {}, fab, speedDial = null)
         }

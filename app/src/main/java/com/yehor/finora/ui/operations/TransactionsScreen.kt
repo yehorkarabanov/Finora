@@ -4,9 +4,12 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -52,6 +55,7 @@ import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.pageMargin
 import com.yehor.finora.designsystem.theme.widgets
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
@@ -85,6 +89,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TransactionsScreen(
     onAddExpense: () -> Unit,
@@ -124,7 +129,10 @@ fun TransactionsScreen(
         }
     }
     QuickActionEffect(quickSearchEvents) { focusSearch() }
+    val keyboardShown = WindowInsets.isImeVisible
+    EmptySearchEffect(keyboardShown, isEmpty = searchInput.isEmpty()) { searchOpen = false }
     val snackbarHostState = remember { SnackbarHostState() }
+    val amountNeedsOneCurrency = stringResource(R.string.filter_amount_disabled_hint)
     val amountDroppedMessage = stringResource(R.string.filter_amount_dropped)
 
     LaunchedEffect(Unit) {
@@ -212,6 +220,13 @@ fun TransactionsScreen(
             },
             onFilterChange = viewModel::onFilterChange,
             onClearFilters = viewModel::clearFilters,
+            onAmountUnavailable = {
+                scope.launch {
+                    // A second tap does not wait for the first message to go.
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    snackbarHostState.showSnackbar(amountNeedsOneCurrency)
+                }
+            },
             onOpenSort = { sortSheetOpen = true },
             onOpenDate = { dateSheetOpen = true },
             onOpenCategories = { categorySheetOpen = true },
@@ -310,6 +325,7 @@ internal fun TransactionsContent(
     onAdd: () -> Unit,
     onOpenTransaction: (TransactionItem) -> Unit,
     onExportCsv: () -> Unit,
+    onAmountUnavailable: () -> Unit = {},
     onBack: (() -> Unit)? = null,
     month: MonthSummary? = null,
     waiting: Boolean = false,
@@ -331,7 +347,7 @@ internal fun TransactionsContent(
                 onQueryChange = onSearchInput,
                 placeholder = stringResource(R.string.transactions_search_hint),
                 modifier = Modifier
-                    .padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.xs)
+                    .padding(horizontal = pageMargin, vertical = FinoraSpacing.xs)
                     .focusRequester(searchFocus),
             )
         }
@@ -343,6 +359,7 @@ internal fun TransactionsContent(
             onOpenTags = onOpenTags,
             onOpenSection = onOpenSection,
             onClearAll = onClearFilters,
+            onAmountUnavailable = onAmountUnavailable,
         )
         val isEmpty = source.count == 0
         when {
@@ -358,6 +375,24 @@ internal fun TransactionsContent(
     }
 }
 
+/**
+ * Calls [onClose] when the keyboard has gone and the search is empty: nobody is searching any more. A field without text also
+ * goes when its text is cleared after that. Before the keyboard has come, or with one that is not on the screen, nothing closes.
+ */
+@Composable
+internal fun EmptySearchEffect(keyboardShown: Boolean, isEmpty: Boolean, onClose: () -> Unit) {
+    var hasShown by remember { mutableStateOf(false) }
+    val close by rememberUpdatedState(onClose)
+    LaunchedEffect(keyboardShown, isEmpty) {
+        if (keyboardShown) {
+            hasShown = true
+        } else if (hasShown && isEmpty) {
+            hasShown = false
+            close()
+        }
+    }
+}
+
 @Composable
 private fun TitleRow(
     onOpenSort: () -> Unit,
@@ -369,7 +404,7 @@ private fun TitleRow(
 ) {
     Row(
         // With a back button the row starts like TopBar: 12dp, then the button's own hit area.
-        Modifier.padding(start = if (onBack != null) FinoraSpacing.md else FinoraSpacing.xl, end = FinoraSpacing.md, top = FinoraSpacing.sm),
+        Modifier.padding(start = if (onBack != null) FinoraSpacing.md else pageMargin, end = FinoraSpacing.md, top = FinoraSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) {
@@ -402,6 +437,8 @@ private val RESET_RELOAD_TIMEOUT = 1.seconds
 // ---- Previews ----
 
 private const val PREVIEW_DAY_MS = 86_400_000L
+private const val SCROLLED_BY = 30
+private const val BEGUN_BY = 8
 
 private fun previewData(): Pair<TransactionsUiState, List<TransactionListRow>> {
     val usd = CurrencyRegistry.get("USD")
@@ -460,7 +497,7 @@ private fun TransactionsPreviewContent(dark: Boolean, mode: PreviewMode) {
     val (base, allRows) = remember { previewData() }
     val usd = CurrencyRegistry.get("USD")
     val state = when (mode) {
-        PreviewMode.LIST, PreviewMode.MONTH, PreviewMode.SEVERAL -> base
+        PreviewMode.LIST, PreviewMode.MONTH, PreviewMode.SEVERAL, PreviewMode.SCROLL_BEGINS, PreviewMode.SCROLLED -> base
         PreviewMode.EMPTY -> base
         PreviewMode.FILTERED_EMPTY -> base.copy(filter = TransactionFilter(types = setOf(OperationType.INCOME), text = "rent"))
     }
@@ -475,7 +512,7 @@ private fun TransactionsPreviewContent(dark: Boolean, mode: PreviewMode) {
     }
     val uah = CurrencyRegistry.get("UAH")
     val month = when (mode) {
-        PreviewMode.MONTH -> MonthSummary(YearMonth.now(), listOf(CurrencySummary(usd, Money(266000, usd), Money(142000, usd), 48)), null, usd)
+        PreviewMode.MONTH, PreviewMode.SCROLL_BEGINS, PreviewMode.SCROLLED -> MonthSummary(YearMonth.now(), listOf(CurrencySummary(usd, Money(266000, usd), Money(142000, usd), 48)), null, usd)
         PreviewMode.SEVERAL -> MonthSummary(
             YearMonth.now(),
             listOf(CurrencySummary(usd, Money(266000, usd), Money(142000, usd), 40), CurrencySummary(uah, Money(0, uah), Money(1_245_000, uah), 8, Money(30_000, uah))),
@@ -493,7 +530,12 @@ private fun TransactionsPreviewContent(dark: Boolean, mode: PreviewMode) {
                 source = RowSource(rows.size, { rows.getOrNull(it) }, { rows.getOrNull(it) }, endReached = true),
                 isLoading = false,
                 searchInput = withSummary.filter.text,
-                listState = rememberLazyListState(),
+                listState = when (mode) {
+                    // The first day is held at the top: its rows have only begun to go behind it, or half a row is over it.
+                    PreviewMode.SCROLL_BEGINS -> rememberLazyListState(1, BEGUN_BY)
+                    PreviewMode.SCROLLED -> rememberLazyListState(2, SCROLLED_BY)
+                    else -> rememberLazyListState()
+                },
                 searchFocus = remember { FocusRequester() },
                 onSearchInput = {},
                 onFilterChange = {},
@@ -512,7 +554,7 @@ private fun TransactionsPreviewContent(dark: Boolean, mode: PreviewMode) {
     }
 }
 
-private enum class PreviewMode { LIST, MONTH, SEVERAL, EMPTY, FILTERED_EMPTY }
+private enum class PreviewMode { LIST, MONTH, SEVERAL, SCROLL_BEGINS, SCROLLED, EMPTY, FILTERED_EMPTY }
 
 @Preview(showBackground = true, heightDp = 780)
 @Composable
@@ -521,6 +563,22 @@ internal fun TransactionsListLightPreview() = TransactionsPreviewContent(dark = 
 @Preview(showBackground = true, backgroundColor = 0xFF121314, heightDp = 780)
 @Composable
 private fun TransactionsListDarkPreview() = TransactionsPreviewContent(dark = true, PreviewMode.LIST)
+
+@Preview(showBackground = true, backgroundColor = 0xFF121314, heightDp = 420)
+@Composable
+private fun TransactionsScrolledDarkPreview() = TransactionsPreviewContent(dark = true, PreviewMode.SCROLLED)
+
+@Preview(showBackground = true, backgroundColor = 0xFF121314, heightDp = 420)
+@Composable
+private fun TransactionsScrollBeginsDarkPreview() = TransactionsPreviewContent(dark = true, PreviewMode.SCROLL_BEGINS)
+
+@Preview(showBackground = true, heightDp = 420)
+@Composable
+internal fun TransactionsScrollBeginsLightPreview() = TransactionsPreviewContent(dark = false, PreviewMode.SCROLL_BEGINS)
+
+@Preview(showBackground = true, heightDp = 420)
+@Composable
+internal fun TransactionsScrolledLightPreview() = TransactionsPreviewContent(dark = false, PreviewMode.SCROLLED)
 
 @Preview(showBackground = true, heightDp = 560)
 @Composable

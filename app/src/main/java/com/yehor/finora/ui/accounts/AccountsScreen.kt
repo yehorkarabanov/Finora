@@ -56,6 +56,7 @@ import com.yehor.finora.designsystem.component.display.FigureMotion
 import com.yehor.finora.designsystem.component.display.FigureSize
 import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.display.Overline
+import com.yehor.finora.designsystem.component.layout.RoundTop
 import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.list.ExpandRow
@@ -81,6 +82,7 @@ import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.formGap
 import com.yehor.finora.designsystem.theme.pageGap
+import com.yehor.finora.designsystem.theme.pageMargin
 import com.yehor.finora.designsystem.theme.widgets
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountGroup
@@ -177,7 +179,7 @@ fun AccountsContent(
         .fillMaxSize()
         .statusBarsPadding()) {
         Row(
-            Modifier.padding(start = FinoraSpacing.xl, end = FinoraSpacing.md, top = FinoraSpacing.sm),
+            Modifier.padding(start = pageMargin, end = FinoraSpacing.md, top = FinoraSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -207,13 +209,13 @@ fun AccountsContent(
         if (isEmpty && inSquares) {
             NoAccountsPage(
                 stringResource(R.string.accounts_empty_body), onAdd, onRestoreBackup,
-                Modifier.padding(horizontal = FinoraSpacing.xl),
+                Modifier.padding(horizontal = pageMargin),
             )
         } else if (isEmpty) {
             Column(
                 Modifier
                     .fillMaxSize()
-                    .padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.lg)
+                    .padding(horizontal = pageMargin, vertical = FinoraSpacing.lg)
                     .padding(bottom = shellBottomPadding),
                 verticalArrangement = Arrangement.Center,
             ) {
@@ -226,11 +228,11 @@ fun AccountsContent(
                 )
             }
         } else {
-            LazyColumn(
+            RoundTop(Modifier.fillMaxSize()) { LazyColumn(
                 Modifier.fillMaxSize(),
                 state = listState,
                 // No FAB in reorder mode, so no clearance: it would raise the auto-scroll bottom zone.
-                contentPadding = PaddingValues(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = shellBottomPadding + FinoraSpacing.sm + if (state.reordering) 0.dp else ShellFabClearance),
+                contentPadding = PaddingValues(start = pageMargin, end = pageMargin, top = FinoraSpacing.sm, bottom = shellBottomPadding + FinoraSpacing.sm + if (state.reordering) 0.dp else ShellFabClearance),
             ) {
                 if (!state.reordering) {
                     state.valuation?.let { valuation ->
@@ -260,7 +262,7 @@ fun AccountsContent(
                         )
                     }
                 }
-            }
+            } }
         }
     }
     val types = state.valuation?.types

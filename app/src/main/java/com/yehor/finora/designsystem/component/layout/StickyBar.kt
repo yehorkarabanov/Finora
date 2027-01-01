@@ -12,6 +12,7 @@ import com.yehor.finora.designsystem.theme.CardLook
 import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
+import com.yehor.finora.designsystem.theme.pageMargin
 
 /**
  * The header of a group that stays at the top of a list while its rows (`ListSlice`) pass under it: the page itself, or a
@@ -27,7 +28,7 @@ fun StickyBar(content: @Composable RowScope.() -> Unit) {
 
         is CardLook.Glass -> Modifier
             .fillMaxWidth()
-            .padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.sm)
+            .padding(horizontal = pageMargin, vertical = FinoraSpacing.sm)
             .barSurface()
             .heightIn(min = Dimens.Layout.StickyPillHeight)
             .padding(horizontal = FinoraSpacing.lg, vertical = FinoraSpacing.xs)

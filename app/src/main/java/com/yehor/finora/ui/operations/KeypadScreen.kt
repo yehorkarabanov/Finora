@@ -23,6 +23,7 @@ import com.yehor.finora.designsystem.component.layout.Page
 import com.yehor.finora.designsystem.component.receipt.BehindDetails
 import com.yehor.finora.designsystem.component.receipt.behindDetails
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.pageMargin
 
 /**
  * The opaque keypad screen: top bar, [amount] block, [keypad] and the CTA. [detailsProgress]
@@ -54,7 +55,7 @@ internal fun KeypadScreen(
                     .fillMaxSize()
                     .statusBarsPadding()
                     .navigationBarsPadding()
-                    .padding(horizontal = FinoraSpacing.xl),
+                    .padding(horizontal = pageMargin),
             ) {
                 Spacer(Modifier.height(FinoraSpacing.sm))
                 topBar()

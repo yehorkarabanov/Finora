@@ -14,11 +14,15 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -51,6 +55,7 @@ class TransactionsWidgetsTest {
     private val listState = LazyListState()
     private var month by mutableStateOf<MonthSummary?>(null)
     private var searchOpen by mutableStateOf(false)
+    private var unavailable = 0
 
     private fun monthOf(income: Long, expense: Long) =
         MonthSummary(YearMonth.of(2026, 12), listOf(CurrencySummary(usd, Money(income, usd), Money(expense, usd), 48)), null, usd)
@@ -75,7 +80,7 @@ class TransactionsWidgetsTest {
                         state = state, source = source, isLoading = false, searchInput = "", listState = listState, searchFocus = FocusRequester(),
                         onSearchInput = {}, onFilterChange = {}, onClearFilters = {}, onOpenSort = {}, onOpenDate = {}, onOpenCategories = {},
                         onOpenTags = {}, onOpenSection = {}, onAdd = {}, onOpenTransaction = {}, onExportCsv = {},
-                        month = month, searchOpen = searchOpen, onToggleSearch = { searchOpen = !searchOpen },
+                        month = month, searchOpen = searchOpen, onToggleSearch = { searchOpen = !searchOpen }, onAmountUnavailable = { unavailable++ },
                     )
                 }
             }
@@ -110,6 +115,34 @@ class TransactionsWidgetsTest {
         rule.onNode(hasSetTextAction()).assertIsDisplayed()
         rule.onNodeWithContentDescription("Hide search").performClick()
         rule.onNode(hasSetTextAction()).assertDoesNotExist()
+    }
+
+    @Test
+    fun anEmptySearchClosesWithTheKeyboard() {
+        var keyboard by mutableStateOf(false)
+        var empty by mutableStateOf(true)
+        var closed = 0
+        rule.setContent { EmptySearchEffect(keyboard, empty) { closed++ } }
+        rule.runOnIdle { assertEquals("before the keyboard has come", 0, closed) }
+        rule.runOnIdle { keyboard = true }
+        rule.runOnIdle { assertEquals(0, closed) }
+        rule.runOnIdle { keyboard = false }
+        rule.runOnIdle { assertEquals(1, closed) }
+        // With a text in it the field stays, until the text is cleared.
+        rule.runOnIdle { keyboard = true; empty = false }
+        rule.waitForIdle()
+        rule.runOnIdle { keyboard = false }
+        rule.runOnIdle { assertEquals(1, closed) }
+        rule.runOnIdle { empty = true }
+        rule.runOnIdle { assertEquals(2, closed) }
+    }
+
+    @Test
+    fun theDimmedAmountSaysWhyEachTime() {
+        show()
+        rule.onNode(hasScrollToNodeAction() and hasAnyDescendant(hasText("Date range"))).performScrollToNode(hasText("Amount"))
+        repeat(2) { rule.onNodeWithText("Amount").performClick() }
+        rule.runOnIdle { assertEquals(2, unavailable) }
     }
 
     @Test

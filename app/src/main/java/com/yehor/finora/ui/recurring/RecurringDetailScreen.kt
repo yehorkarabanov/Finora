@@ -71,6 +71,7 @@ import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.pageGap
+import com.yehor.finora.designsystem.theme.pageMargin
 import com.yehor.finora.domain.money.AmountSigns
 import com.yehor.finora.domain.money.shownAmount
 import com.yehor.finora.domain.recurring.GenerationIssue
@@ -129,7 +130,7 @@ fun RecurringDetailScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = shellBottomPadding + FinoraSpacing.lg),
+                .padding(start = pageMargin, end = pageMargin, top = FinoraSpacing.sm, bottom = shellBottomPadding + FinoraSpacing.lg),
             verticalArrangement = Arrangement.spacedBy(pageGap),
         ) {
             state.issue?.let { IssueBanner(schedule, it, state, viewModel) }

@@ -1,6 +1,5 @@
 package com.yehor.finora.ui.operations
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -13,8 +12,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,9 +35,8 @@ import com.yehor.finora.designsystem.component.sheet.DateRangeResult
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.RangeWheelsSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
-import com.yehor.finora.designsystem.motion.FinoraMotion
-import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.pageMargin
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.CurrencyRegistry
@@ -138,16 +134,14 @@ internal fun FilterBar(
     onOpenTags: () -> Unit,
     onOpenSection: (FilterSection) -> Unit,
     onClearAll: () -> Unit,
+    /** A tap on the dimmed amount pill: an amount range needs one currency in scope. */
+    onAmountUnavailable: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val filter = state.filter
     val accountUniverse = state.accounts.map { it.id }
     var showAccounts by rememberSaveable { mutableStateOf(false) }
-    // An amount range needs one currency in scope; a tap on the dimmed pill explains why.
-    var amountHint by rememberSaveable { mutableStateOf(false) }
     val amountEnabled = state.scopeCurrency != null
-    LaunchedEffect(amountEnabled) { if (amountEnabled) amountHint = false }
-    val reduceMotion = rememberReduceMotion()
     // The accounts pill arrives with the accounts, in front of «Тип операции». LazyRow keeps the
     // first visible key in place, which would leave the new pill off the left edge; bring it in.
     val rowState = rememberLazyListState()
@@ -159,10 +153,10 @@ internal fun FilterBar(
             rowState.scrollToItem(0)
         }
     }
-    Column(modifier) {
     LazyRow(
+        modifier,
         state = rowState,
-        contentPadding = PaddingValues(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.xs),
+        contentPadding = PaddingValues(horizontal = pageMargin, vertical = FinoraSpacing.xs),
         horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -227,7 +221,7 @@ internal fun FilterBar(
             FilterPill(
                 label = amountLabel(filter) ?: stringResource(R.string.filter_amount_short),
                 active = filter.amount != null,
-                onClick = { if (amountEnabled) onOpenSection(FilterSection.AMOUNT) else amountHint = true },
+                onClick = { if (amountEnabled) onOpenSection(FilterSection.AMOUNT) else onAmountUnavailable() },
                 onClear = { onFilterChange(filter.copy(amount = null)) },
                 enabled = amountEnabled,
                 disabledReason = stringResource(R.string.filter_amount_disabled_hint),
@@ -238,19 +232,6 @@ internal fun FilterBar(
                 FilterPill(label = stringResource(R.string.filter_clear_all), active = false, onClick = onClearAll)
             }
         }
-    }
-    AnimatedVisibility(
-        visible = amountHint && !amountEnabled,
-        enter = FinoraMotion.expandIn(reduceMotion),
-        exit = FinoraMotion.collapseOut(reduceMotion),
-    ) {
-        Text(
-            stringResource(R.string.filter_amount_disabled_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.xs),
-        )
-    }
     }
     if (showAccounts) {
         AccountsSheet(

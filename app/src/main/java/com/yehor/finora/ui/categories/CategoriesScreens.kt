@@ -91,6 +91,7 @@ import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.pageGap
+import com.yehor.finora.designsystem.theme.pageMargin
 import com.yehor.finora.designsystem.theme.widgets
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.category.CategoryNode
@@ -231,7 +232,7 @@ internal fun CategoriesContent(
                 .onPlaced { place.coordinates = it },
             state = listState,
             userScrollEnabled = !(inWidgets && groups.isEmpty()),
-            contentPadding = PaddingValues(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = shellBottomPadding + FinoraSpacing.lg),
+            contentPadding = PaddingValues(start = pageMargin, end = pageMargin, top = FinoraSpacing.sm, bottom = shellBottomPadding + FinoraSpacing.lg),
             verticalArrangement = Arrangement.spacedBy(pageGap),
         ) {
             item(key = "tabs") {

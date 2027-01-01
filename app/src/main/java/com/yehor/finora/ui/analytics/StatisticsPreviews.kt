@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.pageMargin
 import com.yehor.finora.domain.analytics.Cell
 import com.yehor.finora.domain.analytics.Measure
 import com.yehor.finora.domain.analytics.PeriodCalculator
@@ -96,7 +97,7 @@ private fun StatisticsPreview(dark: Boolean, state: PeriodState) {
     val total = cell(142_050L)
     PreviewTheme(dark) {
         Column(
-            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = FinoraSpacing.xl),
+            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = pageMargin),
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
         ) {
             StatsTopBar(onOptions = {})

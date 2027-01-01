@@ -79,7 +79,8 @@ class SplitSheetTest {
     private val eur = CurrencyRegistry.get("EUR")
     private val bill = Money(18_000, pln)
     private val euros = Money(6_000, eur)
-    private val latest = RateTable(mapOf(CurrencyPair(eur, pln) to RateQuote(BigDecimal("4.27"), LocalDate.of(2026, 12, 23), 0)))
+    // Of this year: a date of another one is written with its year.
+    private val latest = RateTable(mapOf(CurrencyPair(eur, pln) to RateQuote(BigDecimal("4.27"), LocalDate.of(LocalDate.now().year, 12, 23), 0)))
 
     private var result: Pair<SplitDraft?, List<NewDebt>>? = null
     private var dismissed = 0

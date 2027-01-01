@@ -62,6 +62,7 @@ import com.yehor.finora.designsystem.nothing.receipt.ReceiptPaper
 import com.yehor.finora.designsystem.nothing.receipt.ReceiptStack
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.pageMargin
 import com.yehor.finora.domain.capture.PaymentSuggestion
 import com.yehor.finora.domain.capture.RecordedAmount
 import com.yehor.finora.domain.operation.TransactionKind
@@ -136,7 +137,7 @@ private fun AnimatedVisibilityScope.PaymentStack(
             val gap = FinoraSpacing.sm
             val visible = maxHeight
             Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = visible).padding(horizontal = FinoraSpacing.xl, vertical = gap),
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = visible).padding(horizontal = pageMargin, vertical = gap),
                 verticalArrangement = Arrangement.Center,
             ) {
                 ReceiptStack(
@@ -188,7 +189,7 @@ private fun StackButtons(payment: PaymentSuggestion, onAdd: () -> Unit, onSkip: 
     EqualColumns(
         FinoraSpacing.sm,
         // The shell's bar is under them.
-        modifier.padding(bottom = shellBottomPadding).padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = FinoraSpacing.lg),
+        modifier.padding(bottom = shellBottomPadding).padding(start = pageMargin, end = pageMargin, top = FinoraSpacing.sm, bottom = FinoraSpacing.lg),
     ) {
         SecondaryButton(stringResource(R.string.payments_pass), onSkip, Modifier.semantics { contentDescription = skip })
         PrimaryButton(stringResource(R.string.payments_add), onAdd, Modifier.semantics { contentDescription = add })

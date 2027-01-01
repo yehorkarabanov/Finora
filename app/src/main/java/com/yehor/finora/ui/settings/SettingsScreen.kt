@@ -55,6 +55,7 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.LocalPreviewStyle
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.pageGap
+import com.yehor.finora.designsystem.theme.pageMargin
 import com.yehor.finora.designsystem.theme.widgets
 import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.domain.model.ThemeMode
@@ -130,8 +131,8 @@ internal fun SettingsContent(
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(
-                    start = FinoraSpacing.xl,
-                    end = FinoraSpacing.xl,
+                    start = pageMargin,
+                    end = pageMargin,
                     top = FinoraSpacing.sm,
                     bottom = shellBottomPadding + FinoraSpacing.lg
                 ),

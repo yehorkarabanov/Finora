@@ -52,6 +52,7 @@ import com.yehor.finora.designsystem.theme.AmountHeroStyle
 import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.pageMargin
 import com.yehor.finora.designsystem.theme.widgets
 import com.yehor.finora.domain.guide.GuideSection
 import com.yehor.finora.domain.guide.GuideTopic
@@ -88,7 +89,7 @@ internal fun GuideContent(
             Modifier
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, bottom = shellBottomPadding + FinoraSpacing.xxl),
+                .padding(start = pageMargin, end = pageMargin, bottom = shellBottomPadding + FinoraSpacing.xxl),
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xxl),
         ) {
             Greeting(finished = opened.containsAll(GuideTopic.shown))

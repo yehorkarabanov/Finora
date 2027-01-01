@@ -29,13 +29,14 @@ import com.yehor.finora.designsystem.component.widget.WidgetGap
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.formGap
+import com.yehor.finora.designsystem.theme.pageMargin
 
 // Shared building blocks of the full-screen edit forms (account, category, recurring): Obsidian top bar,
 // scrolling column of grouped cards and a pinned full-width mint CTA. Row styling reuses the editor's
 // ShelfRow / ShelfIcon / FinoraDivider so every form reads like the transaction editor.
 
 /**
- * Scaffold of an edit form: [TopBar], the scrolling [content] with `FinoraSpacing.xl` margins and [bottomBar]
+ * Scaffold of an edit form: [TopBar], the scrolling [content] with `pageMargin`s and [bottomBar]
  * (normally a [FormCtaBar], which owns the bottom insets). [actions] are the bar's round buttons. Form routes hide the
  * floating nav bar.
  */
@@ -70,7 +71,7 @@ internal fun FormScreen(
                 Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm),
+                    .padding(start = pageMargin, end = pageMargin, top = FinoraSpacing.sm),
             ) { topBar() }
         },
         bottomBar = bottomBar,
@@ -97,7 +98,7 @@ private fun FormScaffold(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(scroll)
-                .padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = FinoraSpacing.lg),
+                .padding(start = pageMargin, end = pageMargin, top = FinoraSpacing.sm, bottom = FinoraSpacing.lg),
             verticalArrangement = Arrangement.spacedBy(formGap),
             content = content,
         )
@@ -118,7 +119,7 @@ internal fun FormCtaBar(
         modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = FinoraSpacing.lg),
+            .padding(start = pageMargin, end = pageMargin, top = FinoraSpacing.sm, bottom = FinoraSpacing.lg),
         verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
     ) {
         if (error != null) {

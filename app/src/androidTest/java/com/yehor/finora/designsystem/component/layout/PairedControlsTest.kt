@@ -10,17 +10,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
@@ -103,6 +106,32 @@ class PairedControlsTest {
             assertTrue("$bounds", bounds.right - bounds.left >= 47.5.dp)
             assertTrue("$bounds beside ${name.getUnclippedBoundsInRoot()}", bounds.left >= name.getUnclippedBoundsInRoot().right)
         }
+    }
+
+    /** Under a finger the name alone moves: the calendar before it stays, as it does with the arrows. */
+    @Test
+    fun aSwipeMovesOnlyTheNameOfThePeriod() {
+        val october = LocalDate.of(2026, 10, 1)
+        rule.setContent {
+            Framed(StyleId.NOTHING, 1f) {
+                StatsPeriodBlock(
+                    PeriodState(), ResolvedPeriod(PeriodState().toPeriod(october), october, october.plusDays(30), 0, 1), october.plusDays(20),
+                    canShiftForward = false, onSelect = {}, onShift = {}, onOpenPicker = {},
+                )
+            }
+        }
+        val pill = rule.onNode(hasText("October", substring = true) and hasClickAction())
+        val name = rule.onNode(hasText("October", substring = true) and !hasClickAction(), useUnmergedTree = true)
+        val pillAt = pill.getUnclippedBoundsInRoot()
+        val nameAt = name.getUnclippedBoundsInRoot()
+        pill.performTouchInput {
+            down(center)
+            repeat(5) { moveBy(Offset(20.dp.toPx(), 0f)) }
+        }
+        rule.waitForIdle()
+        assertEquals(pillAt, pill.getUnclippedBoundsInRoot())
+        assertTrue("$nameAt to ${name.getUnclippedBoundsInRoot()}", name.getUnclippedBoundsInRoot().left > nameAt.left + 40.dp)
+        pill.performTouchInput { cancel() }
     }
 
     private var compactFirst: Boolean? = null

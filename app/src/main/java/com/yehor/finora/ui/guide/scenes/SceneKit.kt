@@ -57,6 +57,7 @@ import com.yehor.finora.designsystem.component.navigation.SpeedDialItem
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.component.navigation.barRoom
 import com.yehor.finora.designsystem.component.navigation.rememberBarState
+import com.yehor.finora.designsystem.component.navigation.endsAtBar
 import com.yehor.finora.designsystem.component.navigation.underBar
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.FinoraMotion
@@ -66,6 +67,7 @@ import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.pageGap
+import com.yehor.finora.designsystem.theme.pageMargin
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.ui.guide.stage.GuideScene
@@ -151,7 +153,7 @@ internal fun GuideScene.TabScreen(
     OwnBlurScope {
         Box(Modifier.fillMaxSize()) {
             Column(
-                Modifier.fillMaxSize().blurSource().underBar(bar).padding(horizontal = FinoraSpacing.xl),
+                Modifier.fillMaxSize().blurSource().underBar(bar).endsAtBar().padding(horizontal = pageMargin),
                 verticalArrangement = Arrangement.spacedBy(pageGap),
             ) {
                 Row(Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
@@ -177,7 +179,7 @@ internal fun GuideScene.TabScreen(
                 AddFab(FabMode.EXTENDED, dialOpen, {}, fab, dial, Modifier.underStatusBar(), bar = bar)
                 StandIn(
                     FAB_ANCHOR,
-                    Modifier.align(Alignment.BottomEnd).padding(end = FinoraSpacing.xl, bottom = MaterialTheme.barRoom.buttonBottom).size(MaterialTheme.barRoom.buttonHeight),
+                    Modifier.align(Alignment.BottomEnd).padding(end = pageMargin, bottom = MaterialTheme.barRoom.buttonBottom).size(MaterialTheme.barRoom.buttonHeight),
                 )
             }
         }
@@ -227,7 +229,7 @@ internal fun SubScreen(title: String, actions: @Composable RowScope.() -> Unit =
     Column(Modifier.fillMaxSize().pageBackground()) {
         TopBar(title, onBack = {}, actions = actions)
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.lg),
+            Modifier.fillMaxWidth().padding(horizontal = pageMargin, vertical = FinoraSpacing.lg),
             verticalArrangement = Arrangement.spacedBy(pageGap),
             content = content,
         )
