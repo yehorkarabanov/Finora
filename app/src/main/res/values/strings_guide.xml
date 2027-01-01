@@ -243,7 +243,7 @@
     <string name="guide_currencies_1_title">Each account has its own</string>
     <string name="guide_currencies_1_text">You choose it once, when you add the account. Its amounts are always exact, never converted.</string>
     <string name="guide_currencies_2_title">The ≈ sign</string>
-    <string name="guide_currencies_2_text">It marks a sum of different currencies. I use today\'s rate, so the total is approximate. To see cents instead, choose “.00” in Settings.</string>
+    <string name="guide_currencies_2_text">It marks a sum of different currencies: approximate, at today\'s rate. Settings can show cents instead.</string>
     <string name="guide_currencies_3_title">The currency of totals</string>
     <string name="guide_currencies_3_text">Change it in Settings, under “%1$s”. Accounts and entries stay as they are.</string>
 
