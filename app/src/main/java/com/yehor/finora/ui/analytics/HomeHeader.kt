@@ -74,7 +74,7 @@ internal fun HomeTopBar(modifier: Modifier = Modifier) {
         .bleed(TopBarBleed)
         .fillMaxWidth()
         .padding(top = FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f).padding(start = FinoraSpacing.sm)) { Wordmark() }
+        Box(Modifier.weight(1f).padding(start = TopBarBleed)) { Wordmark() }
         RoundIconButton(AppIcons.NavMore, stringResource(R.string.nav_more), LocalOpenMore.current)
     }
 }

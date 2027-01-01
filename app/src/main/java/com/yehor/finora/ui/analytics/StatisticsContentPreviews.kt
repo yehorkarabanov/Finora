@@ -13,6 +13,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.pageMargin
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.analytics.AccountPeriodRow
@@ -172,7 +173,7 @@ private object Sample {
 @Composable
 private fun ContentPreview(dark: Boolean, content: @Composable () -> Unit) = PreviewTheme(dark) {
     Column(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = FinoraSpacing.xl),
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = pageMargin),
         verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
     ) { content() }
 }

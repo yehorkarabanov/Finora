@@ -34,6 +34,7 @@ import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.pageGap
+import com.yehor.finora.designsystem.theme.pageMargin
 import com.yehor.finora.domain.account.balances
 import com.yehor.finora.domain.event.Event
 import com.yehor.finora.domain.event.MyPurchase
@@ -107,7 +108,7 @@ internal fun EventsContent(state: EventsUiState?, onBack: () -> Unit, onAdd: () 
             Modifier.fillMaxSize().padding(padding),
             state = listState,
             contentPadding = PaddingValues(
-                start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm,
+                start = pageMargin, end = pageMargin, top = FinoraSpacing.sm,
                 bottom = shellBottomPadding + FinoraSpacing.sm + ShellFabClearance,
             ),
             verticalArrangement = Arrangement.spacedBy(pageGap),

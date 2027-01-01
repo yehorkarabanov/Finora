@@ -41,6 +41,7 @@ import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.pageMargin
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.CurrencyRegistry
@@ -162,7 +163,7 @@ internal fun FilterBar(
     Column(modifier) {
     LazyRow(
         state = rowState,
-        contentPadding = PaddingValues(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.xs),
+        contentPadding = PaddingValues(horizontal = pageMargin, vertical = FinoraSpacing.xs),
         horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {

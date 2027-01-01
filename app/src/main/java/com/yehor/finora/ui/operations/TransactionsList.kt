@@ -46,6 +46,7 @@ import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.pageMargin
 import com.yehor.finora.designsystem.theme.widgets
 import com.yehor.finora.domain.money.AmountSigns
 import com.yehor.finora.domain.money.Currency
@@ -145,11 +146,11 @@ internal fun TransactionsList(
             if (inWidgets) {
                 // Always there, if only empty: the list keeps its first item in place, and totals that come later would be above it.
                 item(key = "summary", contentType = "summary") {
-                    SummaryWidget(state, month, listItemMotion(reduceMotion).padding(horizontal = FinoraSpacing.xl).blurSource())
+                    SummaryWidget(state, month, listItemMotion(reduceMotion).padding(horizontal = pageMargin).blurSource())
                 }
             } else if (state.filter.isActive && state.summary.isNotEmpty()) {
                 item(key = "summary", contentType = "summary") {
-                    SummaryCard(state, listItemMotion(reduceMotion).padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.sm).blurSource())
+                    SummaryCard(state, listItemMotion(reduceMotion).padding(horizontal = pageMargin, vertical = FinoraSpacing.sm).blurSource())
                 }
             }
             sections.forEach { section ->
@@ -184,7 +185,7 @@ internal fun TransactionsList(
                         // a paged placeholder that loads gets a new key without being a new row.
                         modifier = listItemMotion(reduceMotion, fadeIn = false)
                             .fillMaxWidth()
-                            .padding(horizontal = FinoraSpacing.xl)
+                            .padding(horizontal = pageMargin)
                             .padding(top = if (i == 0 && section.group == null) (if (inWidgets) WidgetGap else FinoraSpacing.sm) else 0.dp),
                     ) {
                         TransactionRow(item = entry.item, onClick = { onOpenTransaction(entry.item) }, accountIds = accountIds, showShares = true, brief = inWidgets)

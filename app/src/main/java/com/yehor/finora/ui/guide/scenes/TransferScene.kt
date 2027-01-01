@@ -13,6 +13,7 @@ import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.pageMargin
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.guide.GuideTopic
@@ -231,7 +232,7 @@ private fun GuideScene.ReceivedStage(from: Account, to: Account, sent: String, r
             RECEIVED_NEXT,
             Modifier
                 .align(Alignment.BottomCenter)
-                .padding(horizontal = FinoraSpacing.xl)
+                .padding(horizontal = pageMargin)
                 .padding(bottom = FinoraSpacing.lg)
                 .fillMaxWidth()
                 .height(FinoraSize.button),

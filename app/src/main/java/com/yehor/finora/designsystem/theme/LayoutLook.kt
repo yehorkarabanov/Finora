@@ -31,6 +31,12 @@ internal fun hasDots(): Boolean = LocalFinoraStyle.current.charts == ChartLook.D
 @ReadOnlyComposable
 internal fun hasReceipt(): Boolean = LocalFinoraStyle.current.details == DetailsLook.Receipt
 
+/** From the edge of the screen to what is on a page: 16dp where it is widgets, as the tab bar there, else 20. A sheet has its own. */
+val pageMargin: Dp
+    @Composable
+    @ReadOnlyComposable
+    get() = if (MaterialTheme.widgets) FinoraSpacing.lg else FinoraSpacing.xl
+
 /** Between the cards and the sections of a page or a sheet: 12dp where they are widgets, else 16. */
 val pageGap: Dp
     @Composable

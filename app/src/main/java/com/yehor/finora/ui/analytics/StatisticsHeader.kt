@@ -142,7 +142,7 @@ internal fun StatsTopBar(onOptions: (() -> Unit)?, modifier: Modifier = Modifier
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
                 .weight(1f)
-                .padding(start = FinoraSpacing.sm)
+                .padding(start = if (onBack == null) TopBarBleed else FinoraSpacing.sm)
                 .semantics { heading() },
         )
         // Without options an empty box keeps the row as tall as with the button, so tabs do not shift.

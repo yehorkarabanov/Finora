@@ -58,6 +58,7 @@ import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.emphasis
 import com.yehor.finora.designsystem.theme.nothing.CapsuleBar
 import com.yehor.finora.designsystem.theme.onAccent
+import com.yehor.finora.designsystem.theme.pageMargin
 import kotlinx.coroutines.delay
 
 data class SpeedDialItem(val label: String, val icon: ImageVector, val onClick: () -> Unit)
@@ -116,7 +117,7 @@ fun AddFab(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .navigationBarsPadding()
-                .padding(end = FinoraSpacing.xl, bottom = room.buttonBottom)
+                .padding(end = pageMargin, bottom = room.buttonBottom)
                 .followsBar(bar),
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md),

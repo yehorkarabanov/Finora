@@ -56,6 +56,7 @@ import com.yehor.finora.designsystem.gesture.horizontalSwipe
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.pageMargin
 import com.yehor.finora.ui.guide.stage.GuideAction
 import com.yehor.finora.ui.guide.stage.GuideChapter
 import com.yehor.finora.ui.guide.stage.GuideStage
@@ -138,7 +139,7 @@ internal fun GuidePlayer(
         }
         val header: @Composable () -> Unit = {
             Row(
-                Modifier.padding(start = FinoraSpacing.xl, end = FinoraSpacing.md, top = FinoraSpacing.sm),
+                Modifier.padding(start = pageMargin, end = FinoraSpacing.md, top = FinoraSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
             ) {
@@ -160,7 +161,7 @@ internal fun GuidePlayer(
                 Row(Modifier.fillMaxSize()) {
                     stage(Modifier.weight(1f).fillMaxHeight(), false)
                     Column(
-                        Modifier.weight(1f).fillMaxHeight().padding(end = FinoraSpacing.xl, bottom = FinoraSpacing.lg),
+                        Modifier.weight(1f).fillMaxHeight().padding(end = pageMargin, bottom = FinoraSpacing.lg),
                         verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg, Alignment.Bottom),
                     ) {
                         Box(Modifier.weight(1f, fill = false)) { words(this@BoxWithConstraints.maxHeight, false) }
@@ -174,7 +175,7 @@ internal fun GuidePlayer(
                 header()
                 stage(Modifier.weight(1f).fillMaxWidth(), true)
                 Column(
-                    Modifier.padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, bottom = FinoraSpacing.lg),
+                    Modifier.padding(start = pageMargin, end = pageMargin, bottom = FinoraSpacing.lg),
                     verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
                 ) {
                     words(wordsMax, true)
@@ -214,8 +215,8 @@ private fun Stage(
                 description = null,
                 Modifier
                     .align(if (phoneAtEnd) Alignment.CenterEnd else Alignment.Center)
-                    .padding(end = if (phoneAtEnd) FinoraSpacing.xl else 0.dp)
-                    .width(minOf(phoneFrameWidth(maxHeight), maxWidth - FinoraSpacing.xl * 2))
+                    .padding(end = if (phoneAtEnd) pageMargin else 0.dp)
+                    .width(minOf(phoneFrameWidth(maxHeight), maxWidth - pageMargin * 2))
                     .fillMaxHeight(),
             )
         }

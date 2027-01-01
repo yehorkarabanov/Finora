@@ -26,6 +26,7 @@ import com.yehor.finora.designsystem.component.widget.WidgetGap
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.hasReceipt
+import com.yehor.finora.designsystem.theme.pageMargin
 import com.yehor.finora.designsystem.theme.widgets
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.PickableAccount
@@ -176,7 +177,7 @@ private fun GuideScene.ScheduleForm(due: LocalDate) {
     val callbacks = remember { RecurringEditCallbacks() }
     val cta = RecurringCtaLogic.cta(state)
     Column(Modifier.fillMaxSize().pageBackground()) {
-        Box(Modifier.padding(horizontal = FinoraSpacing.xl).padding(top = FinoraSpacing.sm, bottom = FinoraSpacing.xs)) {
+        Box(Modifier.padding(horizontal = pageMargin).padding(top = FinoraSpacing.sm, bottom = FinoraSpacing.xs)) {
             EditorHeaderRow(
                 tabs = listOf(R.string.transaction_kind_expense, R.string.transaction_kind_income).map { stringResource(it) },
                 selected = 0,
@@ -189,7 +190,7 @@ private fun GuideScene.ScheduleForm(due: LocalDate) {
         val receipt = hasReceipt()
         if (receipt) {
             ReceiptStages(state, callbacks, filled, accounts, Modifier.weight(1f))
-        } else ScenePage(FIELDS.takeIf { filled }, Modifier.weight(1f).padding(horizontal = FinoraSpacing.xl), spacing = FinoraSpacing.sm) {
+        } else ScenePage(FIELDS.takeIf { filled }, Modifier.weight(1f).padding(horizontal = pageMargin), spacing = FinoraSpacing.sm) {
             FormAmount(amount, accounts)
             GroupedCard(Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm).anchor(FIELDS)) {
                 NameRow(state, {})
@@ -217,7 +218,7 @@ private fun GuideScene.ScheduleForm(due: LocalDate) {
 /** The form in two steps: the keypad, and the receipt once the amount is typed. */
 @Composable
 private fun GuideScene.ReceiptStages(state: RecurringEditUiState, callbacks: RecurringEditCallbacks, filled: Boolean, accounts: SampleAccounts, modifier: Modifier) {
-    ScenePage(null, modifier.padding(horizontal = FinoraSpacing.xl)) {
+    ScenePage(null, modifier.padding(horizontal = pageMargin)) {
         if (filled) {
             Column { RecurringReceipt(state, callbacks, LocalDate.now(), {}, {}, {}) }
         } else {

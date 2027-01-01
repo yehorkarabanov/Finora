@@ -48,6 +48,7 @@ import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.pageGap
+import com.yehor.finora.designsystem.theme.pageMargin
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.event.Event
 import com.yehor.finora.domain.event.EventParty
@@ -229,7 +230,7 @@ private fun GuideScene.EventScreen(
                 .fillMaxWidth()
                 .weight(1f)
                 .verticalScroll(scroll)
-                .padding(horizontal = FinoraSpacing.xl)
+                .padding(horizontal = pageMargin)
                 .padding(top = FinoraSpacing.sm, bottom = bottomRoom),
             verticalArrangement = Arrangement.spacedBy(pageGap),
             content = content,
@@ -321,7 +322,7 @@ private fun GuideScene.AddPurchase(open: Boolean) {
     )
     AddFab(FabMode.EXTENDED, open, {}, stringResource(R.string.event_purchase_new), dial, Modifier.underStatusBar())
     // The button itself and the middle row.
-    Box(Modifier.fillMaxSize().padding(end = FinoraSpacing.xl, bottom = Dimens.Navigation.AddFabBottom), Alignment.BottomEnd) {
+    Box(Modifier.fillMaxSize().padding(end = pageMargin, bottom = Dimens.Navigation.AddFabBottom), Alignment.BottomEnd) {
         StandIn(EVENT_FAB_ANCHOR, Modifier.size(Dimens.Navigation.AddFabHeight))
         StandIn(EVENT_THEIRS_ANCHOR, Modifier.padding(bottom = Dimens.Guide.MiddleDialRow).size(FinoraSize.touch))
     }

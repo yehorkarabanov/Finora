@@ -52,6 +52,7 @@ import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.pageMargin
 import com.yehor.finora.designsystem.theme.widgets
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
@@ -331,7 +332,7 @@ internal fun TransactionsContent(
                 onQueryChange = onSearchInput,
                 placeholder = stringResource(R.string.transactions_search_hint),
                 modifier = Modifier
-                    .padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.xs)
+                    .padding(horizontal = pageMargin, vertical = FinoraSpacing.xs)
                     .focusRequester(searchFocus),
             )
         }
@@ -369,7 +370,7 @@ private fun TitleRow(
 ) {
     Row(
         // With a back button the row starts like TopBar: 12dp, then the button's own hit area.
-        Modifier.padding(start = if (onBack != null) FinoraSpacing.md else FinoraSpacing.xl, end = FinoraSpacing.md, top = FinoraSpacing.sm),
+        Modifier.padding(start = if (onBack != null) FinoraSpacing.md else pageMargin, end = FinoraSpacing.md, top = FinoraSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) {

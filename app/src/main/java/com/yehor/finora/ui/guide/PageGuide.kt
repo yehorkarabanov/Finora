@@ -26,6 +26,7 @@ import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.pageMargin
 import com.yehor.finora.domain.guide.GuideTopic
 import com.yehor.finora.ui.navigation.FinoraRoute
 import com.yehor.finora.ui.navigation.GuideChapterRoute
@@ -35,7 +36,9 @@ import kotlinx.coroutines.delay
 internal const val NOTICED_AFTER_MS = 2_000L
 
 /** The gaps around the card under a title that does not scroll. */
-private val UnderTitle = PaddingValues(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = FinoraSpacing.xs)
+private val UnderTitle: PaddingValues
+    @Composable
+    get() = PaddingValues(start = pageMargin, end = pageMargin, top = FinoraSpacing.sm, bottom = FinoraSpacing.xs)
 
 private val LocalPageGuide = compositionLocalOf<@Composable (PaddingValues) -> Unit> { {} }
 
