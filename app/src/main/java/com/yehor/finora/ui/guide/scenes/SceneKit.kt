@@ -57,6 +57,7 @@ import com.yehor.finora.designsystem.component.navigation.SpeedDialItem
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.component.navigation.barRoom
 import com.yehor.finora.designsystem.component.navigation.rememberBarState
+import com.yehor.finora.designsystem.component.navigation.endsAtBar
 import com.yehor.finora.designsystem.component.navigation.underBar
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.FinoraMotion
@@ -152,7 +153,7 @@ internal fun GuideScene.TabScreen(
     OwnBlurScope {
         Box(Modifier.fillMaxSize()) {
             Column(
-                Modifier.fillMaxSize().blurSource().underBar(bar).padding(horizontal = pageMargin),
+                Modifier.fillMaxSize().blurSource().underBar(bar).endsAtBar().padding(horizontal = pageMargin),
                 verticalArrangement = Arrangement.spacedBy(pageGap),
             ) {
                 Row(Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {

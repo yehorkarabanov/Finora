@@ -1,6 +1,11 @@
 package com.yehor.finora.ui.navigation
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.captureToImage
+import com.yehor.finora.designsystem.component.navigation.endsAtBar
 import org.junit.Assert.assertNull
 import com.yehor.finora.designsystem.nothing.bar.BAR_ROW_TAG
 import com.yehor.finora.designsystem.component.navigation.BarAction
@@ -116,6 +121,33 @@ class CapsuleNavBarTest {
         names().assertCountEquals(0)
         tab("Счета").performClick()
         tab("Счета").assertIsSelected()
+    }
+
+    @Test
+    fun nothingOfThePageIsSeenUnderTheBar() {
+        rule.setContent {
+            PreviewTheme(dark = false, StyleId.NOTHING) {
+                bar = rememberBarState()
+                Box(Modifier.requiredSize(320.dp, 400.dp).background(Color.Blue).testTag("screen")) {
+                    Box(Modifier.fillMaxSize().endsAtBar().background(Color.Red))
+                    FinoraNavBar(en, selected, { selected = it }, Modifier.align(Alignment.BottomCenter).testTag("bar"), state = bar)
+                }
+            }
+        }
+        val map = rule.onNodeWithTag("screen").captureToImage().toPixelMap()
+        val screen = rule.onNodeWithTag("screen").fetchSemanticsNode().boundsInRoot
+        // The capsule goes on 4dp under its tabs; the node of the bar has the room under it too.
+        val tab = tab("Home").fetchSemanticsNode().boundsInRoot
+        val end = (tab.bottom - screen.top + with(rule.density) { 4.dp.toPx() }).toInt()
+        val middle = (tab.center.y - screen.top).toInt()
+        // The light of the bar lies over both colours.
+        fun red(x: Int, y: Int) = map[x, y].red > 0.5f
+        for (x in listOf(1, map.width / 2, map.width - 2)) {
+            assertFalse("under the bar, at $x", red(x, end + 2))
+            assertFalse("at the edge of the screen, at $x", red(x, map.height - 1))
+        }
+        assertTrue("beside the upper half of the bar", red(1, middle - 4))
+        assertFalse("beside its lower corner", red(1, end - 2))
     }
 
     @Test

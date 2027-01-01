@@ -16,6 +16,9 @@ Approved on 1 January 2027. Issues #164, #169, #170, #171, #173, #174 and #184. 
 | #169 | The note about the amount filter stays | It is a snackbar |
 | #184 | Restoring a file replaces the theme and the style | Those chosen on this phone stay; what was not chosen comes from the file |
 
+**Added on review.** In the same way the page ends at the lower edge of the capsule (`endsAtBar`): nothing is seen between the bar
+and the edge of the screen.
+
 **Not wanted.** The Finora look does not change, but for #169, #170's rule (its search is always there) and #184. Sheets keep their
 20dp.
 

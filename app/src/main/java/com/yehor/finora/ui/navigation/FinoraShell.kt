@@ -48,6 +48,7 @@ import com.yehor.finora.designsystem.component.navigation.BarState
 import com.yehor.finora.designsystem.component.navigation.barRoom
 import com.yehor.finora.designsystem.component.navigation.leavesHeldBar
 import com.yehor.finora.designsystem.component.navigation.rememberBarState
+import com.yehor.finora.designsystem.component.navigation.endsAtBar
 import com.yehor.finora.designsystem.component.navigation.underBar
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.Dimens
@@ -165,7 +166,7 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
                             hasNext = navigator.currentTab.neighbour(SwipeDirection.NEXT) != null,
                         )
                     CompositionLocalProvider(LocalShellBottomPadding provides shellBottom) {
-                        FinoraNavDisplay(navigator, entries, Modifier.blurSource().underBar(bar).then(contentModifier))
+                        FinoraNavDisplay(navigator, entries, Modifier.blurSource().underBar(bar).then(if (showBottomBar) Modifier.endsAtBar() else Modifier).then(contentModifier))
                     }
 
                     if (showBottomBar) {

@@ -7,8 +7,14 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -17,6 +23,7 @@ import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.nothing.bar.BarFold
 import com.yehor.finora.designsystem.nothing.bar.rememberBarFold
 import com.yehor.finora.designsystem.theme.BarLook
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 import com.yehor.finora.designsystem.theme.nothing.CapsuleBar
 
@@ -56,6 +63,26 @@ fun Modifier.underBar(bar: BarState): Modifier {
             val blur = CapsuleBar.HeldBlur.toPx() * part
             renderEffect = if (blur > 0.5f) BlurEffect(blur, blur, TileMode.Clamp) else null
         }
+}
+
+/**
+ * Ends the page where a capsule ends, with the corners of the capsule, so that no content is seen between the bar and the edge of
+ * the screen. Only while the bar is there. A pill has nothing of this: content goes on under it.
+ */
+@Composable
+fun Modifier.endsAtBar(): Modifier {
+    if (LocalFinoraStyle.current.bar !is BarLook.Capsule) return this
+    val under = systemBar() + barGap()
+    return drawWithCache {
+        val side = FinoraSpacing.lg.toPx()
+        val corner = CapsuleBar.Height.toPx() / 2
+        val end = size.height - under.toPx()
+        val seen = Path().apply {
+            addRect(Rect(0f, 0f, size.width, end - corner))
+            addRoundRect(RoundRect(side, end - corner * 2, size.width - side, end, CornerRadius(corner)))
+        }
+        onDrawWithContent { clipPath(seen) { this@onDrawWithContent.drawContent() } }
+    }
 }
 
 /** Something that stands on the bar and leaves while a tab is held. */
