@@ -24,7 +24,7 @@ import java.time.ZoneOffset
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Kinds of Home for pictures and tests. FULL has everything, YEAR shows months, MANY a hundred thousand, NO_RATE an amount without a rate. */
-internal enum class HomeSample { POSITIVE, NEGATIVE, EMPTY, NO_ACCOUNTS, FULL, YEAR, MANY, NO_RATE }
+internal enum class HomeSample { POSITIVE, NEGATIVE, EMPTY, NO_ACCOUNTS, FULL, YEAR, MANY, NO_RATE, CONVERTED }
 
 @Preview(showBackground = true, heightDp = 1200)
 @Composable
@@ -33,6 +33,14 @@ internal fun HomePositivePreview() = HomePreview(dark = false, HomeSample.POSITI
 @Preview(showBackground = true, heightDp = 1200, backgroundColor = 0xFF121314)
 @Composable
 private fun HomePositiveDarkPreview() = HomePreview(dark = true, HomeSample.POSITIVE)
+
+@Preview(showBackground = true, heightDp = 1200)
+@Composable
+private fun HomeConvertedPreview() = HomePreview(dark = false, HomeSample.CONVERTED)
+
+@Preview(showBackground = true, heightDp = 1200, backgroundColor = 0xFF121314)
+@Composable
+private fun HomeConvertedDarkPreview() = HomePreview(dark = true, HomeSample.CONVERTED)
 
 @Preview(showBackground = true, heightDp = 1200)
 @Composable
@@ -109,7 +117,8 @@ private fun HomePreview(dark: Boolean, sample: HomeSample, scrolled: Boolean = f
 internal fun sampleHome(sample: HomeSample): Pair<DashboardUiState, HomeFigures> {
     val pln = CurrencyRegistry.get(if (sample == HomeSample.MANY) "UAH" else "PLN")
     val rateless = setOf(CurrencyRegistry.get("USD")).takeIf { sample == HomeSample.NO_RATE }.orEmpty()
-    fun cell(minor: Long) = Cell(Estimate(minor, pln, EstimateBasis.NATIVE).takeIf { rateless.isEmpty() }, 3, rateless, false, null)
+    val basis = EstimateBasis(usesConversion = sample == HomeSample.CONVERTED, hasOutdatedRate = false)
+    fun cell(minor: Long) = Cell(Estimate(minor, pln, basis).takeIf { rateless.isEmpty() }, 3, rateless, false, null)
     fun account(id: Long, name: String) = Account(id, name, pln, AccountType.BANK, "wallet", null, null, AccountStatus.ACTIVE, 0)
     val today = LocalDate.of(2026, 11, 10)
     val period = HomePeriod.current(if (sample == HomeSample.YEAR) HomeMode.MONTHS else HomeMode.DAYS, today)
@@ -117,7 +126,7 @@ internal fun sampleHome(sample: HomeSample): Pair<DashboardUiState, HomeFigures>
     val (income, expense) = when (sample) {
         HomeSample.POSITIVE -> List(buckets.size) { if (it == 4) 520_000L else 0L } to List(buckets.size) { if (it % 2 == 0) 31_000L else 9_000L }
         HomeSample.NEGATIVE -> List(buckets.size) { 0L } to List(buckets.size) { 12_000L + it * 1_500L }
-        HomeSample.FULL, HomeSample.NO_RATE, HomeSample.YEAR ->
+        HomeSample.FULL, HomeSample.NO_RATE, HomeSample.YEAR, HomeSample.CONVERTED ->
             List(buckets.size) { if (it == 5) 19_467L else 0L } to List(buckets.size) { if (it % 4 == 3) 0L else (it * 37L % 11 + 1) * 5_400 }
         HomeSample.MANY -> List(buckets.size) { 0L } to List(buckets.size) { 1_234_567L + it * 10_000 }
         HomeSample.EMPTY, HomeSample.NO_ACCOUNTS -> List(buckets.size) { 0L } to List(buckets.size) { 0L }
@@ -132,7 +141,7 @@ internal fun sampleHome(sample: HomeSample): Pair<DashboardUiState, HomeFigures>
         net = cell(incomeTotal - expenseTotal),
         income = cell(incomeTotal),
         expense = cell(expenseTotal),
-        currencyApprox = false,
+        currencyApprox = sample == HomeSample.CONVERTED,
     )
     val spent = buckets.indices.map { if (it > last || rateless.isNotEmpty()) null else expense[it] }
     fun category(id: Long, name: String, color: Long, percent: Int) =
@@ -149,7 +158,7 @@ internal fun sampleHome(sample: HomeSample): Pair<DashboardUiState, HomeFigures>
         top = if (expenseTotal == 0L || rateless.isNotEmpty()) emptyList() else {
             listOf(category(1, "Food", 0xFFEA6A0C, 38), category(2, "Housing", 0xFF6D4C41, 23), category(3, "Shopping", 0xFFDB2777, 13))
         },
-        approx = false,
+        approx = sample == HomeSample.CONVERTED,
     )
     val accounts = if (sample == HomeSample.NO_ACCOUNTS) emptyList() else listOf(account(1, "Santander"), account(2, "Cash"))
     val upcoming = if (sample != HomeSample.FULL) UpcomingState() else {

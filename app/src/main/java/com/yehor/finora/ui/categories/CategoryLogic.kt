@@ -43,6 +43,11 @@ object CategoryFormLogic {
 
 object CategoryListLogic {
 
+    /** What [query] finds among the categories of [type], on every level, each with its own level and nothing to open. */
+    fun found(tree: CategoryTree, type: CategoryType, query: String): List<PickerRow> =
+        CategoryPickerModel.rows(tree, type, PickerMode.Assign(), expanded = emptySet(), query)
+            .map { it.copy(level = tree.depthOf(it.category.id) - 1, hasChildren = false) }
+
     /** Splits the flat visible rows into one group per top-level category with its visible subtree. */
     fun groups(rows: List<PickerRow>): List<List<PickerRow>> {
         val out = ArrayList<MutableList<PickerRow>>()

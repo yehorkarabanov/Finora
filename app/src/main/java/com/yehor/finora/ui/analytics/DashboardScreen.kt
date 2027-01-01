@@ -159,11 +159,13 @@ internal fun DashboardContent(
             ) {
                 item(key = "top") { HomeTopBar() }
                 notices.warning?.let { item(key = "warning") { Box(listItemMotion(reduceMotion)) { it() } } }
-                val onOpenPeriod = { periodFilter(state)?.let { actions.onOpenTransactions(it) } ?: Unit }
+                fun openPeriod(type: OperationType? = null, category: Long? = null) {
+                    periodFilter(state, type, category)?.let { actions.onOpenTransactions(it) }
+                }
                 if (inWidgets) {
                     homeWidgets(
                         state, shownFigures, period, today, widgetsState, guide, notices.payments, reduceMotion,
-                        actions, chartFor, onMode, onShow, onRange, onAccountsChange, onOpenPeriod,
+                        actions, chartFor, onMode, onShow, onRange, onAccountsChange, onOpen = ::openPeriod,
                     )
                 } else {
                     item(key = "period") {
@@ -181,7 +183,7 @@ internal fun DashboardContent(
                         )
                     }
                     item(key = "hero") {
-                        HomeHero(period, today, state.chart, onOpenPeriod)
+                        HomeHero(period, today, state.chart, onOpenTransactions = { openPeriod() })
                     }
                     item(key = "chart") { ChartWithNote(state, period, today, chartFor, onShow) }
                     item(key = "quick") { QuickActions(state.canTransfer, actions, Modifier.padding(vertical = FinoraSpacing.xs)) }
@@ -248,11 +250,12 @@ internal fun HomeConversionNote(state: DashboardUiState, inset: Dp = FinoraSpaci
     }
 }
 
-/** The income and expense of Home's period for the accounts shown. */
-private fun periodFilter(state: DashboardUiState): TransactionFilter? {
+/** The income and expense of Home's period for the accounts shown, or only those of a [type] and a [category]. */
+private fun periodFilter(state: DashboardUiState, type: OperationType? = null, category: Long? = null): TransactionFilter? {
     val buckets = state.chart?.buckets?.takeIf { it.isNotEmpty() } ?: return null
     return TransactionFilter(
-        types = setOf(OperationType.INCOME, OperationType.EXPENSE),
+        types = if (type != null) setOf(type) else setOf(OperationType.INCOME, OperationType.EXPENSE),
+        categoryIds = setOfNotNull(category),
         from = buckets.first().from,
         toExclusive = buckets.last().toExclusive,
         accountIds = state.accountFilterIds,

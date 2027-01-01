@@ -67,7 +67,7 @@ import java.time.format.DateTimeFormatter
 
 /** "+12.00 zł", "−5.00 zł". The sign is explicit for any non-zero value. */
 fun signedText(estimate: Estimate, converted: Boolean = false): String =
-    shownAmount(estimate.amountMinor, estimate.currency, AmountSigns.LongMinus, converted = converted)
+    shownAmount(estimate.amountMinor, estimate.currency, AmountSigns.LongMinus, converted = converted || estimate.basis.usesConversion)
 
 /** The amount of a cell, "Unavailable" when it cannot be shown (R5, R13), "—" when there is nothing. */
 @Composable

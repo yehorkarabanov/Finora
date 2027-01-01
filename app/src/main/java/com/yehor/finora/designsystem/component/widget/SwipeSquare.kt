@@ -99,13 +99,21 @@ class SquareState(page: Int = 0) {
 fun rememberSquareState(): SquareState = rememberSaveable(saver = SquareState.Saver) { SquareState() }
 
 /**
- * A square card with [pages]; a swipe or a tap turns them, dots show which. After the last page a tap returns to the first; a
+ * A square card with [pages]; a swipe or a tap turns them, dots show which. After the last page a tap returns to the first; with
+ * an [onClick] a tap does that instead, and only a swipe, or an action of a screen reader, turns the pages. A
  * swipe past an end is left to what lies around the square. It is as high as its highest page and at least as high as it is
  * wide, except with large text, when it has the whole width. A [page] is best a [WidgetPage] and must support intrinsic sizes.
  * Every page is composed once, and [LocalInSight] tells it whether it can be seen.
  */
 @Composable
-fun SwipeSquare(pages: Int, state: SquareState, modifier: Modifier = Modifier, page: @Composable (Int) -> Unit) {
+fun SwipeSquare(
+    pages: Int,
+    state: SquareState,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    onClickLabel: String? = null,
+    page: @Composable (Int) -> Unit,
+) {
     val shown = state.page.coerceIn(0, (pages - 1).coerceAtLeast(0))
     val pager = rememberPagerState(initialPage = shown) { pages }
     KeepInStep(state, pager, shown, pages)
@@ -114,14 +122,19 @@ fun SwipeSquare(pages: Int, state: SquareState, modifier: Modifier = Modifier, p
     val nextLabel = stringResource(R.string.widget_next_page)
     val previousLabel = stringResource(R.string.widget_previous_page)
     val turning = if (pages > 1) {
-        Modifier.clickable(touch, ripple(), onClickLabel = nextLabel) { state.next(pages) }.semantics {
+        Modifier.semantics {
             customActions = listOfNotNull(
                 CustomAccessibilityAction(nextLabel) { state.next(pages); true },
                 CustomAccessibilityAction(previousLabel) { state.previous(pages); true }.takeIf { shown > 0 },
             )
         }
     } else {
-        Modifier.semantics(mergeDescendants = true) {}
+        Modifier
+    }
+    val tapped = when {
+        onClick != null -> Modifier.clickable(touch, ripple(), onClickLabel = onClickLabel, onClick = onClick)
+        pages > 1 -> Modifier.clickable(touch, ripple(), onClickLabel = nextLabel) { state.next(pages) }
+        else -> Modifier.semantics(mergeDescendants = true) {}
     }
     val square = !isLargeText()
     // Outside of the provider: the square itself lies on the page, only what is on it lies on a card.
@@ -143,7 +156,7 @@ fun SwipeSquare(pages: Int, state: SquareState, modifier: Modifier = Modifier, p
                     }
                 },
             ),
-            modifier = surface.then(turning).padding(vertical = FinoraSpacing.lg),
+            modifier = surface.then(tapped).then(turning).padding(vertical = FinoraSpacing.lg),
             measurePolicy = remember(square, pager) { SquarePolicy(square, pager) },
         )
     }

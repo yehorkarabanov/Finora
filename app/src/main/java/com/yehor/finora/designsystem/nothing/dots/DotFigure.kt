@@ -1,5 +1,6 @@
 package com.yehor.finora.designsystem.nothing.dots
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,6 +59,7 @@ internal fun DotFigure(
     onCaretMap: (CaretMap) -> Unit = {},
 ) {
     val measurer = rememberTextMeasurer()
+    val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     var scene by remember { mutableStateOf<FigureScene?>(null) }
     val plays = if (rememberReduceMotion() || LocalInspectionMode.current) FigureMotion.None else motion
     // What was already seen lit does not light up again.
@@ -72,7 +74,7 @@ internal fun DotFigure(
     Layout(
         modifier = modifier
             .semantics { text = AnnotatedString(read) }
-            .drawBehind { scene?.let { draw(it, color) } },
+            .drawBehind { scene?.let { draw(it, color, quiet) } },
     ) { _, constraints ->
         val step = dotStep(pitch)
         val small = dotStep(smallPitch)
@@ -106,19 +108,19 @@ internal fun DotFigure(
 /** Large text grows less than small text at a large font scale, and a figure is large text: its height is what gets scaled. */
 private fun Density.dotStep(pitch: Float): Float = (pitch * DOT_ROWS).sp.toPx() / DOT_ROWS
 
-private fun DrawScope.draw(scene: FigureScene, color: Color) {
+private fun DrawScope.draw(scene: FigureScene, color: Color, quiet: Color) {
     val figure = scene.drawing
     val ms = scene.clock.value
     if (ms >= scene.wholeMs) {
         figure.pieces.forEach { piece ->
-            drawPoints(piece.points, PointMode.Points, color, strokeWidth = DOT_SIZE * piece.step * 2, cap = StrokeCap.Round)
+            drawPoints(piece.points, PointMode.Points, if (piece.part.quiet) quiet else color, strokeWidth = DOT_SIZE * piece.step * 2, cap = StrokeCap.Round)
             piece.written?.let { drawSymbol(it, color, piece.left, figure.height, 1f) }
         }
         return
     }
-    scene.gone.forEach { gone -> drawGlyph(gone.glyph, color, figure.height, gone.shift) { column, row -> gone.light(column, row, ms) } }
+    scene.gone.forEach { gone -> drawGlyph(gone.glyph, if (gone.glyph.quiet) quiet else color, figure.height, gone.shift) { column, row -> gone.light(column, row, ms) } }
     figure.glyphs.forEachIndexed { index, glyph ->
-        drawGlyph(glyph, color, figure.height, scene.shift(index, ms)) { column, row -> scene.light(index, column, row, ms) }
+        drawGlyph(glyph, if (glyph.quiet) quiet else color, figure.height, scene.shift(index, ms)) { column, row -> scene.light(index, column, row, ms) }
     }
 }
 

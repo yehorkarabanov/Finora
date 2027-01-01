@@ -106,4 +106,19 @@ class InlineTextFieldTest {
         rule.waitForIdle()
         rule.onNodeWithText("Hint", useUnmergedTree = true).assertDoesNotExist()
     }
+
+    @Test
+    fun aMinusAnywhereChangesTheSignAndTheCursorStays() {
+        show("250", MinusFlipsSign)
+        field.performTextInputSelection(TextRange(2))
+        field.performTextInput("-")
+        rule.waitForIdle()
+        assertEquals("-250", fieldText())
+        assertEquals("-250", value)
+        assertEquals(TextRange(3), config()[SemanticsProperties.TextSelectionRange])
+        field.performTextInput("-")
+        rule.waitForIdle()
+        assertEquals("250", value)
+        assertEquals(TextRange(2), config()[SemanticsProperties.TextSelectionRange])
+    }
 }

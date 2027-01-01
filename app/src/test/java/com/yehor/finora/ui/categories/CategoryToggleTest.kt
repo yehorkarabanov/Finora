@@ -27,4 +27,12 @@ class CategoryToggleTest {
         assertEquals(emptySet<Long>(), toggled(setOf(1), 1, alone = true))
         assertEquals(setOf(6L), toggled(setOf(1, 6), 1, alone = false))
     }
+
+    @Test
+    fun `search finds every level and knows which it is`() {
+        val found = CategoryListLogic.found(tree, CategoryType.EXPENSE, " C ")
+        assertEquals(listOf(1L to 0, 2L to 1, 3L to 2, 4L to 1, 5L to 2, 6L to 0, 7L to 1), found.map { it.category.id to it.level })
+        assertEquals("a result has nothing to open", 0, found.count { it.hasChildren })
+        assertEquals("only the chosen kind", 0, CategoryListLogic.found(tree, CategoryType.INCOME, "c").size)
+    }
 }

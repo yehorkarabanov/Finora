@@ -7,9 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -29,12 +27,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -75,6 +71,7 @@ import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.ui.analytics.InRussian
+import com.yehor.finora.ui.common.rememberSearchOpener
 import com.yehor.finora.ui.guide.PageGuide
 import com.yehor.finora.ui.navigation.BindShellFab
 import com.yehor.finora.ui.navigation.QuickActionEffect
@@ -113,24 +110,10 @@ fun TransactionsScreen(
     var sectionSheet by rememberSaveable { mutableStateOf<FilterSection?>(null) }
     var dateSheetOpen by rememberSaveable { mutableStateOf(false) }
     var searchInput by rememberSaveable { mutableStateOf(state.filter.text) }
-    val searchFocus = remember { FocusRequester() }
-    val keyboard = LocalSoftwareKeyboardController.current
-    // Only for a look whose search is a button: with text in it the field is there anyway.
-    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    val search = rememberSearchOpener(isEmpty = searchInput.isEmpty())
     val inWidgets = MaterialTheme.widgets
     val scope = rememberCoroutineScope()
-    val focusSearch: () -> Unit = {
-        searchOpen = true
-        scope.launch {
-            // The field that has just opened is there with the next frame.
-            withFrameNanos {}
-            // show() matters when the field already has focus but the keyboard was dismissed.
-            if (searchFocus.requestFocus()) keyboard?.show()
-        }
-    }
-    QuickActionEffect(quickSearchEvents) { focusSearch() }
-    val keyboardShown = WindowInsets.isImeVisible
-    EmptySearchEffect(keyboardShown, isEmpty = searchInput.isEmpty()) { searchOpen = false }
+    QuickActionEffect(quickSearchEvents) { search.show() }
     val snackbarHostState = remember { SnackbarHostState() }
     val amountNeedsOneCurrency = stringResource(R.string.filter_amount_disabled_hint)
     val amountDroppedMessage = stringResource(R.string.filter_amount_dropped)
@@ -148,7 +131,7 @@ fun TransactionsScreen(
     LaunchedEffect(Unit) {
         viewModel.scrollToTopRequests.collect {
             // A reset or a new filter leaves an empty field nothing to do.
-            if (viewModel.searchText.value.isEmpty()) searchOpen = false
+            if (viewModel.searchText.value.isEmpty()) search.open = false
             // Wait for the reset filter's rows: until they are shown the list still holds the old ones. Same rows
             // after the reset: no change comes, hence the timeout.
             withTimeoutOrNull(RESET_RELOAD_TIMEOUT) {
@@ -211,10 +194,10 @@ fun TransactionsScreen(
             isLoading = pagedItems.loadState.refresh is LoadState.Loading,
             searchInput = searchInput,
             listState = listState,
-            searchFocus = searchFocus,
+            searchFocus = search.focus,
             onSearchInput = {
                 // Emptying the field does not take it away.
-                searchOpen = true
+                search.open = true
                 searchInput = it
                 viewModel.onSearchText(it)
             },
@@ -239,14 +222,14 @@ fun TransactionsScreen(
             month = month,
             // The totals are the first thing in the list, so it waits for them.
             waiting = inWidgets && month == null && !state.filter.isActive,
-            searchOpen = searchOpen,
+            searchOpen = search.open,
             onToggleSearch = {
-                if (searchOpen || searchInput.isNotEmpty()) {
-                    searchOpen = false
+                if (search.open || searchInput.isNotEmpty()) {
+                    search.open = false
                     searchInput = ""
                     viewModel.onSearchText("")
                 } else {
-                    focusSearch()
+                    search.show()
                 }
             },
         )
@@ -375,24 +358,6 @@ internal fun TransactionsContent(
     }
 }
 
-/**
- * Calls [onClose] when the keyboard has gone and the search is empty: nobody is searching any more. A field without text also
- * goes when its text is cleared after that. Before the keyboard has come, or with one that is not on the screen, nothing closes.
- */
-@Composable
-internal fun EmptySearchEffect(keyboardShown: Boolean, isEmpty: Boolean, onClose: () -> Unit) {
-    var hasShown by remember { mutableStateOf(false) }
-    val close by rememberUpdatedState(onClose)
-    LaunchedEffect(keyboardShown, isEmpty) {
-        if (keyboardShown) {
-            hasShown = true
-        } else if (hasShown && isEmpty) {
-            hasShown = false
-            close()
-        }
-    }
-}
-
 @Composable
 private fun TitleRow(
     onOpenSort: () -> Unit,
@@ -516,7 +481,7 @@ private fun TransactionsPreviewContent(dark: Boolean, mode: PreviewMode) {
         PreviewMode.SEVERAL -> MonthSummary(
             YearMonth.now(),
             listOf(CurrencySummary(usd, Money(266000, usd), Money(142000, usd), 40), CurrencySummary(uah, Money(0, uah), Money(1_245_000, uah), 8, Money(30_000, uah))),
-            Estimate(0, usd, EstimateBasis.NATIVE).let { ConvertedSummary(it.copy(amountMinor = 266000), it.copy(amountMinor = 172036), it.copy(amountMinor = 93964), emptyList(), null) },
+            Estimate(0, usd, EstimateBasis(usesConversion = true, hasOutdatedRate = false)).let { ConvertedSummary(it.copy(amountMinor = 266000), it.copy(amountMinor = 172036), it.copy(amountMinor = 93964), emptyList(), null) },
             usd,
         )
         else -> null

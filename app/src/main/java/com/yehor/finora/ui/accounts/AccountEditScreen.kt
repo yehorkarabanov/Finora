@@ -33,6 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.input.FormTextRow
 import com.yehor.finora.designsystem.component.input.HeadlineField
+import com.yehor.finora.designsystem.component.input.MinusFlipsSign
 import com.yehor.finora.designsystem.component.input.PickerStrip
 import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.layout.EqualColumns
@@ -353,6 +354,7 @@ internal fun OpeningGroup(
             hint = "0",
             textStyle = MaterialTheme.typography.titleLarge,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+            inputTransformation = MinusFlipsSign,
             trailing = {
                 Text(state.currency?.symbol.orEmpty(), style = MaterialTheme.typography.titleMedium)
                 SmallPill(

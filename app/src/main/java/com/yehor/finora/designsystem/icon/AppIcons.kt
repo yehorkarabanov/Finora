@@ -89,6 +89,7 @@ object AppIcons {
     val ThemeDark: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.DarkMode.drawn
     val Language: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.Language.drawn
     val Currency: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.CurrencyExchange.drawn
+    val Rounding: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.AlmostEqual.drawn
     val Settings: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.Settings.drawn
     val Data: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.Storage.drawn
     val Info: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.Info.drawn

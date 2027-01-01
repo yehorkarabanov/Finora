@@ -31,8 +31,10 @@ enum class AmountDecimals {
 }
 
 /**
- * The one way an amount becomes a text to be shown: "≈ +1 234 567.50 zł". [converted] puts the "≈", [symbol] the currency
- * after it. Only what is being typed is written by the keypad, with [amountSymbols].
+ * The one way an amount becomes a text to be shown: "+1 234 567.50 zł", with the currency when [symbol]. A [converted] one is
+ * rounded as the user wants it: "≈ +1 234 568 zł" or with its decimals and no mark. Rounded, an amount below one unit keeps its
+ * decimals: it would be nothing. [marked] is false where the line has one "≈" for all its sums ([convertedMark]).
+ * Only what is being typed is written by the keypad, with [amountSymbols].
  */
 fun shownAmount(
     minor: Long,
@@ -41,15 +43,18 @@ fun shownAmount(
     decimals: AmountDecimals = AmountDecimals.All,
     converted: Boolean = false,
     symbol: Boolean = true,
+    marked: Boolean = true,
+    rounding: Rounding = convertedRounding,
 ): String {
     val exact = BigDecimal.valueOf(minor, currency.scale)
+    val rounded = converted && rounding == Rounding.WHOLE && (exact.signum() == 0 || exact.abs() >= BigDecimal.ONE)
     val value = when {
-        decimals == AmountDecimals.None -> exact.setScale(0, RoundingMode.HALF_UP)
+        rounded || decimals == AmountDecimals.None -> exact.setScale(0, RoundingMode.HALF_UP)
         decimals == AmountDecimals.IfAny && exact.remainder(BigDecimal.ONE).signum() == 0 -> exact.setScale(0)
         else -> exact
     }
     return buildString {
-        if (converted) append("≈ ")
+        append(convertedMark(converted && marked, rounding))
         if (value.signum() != 0) append(if (value.signum() > 0) signs.plus else signs.minus)
         append(value.abs().toPlainString().withThousands())
         if (symbol) append(' ').append(currency.symbol)

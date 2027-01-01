@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,6 +18,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
+import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.pageMargin
@@ -32,6 +34,7 @@ internal val TopBarBleed: Dp
 
 /**
  * Top bar of the screens reached from the More sheet: round back button, Space Grotesk title, round [actions].
+ * With [wholeTitle] a title that does not fit beside many buttons is scaled down and not cut: for the name of a screen.
  * Consumes the status-bar inset, so place it in a Scaffold `topBar` slot (or at the top of an inset-free layout).
  */
 @Composable
@@ -39,6 +42,7 @@ fun TopBar(
     title: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    wholeTitle: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
@@ -53,7 +57,9 @@ fun TopBar(
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(horizontal = FinoraSpacing.sm).semantics { heading() },
+            modifier = Modifier.weight(1f).padding(horizontal = FinoraSpacing.sm)
+                .then(if (wholeTitle) Modifier.wrapContentWidth(Alignment.Start).shrinkToFit() else Modifier)
+                .semantics { heading() },
         )
         actions()
     }

@@ -18,12 +18,16 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.model.StyleId
+import com.yehor.finora.domain.operation.TransactionFilter
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -35,6 +39,7 @@ class HomeWidgetsTest {
     val rule = createComposeRule()
 
     private val done = mutableListOf<String>()
+    private val opened = mutableListOf<TransactionFilter>()
     private lateinit var list: LazyListState
 
     private fun show(sample: HomeSample, width: Dp = 360.dp, height: Dp = 800.dp, fontScale: Float = 1f) = rule.setContent {
@@ -47,7 +52,7 @@ class HomeWidgetsTest {
                         state = state,
                         actions = DashboardActions(
                             onAddTransaction = { done += "expense" }, onAddIncome = { done += "income" }, onAddTransfer = { done += "transfer" },
-                            onAddAccount = { done += "account" }, onOpenTransactions = {}, onOpenTransaction = {}, onOpenSchedule = {}, onOpenRecurring = { done += "recurring" },
+                            onAddAccount = { done += "account" }, onOpenTransactions = { opened += it }, onOpenTransaction = {}, onOpenSchedule = {}, onOpenRecurring = { done += "recurring" },
                             onRestore = { done += "restore" },
                         ),
                         chartFor = { MutableStateFlow(requireNotNull(state.chart)) },
@@ -125,5 +130,26 @@ class HomeWidgetsTest {
     fun theChangeIsReadAsWords() {
         show(HomeSample.FULL)
         scrollTo("Spending vs last month, 12% more")
+    }
+
+    @Test
+    fun theCardsOpenTheirOperations() {
+        show(HomeSample.FULL)
+        listOf("Income", "Expense", "Spending by day", "Food").forEach { scrollTo(it); words(it).performClick() }
+        rule.runOnIdle {
+            val (income, expense) = OperationType.INCOME to OperationType.EXPENSE
+            assertEquals(listOf(setOf(income), setOf(expense), setOf(expense), setOf(expense)), opened.map { it.types })
+            assertEquals(listOf(emptySet(), emptySet(), emptySet(), setOf(1L)), opened.map { it.categoryIds })
+            assertTrue("all of them of the period", opened.all { it.from != null && it.toExclusive != null })
+        }
+    }
+
+    @Test
+    fun aSwipedCategoryOpensItself() {
+        show(HomeSample.FULL)
+        scrollTo("Food")
+        words("Food").performTouchInput { swipeLeft() }
+        words("Housing").performClick()
+        rule.runOnIdle { assertEquals(listOf(setOf(2L)), opened.map { it.categoryIds }) }
     }
 }

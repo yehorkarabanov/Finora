@@ -282,13 +282,14 @@ internal fun SummaryCard(state: TransactionsUiState, modifier: Modifier = Modifi
             state.convertedSummary?.let { converted ->
                 val display = (converted.net ?: converted.income ?: converted.expense)?.currency
                 if (display != null) {
-                    // Same figures as the rows above, in the display currency, marked as an estimate.
+                    // Same figures as the rows above, in the display currency.
                     SummaryFigures(
-                        label = APPROX + " " + display.code,
+                        label = stringResource(R.string.transactions_summary_all_in, display.code),
                         currency = display,
                         income = converted.income?.amountMinor,
                         expense = converted.expense?.amountMinor,
                         net = converted.net?.amountMinor,
+                        converted = true,
                     )
                 }
                 Column(Modifier.padding(horizontal = FinoraSpacing.md), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
@@ -354,8 +355,9 @@ private fun PaidForLine(label: String, amount: String, inset: Dp) {
 
 /** Income, expenses and net side by side under an optional [label]; a missing figure shows a dash. */
 @Composable
-private fun SummaryFigures(label: String?, currency: Currency, income: Long?, expense: Long?, net: Long?) {
-    val netText = net?.let { shownAmount(it, currency, AmountSigns.LongMinus) } ?: DASH
+private fun SummaryFigures(label: String?, currency: Currency, income: Long?, expense: Long?, net: Long?, converted: Boolean = false) {
+    fun figure(minor: Long) = shownAmount(minor, currency, AmountSigns.LongMinus, converted = converted)
+    val netText = net?.let(::figure) ?: DASH
     val netColor = when {
         net == null || net == 0L -> MaterialTheme.colorScheme.onSurface
         net > 0 -> MaterialTheme.finance.income
@@ -373,14 +375,14 @@ private fun SummaryFigures(label: String?, currency: Currency, income: Long?, ex
         Row(Modifier.fillMaxWidth()) {
             SummaryFigure(
                 stringResource(R.string.transactions_summary_income_label),
-                income?.let { "+" + Money(it, currency).format() } ?: DASH,
+                income?.let(::figure) ?: DASH,
                 MaterialTheme.finance.income,
                 Modifier.weight(1f),
             )
             FinoraVerticalDivider(Modifier.align(Alignment.CenterVertically))
             SummaryFigure(
                 stringResource(R.string.transactions_summary_expense_label),
-                expense?.let { MINUS + Money(it, currency).format() } ?: DASH,
+                expense?.let { figure(-it) } ?: DASH,
                 MaterialTheme.colorScheme.onSurface,
                 Modifier.weight(1f),
             )
@@ -390,7 +392,6 @@ private fun SummaryFigures(label: String?, currency: Currency, income: Long?, ex
     }
 }
 
-private const val APPROX = "≈"
 private const val DASH = "—"
 
 @Composable

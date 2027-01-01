@@ -183,6 +183,6 @@ class ValuationCardLogicTest {
         assertEquals(1400L, converted.income!!.amountMinor)
         assertEquals(400L, converted.expense!!.amountMinor)
         assertEquals(1000L, converted.net!!.amountMinor)
-        assertFalse(converted.income.format().startsWith("≈"))
+        assertTrue(converted.income.format().startsWith("≈"))
     }
 }

@@ -67,6 +67,7 @@ import com.yehor.finora.designsystem.theme.mark
 import com.yehor.finora.domain.analytics.Bucket
 import com.yehor.finora.domain.analytics.BucketUnit
 import com.yehor.finora.domain.analytics.Cell
+import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.AmountDecimals
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Estimate
@@ -113,19 +114,20 @@ internal fun LazyListScope.homeWidgets(
     onShow: (HomePeriod) -> Unit,
     onRange: (YearMonth, YearMonth) -> Unit,
     onAccountsChange: (Set<Long>) -> Unit,
-    onOpenTransactions: () -> Unit,
+    /** The operations of this period: all, those of a type, or those of a category too. */
+    onOpen: (OperationType?, Long?) -> Unit,
 ) {
     item(key = "period") {
         guide()
         ModeAndAccounts(state, period, onMode, onAccountsChange)
     }
     item(key = "hero") {
-        TotalCard(period, today, state.firstDate, widgets.seen.value("total" to period, state.chart), onRange, onOpenTransactions)
+        TotalCard(period, today, state.firstDate, widgets.seen.value("total" to period, state.chart), onRange, onOpenTransactions = { onOpen(null, null) })
     }
     item(key = "spending") {
         val chart = widgets.seen.value("total" to period, state.chart)
         val shown = widgets.seen.value("figures" to period, figures)
-        WidgetRow(start = { SpendingSquare(period, shown, widgets.spending) }, end = { MoneyTiles(chart) })
+        WidgetRow(start = { SpendingSquare(period, shown, widgets.spending) { onOpen(OperationType.EXPENSE, null) } }, end = { MoneyTiles(chart) { onOpen(it, null) } })
     }
     item(key = "chart") { HomeChartPager(period, today, state.display, chartFor, onShow, readout = true, seen = widgets.seen) }
     item(key = "quick") {
@@ -139,7 +141,7 @@ internal fun LazyListScope.homeWidgets(
     if (payments != null) item(key = "payments") { Box(listItemMotion(reduceMotion)) { payments() } }
     item(key = "figures") {
         val shown = widgets.seen.value("figures" to period, figures)
-        WidgetRow(start = { SpendingTiles(period, shown) }, end = { CategorySquare(shown, widgets.categories) })
+        WidgetRow(start = { SpendingTiles(period, shown) }, end = { CategorySquare(shown, widgets.categories) { onOpen(OperationType.EXPENSE, it) } })
     }
 }
 
@@ -243,12 +245,12 @@ private fun TotalCard(
 
 // ---- Spending, income and expense ----
 
-/** The days of a month or the months of a longer time as dots; on its second page what one of them costs. */
+/** The days of a month or the months of a longer time as dots; on its second page what one of them costs. A tap opens the spending. */
 @Composable
-private fun SpendingSquare(period: HomePeriod, figures: HomeFigures?, state: SquareState) {
+private fun SpendingSquare(period: HomePeriod, figures: HomeFigures?, state: SquareState, onOpen: () -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     val byDay = figures?.let { it.unit == BucketUnit.DAY } ?: (period.monthCount == 1)
-    SwipeSquare(pages = 2, state) { page ->
+    SwipeSquare(pages = 2, state, onClick = onOpen, onClickLabel = stringResource(R.string.home_open_transactions)) { page ->
         if (page == 0) {
             val title = stringResource(if (byDay) R.string.home_spending_by_day else R.string.home_spending_by_month)
             val peak = figures?.peak?.let { peakText(figures, it, byDay, locale) }
@@ -310,28 +312,29 @@ private fun weekday(first: Bucket, locale: Locale): Int =
     Math.floorMod(first.fromDate.dayOfWeek.value - CalendarLogic.firstDayOfWeek(locale).value, CalendarLogic.weekdayLetters(locale).size)
 
 @Composable
-private fun MoneyTiles(chart: HomeChart?) = Tiles {
-    IncomeTile(chart)
-    ExpenseTile(chart)
+private fun MoneyTiles(chart: HomeChart?, onOpen: (OperationType) -> Unit) = Tiles {
+    IncomeTile(chart) { onOpen(OperationType.INCOME) }
+    ExpenseTile(chart) { onOpen(OperationType.EXPENSE) }
 }
 
 @Composable
-private fun ColumnScope.IncomeTile(chart: HomeChart?) =
-    MoneyTile(stringResource(R.string.transaction_kind_income), chart?.income, chart, MaterialTheme.finance.income)
+private fun ColumnScope.IncomeTile(chart: HomeChart?, onClick: (() -> Unit)? = null) =
+    MoneyTile(stringResource(R.string.transaction_kind_income), chart?.income, chart, MaterialTheme.finance.income, onClick)
 
 @Composable
-private fun ColumnScope.ExpenseTile(chart: HomeChart?) =
-    MoneyTile(stringResource(R.string.transaction_kind_expense), chart?.expense, chart, MaterialTheme.finance.negative)
+private fun ColumnScope.ExpenseTile(chart: HomeChart?, onClick: (() -> Unit)? = null) =
+    MoneyTile(stringResource(R.string.transaction_kind_expense), chart?.expense, chart, MaterialTheme.finance.negative, onClick)
 
 /** An amount without its currency, which stands beside the total; a screen reader says it. */
 @Composable
-private fun ColumnScope.MoneyTile(label: String, cell: Cell?, chart: HomeChart?, dot: Color) {
+private fun ColumnScope.MoneyTile(label: String, cell: Cell?, chart: HomeChart?, dot: Color, onClick: (() -> Unit)?) {
     val amount = cell?.shown()
     WidgetTile(
         label,
         amount?.let { shownAmount(it.amountMinor, it.currency, converted = chart?.currencyApprox == true, symbol = false) } ?: stringResource(R.string.analytics_none),
         dot = dot,
         spoken = "$label, ${cellText(cell)}",
+        onClick = onClick,
     )
 }
 
@@ -375,11 +378,16 @@ private fun spokenChange(percent: Int?): String = when {
     else -> stringResource(R.string.home_change_same)
 }
 
-/** The largest categories, a page for each: its share as a ring and a number, and what it cost. */
+/** The largest categories, a page for each: its share as a ring and a number, and what it cost. A tap opens the spending of the one that is shown. */
 @Composable
-private fun CategorySquare(figures: HomeFigures?, state: SquareState) {
+private fun CategorySquare(figures: HomeFigures?, state: SquareState, onOpen: (Long?) -> Unit) {
     val top = figures?.top.orEmpty()
-    SwipeSquare(pages = top.size.coerceAtLeast(1), state) { page ->
+    SwipeSquare(
+        pages = top.size.coerceAtLeast(1),
+        state,
+        onClick = { onOpen(top.getOrNull(state.page.coerceAtMost(top.lastIndex))?.id) },
+        onClickLabel = stringResource(R.string.home_open_transactions),
+    ) { page ->
         val category = top.getOrNull(page)
         if (category == null) {
             // Spending without a category has no page of its own.
@@ -409,8 +417,11 @@ private fun CategorySquare(figures: HomeFigures?, state: SquareState) {
 private fun Tiles(content: @Composable ColumnScope.() -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(WidgetGap), content = content)
 
 @Composable
-private fun ColumnScope.WidgetTile(label: String, figure: String, dot: Color? = null, spoken: String? = null) =
-    FigureTile(label, Modifier.fillMaxWidth().weight(1f), dot, spoken) { WidgetFigure(figure, FigureSize.Pair) }
+private fun ColumnScope.WidgetTile(label: String, figure: String, dot: Color? = null, spoken: String? = null, onClick: (() -> Unit)? = null) =
+    FigureTile(
+        label, Modifier.fillMaxWidth().weight(1f), dot, spoken, onClick,
+        onClickLabel = if (onClick != null) stringResource(R.string.home_open_transactions) else null,
+    ) { WidgetFigure(figure, FigureSize.Pair) }
 
 @Composable
 private fun WidgetFigure(text: String, size: FigureSize, symbol: String? = null) =

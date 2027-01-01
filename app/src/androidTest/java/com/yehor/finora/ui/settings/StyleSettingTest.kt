@@ -40,6 +40,8 @@ import com.yehor.finora.data.update.UpdateRepository
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.domain.model.ThemeMode
+import com.yehor.finora.domain.money.Rounding
+import com.yehor.finora.domain.money.convertedRounding
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -69,6 +71,7 @@ class StyleSettingTest {
 
     @After
     fun tearDown() {
+        convertedRounding = Rounding.WHOLE
         rule.runOnUiThread { models.clear() }
         appScope.cancelAndJoinBlocking()
         db.close()
@@ -89,7 +92,7 @@ class StyleSettingTest {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                 PreviewTheme(dark = false, look?.style ?: StyleId.FINORA) {
                     Box(Modifier.requiredSize(360.dp, 500.dp)) {
-                        SettingsContent(state, "1.0", {}, {}, model::onStyleSelected, model::onThemeSelected, {}, {}, {}, {})
+                        SettingsContent(state, "1.0", {}, {}, model::onStyleSelected, model::onThemeSelected, {}, model::onRoundingSelected, {}, {}, {})
                     }
                 }
             }
@@ -182,5 +185,16 @@ class StyleSettingTest {
             withTimeout(5_000) { model.look.take(2).toList() }
         }
         assertEquals(listOf(null, StartLook(StyleId.NOTHING, ThemeMode.DARK)), looks)
+    }
+
+    @Test
+    fun theRoundingIsStoredAndShownAtOnce() {
+        val model = show()
+        rule.onNodeWithText("≈ 4\u00A0108").performScrollTo().assertIsDisplayed()
+        rule.onNode(hasContentDescriptionExactly(text(R.string.settings_rounding_cents)) and isSelectable()).performClick()
+        rule.waitUntil(5_000) { model.look.value?.rounding == Rounding.CENTS }
+        rule.onNodeWithText("4\u00A0107.73").assertIsDisplayed()
+        assertEquals("cents", runBlocking { db.appSettingDao().get(SettingsRepository.KEY_ROUNDING) })
+        rule.runOnIdle { assertEquals(Rounding.CENTS, convertedRounding) }
     }
 }

@@ -68,8 +68,8 @@ fun debtTotals(debts: List<AccountWithBalance>, display: Currency, table: RateTa
 }
 
 /** "1 155", "-40.50": the cents only when there are any; [signed] puts a plus before an amount above zero. */
-fun shortAmount(minor: Long, currency: Currency, signed: Boolean, converted: Boolean = false): String =
-    shownAmount(minor, currency, if (signed) AmountSigns.Both else AmountSigns.Minus, AmountDecimals.IfAny, converted, symbol = false)
+fun shortAmount(minor: Long, currency: Currency, signed: Boolean, converted: Boolean = false, marked: Boolean = true): String =
+    shownAmount(minor, currency, if (signed) AmountSigns.Both else AmountSigns.Minus, AmountDecimals.IfAny, converted, symbol = false, marked = marked)
 
 /** [shortAmount] with "≈" before a converted one. */
 fun shortEstimate(estimate: Estimate, signed: Boolean): String =

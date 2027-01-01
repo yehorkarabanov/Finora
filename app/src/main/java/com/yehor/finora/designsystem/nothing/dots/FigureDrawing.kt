@@ -16,7 +16,6 @@ private const val SYMBOL_GAP = 3f
 
 /** Drawn alone, it stands before a number. */
 private val Signs = setOf("+", "−")
-private const val SIGN_GAP = 2f
 
 /** Height of capitals and digits in the text font, as a part of its size. */
 private const val CAP_HEIGHT = 0.71f
@@ -36,7 +35,7 @@ internal class FigureDrawing(
     class Piece(val part: FigurePart, val left: Float, val step: Float, val written: TextLayoutResult?, val width: Float, val points: List<Offset>)
 
     /** One character, or a symbol that is written as a whole. [cells] are its [points] as columns and rows of its own. */
-    class Glyph(val key: Key, val left: Float, val step: Float, val written: TextLayoutResult?, val points: List<Offset>, val cells: List<IntOffset>) {
+    class Glyph(val key: Key, val left: Float, val step: Float, val written: TextLayoutResult?, val points: List<Offset>, val cells: List<IntOffset>, val quiet: Boolean = false) {
         val columns: Int get() = cells.maxOfOrNull { it.x } ?: 0
     }
 
@@ -52,7 +51,8 @@ internal class FigureDrawing(
         pieces = parts.mapIndexed { index, part ->
             val pitch = if (part.small) small else step
             val gap = when {
-                index == 0 -> 0f
+                // The sign before it brings its own space.
+                index == 0 || parts[index - 1].quiet -> 0f
                 part.offset > parts[index - 1].let { it.offset + it.text.length } -> SYMBOL_GAP * pitch
                 else -> DECIMAL_GAP * pitch
             }
@@ -65,7 +65,7 @@ internal class FigureDrawing(
             Piece(part, left, pitch, written, width, part.dots?.dots.orEmpty().map { Offset(left + (it.x + 0.5f) * pitch, top + (it.y + 0.5f) * pitch) })
         }
         // A sign drawn apart from its number, in another colour, brings the gap between them.
-        width = if (parts.singleOrNull()?.text in Signs) end + SIGN_GAP * step else end
+        width = if (parts.singleOrNull()?.text in Signs) end + DotMatrix.SIGN_GAP * step else end
     }
 
     /** The characters one by one, without the spaces: only a figure that lights up needs them. */
@@ -83,6 +83,7 @@ internal class FigureDrawing(
                     written = null,
                     points = own.map { piece.points[it] },
                     cells = own.map { IntOffset(layout.dots[it].x - first, layout.dots[it].y) },
+                    quiet = piece.part.quiet,
                 )
             }
         }
