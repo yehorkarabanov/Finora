@@ -56,6 +56,7 @@ import com.yehor.finora.designsystem.component.display.FigureMotion
 import com.yehor.finora.designsystem.component.display.FigureSize
 import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.display.Overline
+import com.yehor.finora.designsystem.component.layout.RoundTop
 import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.list.ExpandRow
@@ -227,7 +228,7 @@ fun AccountsContent(
                 )
             }
         } else {
-            LazyColumn(
+            RoundTop(Modifier.fillMaxSize()) { LazyColumn(
                 Modifier.fillMaxSize(),
                 state = listState,
                 // No FAB in reorder mode, so no clearance: it would raise the auto-scroll bottom zone.
@@ -261,7 +262,7 @@ fun AccountsContent(
                         )
                     }
                 }
-            }
+            } }
         }
     }
     val types = state.valuation?.types

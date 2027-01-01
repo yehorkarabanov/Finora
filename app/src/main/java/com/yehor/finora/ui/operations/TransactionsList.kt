@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -32,12 +33,15 @@ import com.yehor.finora.designsystem.component.display.EmptyState
 import com.yehor.finora.designsystem.component.display.LabeledFigure
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.layout.BlurScope
+import com.yehor.finora.designsystem.component.layout.CardEdge
+import com.yehor.finora.designsystem.component.layout.RoundTop
 import com.yehor.finora.designsystem.component.layout.StickyBar
 import com.yehor.finora.designsystem.component.layout.blurSource
 import com.yehor.finora.designsystem.component.list.FinoraVerticalDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListSlice
 import com.yehor.finora.designsystem.component.list.SliceHeader
+import com.yehor.finora.designsystem.component.list.SliceOuterRadius
 import com.yehor.finora.designsystem.component.widget.WidgetGap
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.listItemMotion
@@ -141,8 +145,12 @@ internal fun TransactionsList(
     val accountIds = state.filter.accountIds
     val sections = remember(source, accountIds) { buildSections(source, accountIds = accountIds) }
     val reduceMotion = rememberReduceMotion()
-    BlurScope {
-        LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(top = FinoraSpacing.xs, bottom = shellBottomPadding + FinoraSpacing.sm + ShellFabClearance)) {
+    val density = LocalDensity.current
+    val corner = SliceOuterRadius
+    // Where the header of each day is: its rows end there.
+    val edges = remember { HashMap<String, CardEdge>() }
+    BlurScope { RoundTop(modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(top = FinoraSpacing.xs, bottom = shellBottomPadding + FinoraSpacing.sm + ShellFabClearance)) {
             if (inWidgets) {
                 // Always there, if only empty: the list keeps its first item in place, and totals that come later would be above it.
                 item(key = "summary", contentType = "summary") {
@@ -157,8 +165,11 @@ internal fun TransactionsList(
                 if (section.group != null) {
                     stickyHeader(key = section.key, contentType = "dayHeader") {
                         if (inWidgets) {
-                            val pinned by remember(listState, section.key) { derivedStateOf { listState.isPinned(section.key) } }
-                            SliceHeader(pinned, Modifier.padding(horizontal = FinoraSpacing.xl).padding(top = WidgetGap)) {
+                            // No more than the corners need, so a long scroll does not compose the header again.
+                            val behind by remember(listState, section.key, density) {
+                                derivedStateOf { with(density) { listState.behindHeader(section.key).toDp() }.coerceAtMost(corner) }
+                            }
+                            SliceHeader(behind, Modifier.padding(horizontal = pageMargin).padding(top = WidgetGap), edges.getOrPut(section.key, ::CardEdge)) {
                                 DayFigure(section.group.date(), section.net)
                             }
                         } else {
@@ -181,6 +192,7 @@ internal fun TransactionsList(
                         index = i + above,
                         count = rowCount + above,
                         divided = !inWidgets,
+                        header = if (above == 1) edges.getOrPut(section.key, ::CardEdge) else null,
                         // Added, deleted or moved rows slide their neighbours into place instead of jumping. No fade-in:
                         // a paged placeholder that loads gets a new key without being a new row.
                         modifier = listItemMotion(reduceMotion, fadeIn = false)
@@ -193,15 +205,16 @@ internal fun TransactionsList(
                 }
             }
         }
-    }
+    } }
 }
 
-/** Whether the header with [key] is held at the top while its rows pass under it. */
-private fun LazyListState.isPinned(key: String): Boolean {
+/** How far, in px, the rows have gone behind the header with [key], which is held at the top; 0 where it stands over them. */
+private fun LazyListState.behindHeader(key: String): Int {
     val items = layoutInfo.visibleItemsInfo
-    val header = items.find { it.key == key } ?: return false
-    val next = items.filter { it.index > header.index }.minByOrNull { it.index }
-    return header.offset <= 0 && (next == null || next.offset < header.offset + header.size)
+    val header = items.find { it.key == key } ?: return 0
+    if (header.offset > 0) return 0
+    val next = items.filter { it.index > header.index }.minByOrNull { it.index } ?: return header.size
+    return (header.offset + header.size - next.offset).coerceAtLeast(0)
 }
 
 // ---- Day header ----

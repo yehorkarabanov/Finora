@@ -32,6 +32,7 @@ import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.layout.EqualColumns
 import com.yehor.finora.designsystem.component.layout.PageScaffold
+import com.yehor.finora.designsystem.component.layout.RoundTop
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
@@ -150,10 +151,8 @@ internal fun DashboardContent(
                 FirstAccountCard(actions.onAddAccount)
                 guide()
             }
-            else -> LazyColumn(
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding),
+            else -> RoundTop(Modifier.fillMaxSize().padding(padding)) { LazyColumn(
+                Modifier.fillMaxSize(),
                 state = listState,
                 contentPadding = PaddingValues(start = pageMargin, end = pageMargin, bottom = shellBottomPadding + FinoraSpacing.lg),
                 verticalArrangement = Arrangement.spacedBy(if (inWidgets) WidgetGap else FinoraSpacing.md),
@@ -195,7 +194,7 @@ internal fun DashboardContent(
                     item(key = "upcoming") { Box(listItemMotion(reduceMotion).then(beforeGroup)) { UpcomingSection(state.upcoming, actions) } }
                 }
                 item(key = "recent") { Box(listItemMotion(reduceMotion).then(beforeGroup)) { RecentSection(state.recent, state.accountFilterIds, actions) } }
-            }
+            } }
         }
     }
 }
