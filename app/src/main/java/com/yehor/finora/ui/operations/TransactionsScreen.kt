@@ -390,9 +390,12 @@ private fun TitleRow(
             RoundIconButton(AppIcons.Search, stringResource(if (searchShown) R.string.transactions_search_hide else R.string.nav_quick_search), onToggleSearch)
         }
         RoundIconButton(AppIcons.Sort, stringResource(R.string.sort_title), onOpenSort)
-        MoreMenuButton(
-            listOf(MenuAction(stringResource(R.string.transactions_export_csv), AppIcons.Export, onExportCsv)),
-        )
+        // A menu of one thing that Data has too: a look with widgets leaves it out.
+        if (!MaterialTheme.widgets) {
+            MoreMenuButton(
+                listOf(MenuAction(stringResource(R.string.transactions_export_csv), AppIcons.Export, onExportCsv)),
+            )
+        }
     }
 }
 

@@ -421,6 +421,10 @@
     <string name="account_form_error_date_order">Начальный баланс должен быть датирован не позже самой ранней операции.</string>
     <string name="account_form_error_generic">Не удалось сохранить. Попробуйте ещё раз.</string>
     <string name="account_form_name_placeholder">Название счёта</string>
+    <!-- The same for a debt, which is kept on a person. -->
+    <string name="account_form_person_name">Имя</string>
+    <string name="account_form_person_name_placeholder">Имя человека</string>
+    <string name="account_form_person_name_empty">Введите имя</string>
     <string name="account_form_currency_choose">Выберите валюту</string>
     <string name="account_form_sign_toggle">Переключить между положительным и отрицательным</string>
     <string name="account_form_cta_create">Создать счёт</string>

@@ -418,6 +418,10 @@
     <string name="account_form_error_date_order">The initial balance must be dated on or before the earliest transaction.</string>
     <string name="account_form_error_generic">Could not save. Try again.</string>
     <string name="account_form_name_placeholder">Account name</string>
+    <!-- The same for a debt, which is kept on a person. -->
+    <string name="account_form_person_name">Name</string>
+    <string name="account_form_person_name_placeholder">Name of the person</string>
+    <string name="account_form_person_name_empty">Enter a name</string>
     <string name="account_form_currency_choose">Choose currency</string>
     <string name="account_form_sign_toggle">Switch between positive and negative</string>
     <string name="account_form_cta_create">Create account</string>

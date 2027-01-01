@@ -251,6 +251,7 @@ internal fun SettingsContent(
                 openUrl(url)
             },
             appVersion = appVersion,
+            style = state.style,
             onDismiss = { showFeedbackSheet = false },
         )
     }
@@ -290,6 +291,7 @@ private fun versionLine(appVersion: String, update: UpdateStatus): String {
 @Composable
 private fun FeedbackSheet(
     appVersion: String,
+    style: StyleId,
     onOpen: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -307,6 +309,7 @@ private fun FeedbackSheet(
                             appVersion = appVersion,
                             android = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
                             device = "${Build.MANUFACTURER} ${Build.MODEL}",
+                            style = style,
                         ),
                     )
                 },
@@ -318,7 +321,7 @@ private fun FeedbackSheet(
                 icon = AppIcons.Idea,
                 title = stringResource(R.string.feedback_idea_title),
                 subtitle = stringResource(R.string.feedback_idea_subtitle),
-                onClick = { onOpen(ProjectLinks.suggestion()) },
+                onClick = { onOpen(ProjectLinks.suggestion(style)) },
                 onClickLabel = openLabel,
                 trailingIcon = AppIcons.OpenExternal,
             )

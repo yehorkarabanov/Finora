@@ -416,6 +416,10 @@
     <string name="account_form_error_date_order">Дата початкового балансу має бути не пізнішою за найранішу операцію.</string>
     <string name="account_form_error_generic">Не вдалося зберегти. Спробуйте ще раз.</string>
     <string name="account_form_name_placeholder">Назва рахунку</string>
+    <!-- The same for a debt, which is kept on a person. -->
+    <string name="account_form_person_name">Ім\'я</string>
+    <string name="account_form_person_name_placeholder">Ім\'я людини</string>
+    <string name="account_form_person_name_empty">Введіть ім\'я</string>
     <string name="account_form_currency_choose">Виберіть валюту</string>
     <string name="account_form_sign_toggle">Перемкнути між додатним і від’ємним</string>
     <string name="account_form_cta_create">Створити рахунок</string>

@@ -16,6 +16,15 @@ body:
       label: Your idea
       description: How could Finora help? Sketches, screenshots of other apps, anything goes.
   - type: dropdown
+    id: style
+    attributes:
+      label: App style
+      description: Settings → Appearance. Filled in when you report from the app.
+      options:
+        - Finora
+        - Nothing
+        - Both, or I don't know
+  - type: dropdown
     id: area
     attributes:
       label: Part of the app
