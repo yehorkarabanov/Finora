@@ -9,6 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.yehor.finora.data.db.FinoraDatabase
 import com.yehor.finora.data.db.FinoraDatabaseFactory
 import com.yehor.finora.data.db.InvariantChecker
+import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.domain.dataio.ImportFailure
 import com.yehor.finora.domain.dataio.ImportProblem
 import com.yehor.finora.domain.dataio.ImportReportFormatter
@@ -286,6 +287,8 @@ class BackupImporter(
                 )
             }
 
+            keepLook(stagingSupportDb)
+
             // Step 14: Checkpoint, compute DataSummary and SHA-256
             // The pragma returns a row, so it must go through query, not execSQL.
             stagingSupportDb.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }
@@ -378,6 +381,21 @@ class BackupImporter(
             )
         }
         return true
+    }
+
+    /** The theme and the style chosen on this phone stay; what was never chosen here comes from the file. */
+    private fun keepLook(stagingDb: SupportSQLiteDatabase) {
+        liveDb.openHelper.readableDatabase.query(
+            "SELECT `key`, value, updated_at FROM app_setting WHERE `key` IN (?, ?)",
+            arrayOf<Any>(SettingsRepository.KEY_THEME_MODE, SettingsRepository.KEY_STYLE),
+        ).use { c ->
+            while (c.moveToNext()) {
+                stagingDb.execSQL(
+                    "INSERT OR REPLACE INTO app_setting (`key`, value, updated_at) VALUES (?, ?, ?)",
+                    arrayOf<Any>(c.getString(0), c.getString(1), c.getLong(2)),
+                )
+            }
+        }
     }
 
     private fun verifyObjectSet(stagingDb: SupportSQLiteDatabase, liveDb: SupportSQLiteDatabase): Boolean {
